@@ -79,3 +79,29 @@ npm run dev
 every route, without connecting to any database. Run `npm run harness:baseline`
 in `server/` before a change and `npm run harness:verify` after it. See
 `server/test/harness/README.md`.
+
+## Сбор заявок IDMS в MySQL
+
+Робот входит в IDMS от имени настроенной учётной записи, читает все доступные ей заявки KD Claim и записывает их в базу из `NOTES_*`. Для схемы из IDMS.zip нужны таблицы `claims` и `collect_runs` в `mbs` и права SELECT, INSERT, UPDATE. Робот сохраняет поля заявки и исходный JSON. Файлы вложений остаются в IDMS.
+
+1. В `server/.env` задайте параметры подключения `NOTES_*` и `NOTES_NAME=mbs`.
+2. В `server/data/idms/account/` положите три файла UTF-8 по образцу архива: `business number.txt`, `user name.txt`, `password.txt`. Дайте доступ к каталогу учётной записи службы MBS. Для существующей папки укажите её путь в `IDMS_ACCOUNT_DIR`.
+3. Из каталога `server` выполните команды от имени пользователя, который запускает MBS:
+
+   ```sh
+   npm install
+   npx playwright install chromium
+   npm run idms:collect
+   ```
+
+   Для установленного Microsoft Edge можно указать `IDMS_BROWSER_CHANNEL=msedge` и пропустить установку Chromium.
+4. Проверьте результат последнего запуска:
+
+   ```sql
+   SELECT id, status, started_at, finished_at, total_fetched, new_claims, updated_claims, message
+   FROM mbs.collect_runs ORDER BY id DESC LIMIT 1;
+   ```
+
+Для автоматического сбора задайте `IDMS_ENABLED=1` и перезапустите сервер MBS. По умолчанию сбор идёт ежедневно в 02:00 по времени сервера. Расписание задаёт `IDMS_CRON`. Для первого сбора сразу после установки используйте ручную команду из шага 3. Она работает самостоятельно и требует доступа только к IDMS и MySQL с базой `mbs`.
+
+Полная выгрузка записывается одной транзакцией. Повторный запуск обновляет строки по `claims.claim_id`, сохраняя `first_seen`. Счётчик `updated_claims` показывает, сколько заявок уже было в базе. При неполном ответе IDMS или ошибке записи предыдущие данные сохраняются. Результат и время каждого запуска находятся в `collect_runs` (UTC).

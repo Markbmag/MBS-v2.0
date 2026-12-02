@@ -15,16 +15,7 @@ const pool = mysql.createPool({
   dateStrings: true,
 });
 
-const notesPool = mysql.createPool({
-  host: process.env.NOTES_HOST,
-  port: parseInt(process.env.NOTES_PORT) || 3306,
-  user: process.env.NOTES_USER,
-  password: process.env.NOTES_PASSWORD,
-  database: process.env.NOTES_NAME,
-  waitForConnections: true,
-  connectTimeout: 10000,
-  dateStrings: true,
-});
+const notesPool = mysql.createPool(require('./config/notes-db'));
 
 const mesPool = mysql.createPool({
   host: process.env.MES_HOST,

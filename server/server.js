@@ -70,4 +70,5 @@ require('./src/routes/admin');
 
 // Ночное резервное копирование (включается настройкой BACKUP_DIR в .env)
 require('./src/jobs/backup').start();
+require('./src/jobs/idms').start();
 require('./src/start');
