@@ -16,8 +16,8 @@ if (!fs.existsSync(DRR_SHIFT_UPLOAD_DIR)) {
   fs.mkdirSync(DRR_SHIFT_UPLOAD_DIR, { recursive: true });
 }
 
-const DRR_SHIFT_PHOTO_TTL_MS = 2 * 24 * 60 * 60 * 1000;   // 2 дня
-const DRR_SHIFT_MARK_TTL_MS  = 24 * 60 * 60 * 1000;       // 1 сутки
+const DRR_SHIFT_PHOTO_TTL_MS = 365 * 24 * 60 * 60 * 1000;
+const DRR_SHIFT_MARK_TTL_MS  = 365 * 24 * 60 * 60 * 1000;
 
 /* ---------- ФОТО ---------- */
 
@@ -53,8 +53,7 @@ async function cleanupOldDrrShiftPhotos() {
     console.error('[DRR SHIFT PHOTOS] Ошибка очистки:', err.message);
   }
 }
-cleanupOldDrrShiftPhotos();
-setInterval(cleanupOldDrrShiftPhotos, 60 * 60 * 1000);
+setInterval(cleanupOldDrrShiftPhotos, 24 * 60 * 60 * 1000);
 
 /* Загрузка фото */
 app.post('/api/drr-shift-photos/upload', async (req, res) => {
@@ -171,7 +170,7 @@ async function cleanupOldDrrShiftMarks() {
   }
 }
 cleanupOldDrrShiftMarks();
-setInterval(cleanupOldDrrShiftMarks, 60 * 60 * 1000);
+setInterval(cleanupOldDrrShiftMarks, 24 * 60 * 60 * 1000);
 
 // Список меток по префиксу
 app.get('/api/drr-shift-marks', async (req, res) => {

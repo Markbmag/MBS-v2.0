@@ -31,7 +31,8 @@ server/
 The order of `require` lines in `server/server.js` matters: it fixes the order of
 Express routes and of background jobs.
 
-The server uses five MySQL databases (main, LES, MES, notes, BMS), reads one value
+The server uses MySQL databases for IoT, LES, MES, notes and BMS, plus HunterWA
+for wheel alignment reports. It reads one value
 from a PLC over OPC UA, and sends e-mail through Exchange/SMTP.
 
 ## Running
@@ -52,7 +53,8 @@ Settings are read from `server/.env`. See `server/.env.example` for the full lis
 Page passwords (`BRIGADE_PASSWORD`, `IMPORT_PASSWORD`) exist only in `server/.env`;
 the pages check them through `POST /api/check-password`.
 The server stops at start if the main or LES database is unreachable; the notes and
-BMS databases are optional at start.
+BMS databases and HunterWA are optional at start. Workshop uses the production
+`ws_parts`, `ws_incidents`, `ws_positions`, `ws_part_incidents` and `ws_part_positions` tables in the notes database.
 
 Client:
 

@@ -336,7 +336,7 @@ app.get('/api/drr-cp6-dashboard', async (req, res) => {
 /* ====================================================================== */
 app.get('/api/drr-cp6-vins', async (req, res) => {
   try {
-    const { startTime, endTime, status } = req.query;
+    const { startTime, endTime, status, excludeOthers } = req.query;
     if (!startTime || !endTime || !status) {
       return res.status(400).json({ error: 'startTime, endTime и status обязательны' });
     }
@@ -349,13 +349,22 @@ app.get('/api/drr-cp6-vins', async (req, res) => {
     const psoutTimeByVin = new Map(psoutRows.map(r => [r.vin, r.psout_last_time]));
     const psinTimeByVin  = new Map(psinRows.map(r => [r.vin, r.psin_last_time]));
 
-    const { okSet, nokSet } = await classifyCp6VinsExtended(psoutRows, psinRows);
+    const { okSet, nokSet, otherSet } = await classifyCp6VinsExtended(psoutRows, psinRows);
 
     let vins;
-    if (status === 'ALL') vins = [...new Set([...psoutRows.map(r => r.vin), ...psinRows.map(r => r.vin)])];
-    else if (status === 'OK') vins = [...okSet];
-    else if (status === 'NOK') vins = [...nokSet];
-    else return res.status(400).json({ error: 'Неизвестный status' });
+    const isExclude = excludeOthers === 'true';
+
+    if (status === 'ALL') {
+      vins = [...new Set([...psoutRows.map(r => r.vin), ...psinRows.map(r => r.vin)])];
+    } else if (status === 'OK') {
+      // Если фильтр включен, авто из otherSet переходят в OK
+      vins = isExclude ? [...new Set([...okSet, ...otherSet])] : [...okSet];
+    } else if (status === 'NOK') {
+      // Если фильтр включен, авто из otherSet исключаются из NOK
+      vins = isExclude ? [...nokSet].filter(v => !otherSet.has(v)) : [...nokSet];
+    } else {
+      return res.status(400).json({ error: 'Неизвестный status' });
+    }
 
     if (vins.length === 0) return res.json([]);
 
@@ -370,6 +379,7 @@ app.get('/api/drr-cp6-vins', async (req, res) => {
 /* ====================================================================== */
 /* ЭНДПОИНТ 3: топ дефектов у NOK VIN                                     */
 /* ====================================================================== */
+
 app.get('/api/drr-cp6-top-defects', async (req, res) => {
   try {
     const { startTime, endTime } = req.query;

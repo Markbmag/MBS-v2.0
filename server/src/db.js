@@ -50,6 +50,17 @@ const bmsPool = mysql.createPool({
   dateStrings: true,
 });
 
+const hunterwaPool = mysql.createPool({
+  host: process.env.HUNTERWA_HOST,
+  port: parseInt(process.env.HUNTERWA_PORT) || 3306,
+  user: process.env.HUNTERWA_USER,
+  password: process.env.HUNTERWA_PASSWORD,
+  database: process.env.HUNTERWA_NAME,
+  waitForConnections: true,
+  connectTimeout: 10000,
+  dateStrings: true,
+});
+
 // ================== NOTES AVAILABILITY ==================
 let notesAvailable = false;
 
@@ -129,4 +140,16 @@ async function checkBmsDatabaseConnection() {
   }
 }
 
-module.exports = { bmsPool, checkBmsDatabaseConnection, checkDatabaseConnection, checkLesDatabaseConnection, checkNotesDatabaseConnection, lesPool, mesPool, notesPool, pool };
+async function checkHunterwaDatabaseConnection() {
+  try {
+    const connection = await hunterwaPool.getConnection();
+    console.log('✅ БД HunterWA (hunterwa_db): Подключение успешно!');
+    connection.release();
+    return true;
+  } catch (err) {
+    console.error('❌ БД HunterWA (hunterwa_db) ОШИБКА:', err.message);
+    return false;
+  }
+}
+
+module.exports = { hunterwaPool, checkHunterwaDatabaseConnection, bmsPool, checkBmsDatabaseConnection, checkDatabaseConnection, checkLesDatabaseConnection, checkNotesDatabaseConnection, lesPool, mesPool, notesPool, pool };

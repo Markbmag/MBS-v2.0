@@ -5,7 +5,7 @@ const { getCompletedDayDate, getLastCompletedShiftCp7, getShiftLetterForSnapshot
 const { getWeekNumberForDate } = require('../../lib/shared');
 const { app } = require('../../app');
 const { notesPool, pool } = require('../../db');
-const { CP7_GRACE_MS, getCp72TimesMap, isDefectNokCp7 } = require('./cp7');
+const { buildCp7ExcludedPartSql, CP7_GRACE_MS, getCp72TimesMap, isDefectNokCp7 } = require('./cp7');
 
 /* ====================================================================== */
 /* ================== DRR CP7 — СНИМКИ СМЕН ============================= */
@@ -41,6 +41,7 @@ async function saveDrrCp7Snapshot(shiftDate, shift, filterName) {
       const vins = cp72Rows.map(r => r.VIN);
       const ph = vins.map(() => '?').join(',');
 
+      // Исключаем «Штрих-код BZD» (в любой вариации написания) из расчёта.
       const [defectRows] = await pool.query(`
         SELECT
           d.VIN, d.STATUS, d.CREATION_TIME,
@@ -50,6 +51,7 @@ async function saveDrrCp7Snapshot(shiftDate, shift, filterName) {
         LEFT JOIN work_order wo ON wo.VIN = d.VIN
         WHERE d.VIN IN (${ph})
           AND d.POST_NAME IN (${postListStr})
+          ${buildCp7ExcludedPartSql('d.PART_NAME')}
       `, vins);
 
       const vinHasNok = new Map();
@@ -91,7 +93,6 @@ async function saveDrrCp7Snapshot(shiftDate, shift, filterName) {
 
       topDefects = Array.from(defectGroupMap.values())
         .sort((a, b) => b.defectCount - a.defectCount);
-
     }
 
     await notesPool.query(`
