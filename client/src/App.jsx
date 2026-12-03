@@ -5,6 +5,7 @@ import PageErrorBoundary from './PageErrorBoundary';
 
 // Страницы загружаются, только когда их открывают (главная — сразу).
 import HomePage from './HomePage';
+const ButterflyReportPage = lazy(() => import('./butterfly/ButterflyReportPage'));
 const IdmsAnalyticsPage = lazy(() => import('./IdmsAnalyticsPage'));
 const AdminPage = lazy(() => import('./AdminPage')); // /admin — по специальному паролю
 const ReportPage = lazy(() => import('./ReportPage'));
@@ -55,6 +56,11 @@ export default function App() {
       <Route element={<Layout />}>
         <Route path="/" element={<HomePage />} />
         <Route path="/home-new" element={<Navigate to="/" replace />} /> {/* старый адрес предпросмотра */}
+        <Route path="/butterfly-report" element={
+          <PageErrorBoundary fallback={<section role="alert"><h2>Butterfly Quality Report временно недоступен</h2><Link to="/">На главную MBS</Link></section>}>
+            <ButterflyReportPage />
+          </PageErrorBoundary>
+        } />
         <Route path="/idms" element={
           <PageErrorBoundary fallback={<section role="alert"><h2>Аналитика IDMS временно недоступна</h2><Link to="/">На главную MBS</Link></section>}>
             <IdmsAnalyticsPage />

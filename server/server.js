@@ -69,6 +69,7 @@ require('./src/routes/alignment');
 require('./src/routes/drr/cpfinal-late-repair');
 require('./src/routes/workshop');
 require('./src/routes/idms-analytics');
+require('./src/routes/butterfly-report');
 require('./src/routes/inspection');
 require('./src/routes/check-password');
 require('./src/routes/health');

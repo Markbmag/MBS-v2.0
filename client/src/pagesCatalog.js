@@ -1,5 +1,6 @@
 // Каталог страниц сайта: название, русское название, слова для поиска, картинка-превью.
 // Используется на главной странице и на странице администратора (статистика по страницам).
+import butterflyPreview from './assets/butterfly-preview.png';
 import idmsPreview from './assets/idms-preview.png';
 import tablePreview from './assets/table-preview.png';
 import dailyTopPreview from './assets/daily-top-preview.png';
@@ -64,6 +65,7 @@ const REPORT_CARDS = [
   { to: '/repps-report', img: reppsPreview, caption: 'REPPS Report', accent: '#EC4899' },
   { to: '/voltage-spc', img: voltageSpcPreview, caption: 'Voltage SPC Report', accent: '#F59E0B' },
   { to: '/repelec-report', img: repelecPreview, caption: 'REPELEC Report', accent: '#F59E0B' },
+  { to: '/butterfly-report', img: butterflyPreview, caption: 'Butterfly Quality Report', accent: '#ad492c' },
   { to: '/idms', img: idmsPreview, caption: 'Аналитика IDMS', accent: '#12766D' },
 ];
 const SERVICE_CARDS = [
@@ -81,6 +83,7 @@ const SERVICE_CARDS = [
 ];
 // Русское название (видно на карточке) и слова для поиска.
 const INFO = {
+  '/butterfly-report': ['Карта дефектов кузова', 'баттерфляй качество детали кузова повреждения зоны координаты VIN JELAND J6'],
   '/idms': ['Рекламации по заявителям', 'идмс заявления заявки согласовано возврат отклонено claims'],
   '/drr-cp5': ['DRR CP5 — кузов', 'чекпоинт cp5 дашборд кузов'],
   '/drr-cp6': ['DRR CP6 — покраска', 'чекпоинт cp6 дашборд покраска psin psout транзит буфер'],
