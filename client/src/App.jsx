@@ -1,9 +1,11 @@
 import React, { lazy } from 'react';
-import { Routes, Route, Navigate } from 'react-router-dom';
+import { Routes, Route, Navigate, Link } from 'react-router-dom';
 import Layout from './Layout';
+import PageErrorBoundary from './PageErrorBoundary';
 
 // Страницы загружаются, только когда их открывают (главная — сразу).
 import HomePage from './HomePage';
+const IdmsAnalyticsPage = lazy(() => import('./IdmsAnalyticsPage'));
 const AdminPage = lazy(() => import('./AdminPage')); // /admin — по специальному паролю
 const ReportPage = lazy(() => import('./ReportPage'));
 const DailyTopPage = lazy(() => import('./DailyTopPage'));
@@ -53,6 +55,11 @@ export default function App() {
       <Route element={<Layout />}>
         <Route path="/" element={<HomePage />} />
         <Route path="/home-new" element={<Navigate to="/" replace />} /> {/* старый адрес предпросмотра */}
+        <Route path="/idms" element={
+          <PageErrorBoundary fallback={<section role="alert"><h2>Аналитика IDMS временно недоступна</h2><Link to="/">На главную MBS</Link></section>}>
+            <IdmsAnalyticsPage />
+          </PageErrorBoundary>
+        } />
         <Route path="/admin" element={<AdminPage />} />
         <Route path="/report" element={<ReportPage />} />
         <Route path="/daily-top" element={<DailyTopPage />} />

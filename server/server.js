@@ -62,6 +62,13 @@ require('./src/routes/repelec');
 require('./src/routes/bms');
 require('./src/routes/drr/electronics-bms');
 require('./src/routes/drr/electronics-bms-snapshots');
+require('./src/routes/buffer-status');
+require('./src/routes/logistics');
+require('./src/routes/ec-tool-report');
+require('./src/routes/alignment');
+require('./src/routes/drr/cpfinal-late-repair');
+require('./src/routes/workshop');
+require('./src/routes/idms-analytics');
 require('./src/routes/inspection');
 require('./src/routes/check-password');
 require('./src/routes/health');
@@ -70,4 +77,5 @@ require('./src/routes/admin');
 
 // Ночное резервное копирование (включается настройкой BACKUP_DIR в .env)
 require('./src/jobs/backup').start();
+require('./src/jobs/idms').start();
 require('./src/start');

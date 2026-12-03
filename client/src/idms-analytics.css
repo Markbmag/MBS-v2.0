@@ -1,0 +1,28 @@
+.idms-page { max-width: 1180px; margin: 16px auto; color: #242a3e; }
+.idms-back { color: #425570; text-decoration: underline; text-underline-offset: 3px; font-size: 14px; }
+.idms-heading { display: flex; align-items: flex-end; justify-content: space-between; gap: 20px; flex-wrap: wrap; margin: 30px 0 24px; }
+.idms-heading h1 { font-size: clamp(30px, 4vw, 44px); letter-spacing: -.04em; margin: 0; line-height: 1.15; }
+.idms-heading p, .idms-panel p, .idms-run { color: #566177; }
+.idms-heading p { margin: 8px 0 0; }
+.idms-period { display: flex; padding: 4px; background: #edf1f4; border-radius: 12px; }
+.idms-period button, .idms-retry { font: inherit; font-size: 14px; cursor: pointer; border: 0; border-radius: 9px; padding: 9px 16px; }
+.idms-period button { background: transparent; color: #39445b; }
+.idms-period button[aria-pressed=true], .idms-retry { background: #35384f; color: white; }
+.idms-metrics { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 12px; margin-bottom: 22px; }
+.idms-metric { padding: 20px 22px; border: 1px solid #dfe4ec; border-radius: 14px; background: #f7f8fb; }
+.idms-metric span { font-size: 14px; }
+.idms-metric strong { display: block; font-size: clamp(28px,4vw,42px); line-height: 1.25; margin-top: 10px; font-variant-numeric: tabular-nums; }
+.idms-approved { background: #eaf5f1; color: #166452; border-color: #cee7dd; }
+.idms-returned { background: #fff5e7; color: #865218; border-color: #f1dfbf; }
+.idms-rejected { background: #fbefed; color: #90483e; border-color: #efd9d5; }
+.idms-panel { padding: 22px; border: 1px solid #dfe4ec; border-radius: 14px; background: white; }
+.idms-panel h2 { margin: 0 0 18px; font-size: 21px; }
+.idms-scroll { overflow-x: auto; }
+.idms-page table { border-collapse: collapse; width: 100%; font-size: 14px; }
+.idms-page th, .idms-page td { padding: 14px 10px; text-align: right; white-space: nowrap; border-bottom: 1px solid #e8ebee; }
+.idms-page thead th { background: #f5f7f9; color: #566177; font-weight: 500; }
+.idms-page th:first-child { text-align: left; }
+.idms-share { display: inline-flex; gap: 12px; align-items: center; font-variant-numeric: tabular-nums; }
+.idms-share progress { width: 64px; height: 7px; accent-color: #237b6d; }
+.idms-run { margin-top: 16px; font-size: 13px; }
+@media (max-width: 680px) { .idms-metrics { grid-template-columns: repeat(2, minmax(0,1fr)); } .idms-panel, .idms-metric { padding: 14px; } }

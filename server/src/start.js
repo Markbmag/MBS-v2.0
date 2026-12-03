@@ -2,7 +2,7 @@
 // Код перенесён из server.js без изменений.
 
 const { app } = require('./app');
-const { checkBmsDatabaseConnection, checkDatabaseConnection, checkLesDatabaseConnection, checkNotesDatabaseConnection } = require('./db');
+const { checkHunterwaDatabaseConnection, checkBmsDatabaseConnection, checkDatabaseConnection, checkLesDatabaseConnection, checkNotesDatabaseConnection } = require('./db');
 
 const PORT = process.env.PORT || 40000;
 
@@ -15,6 +15,7 @@ async function startServer() {
   // Проверка BMS (выведет лог "✅ БД BMS (launch_db): Подключение успешно!")
   const bmsOk = await checkBmsDatabaseConnection(); 
   const notesOk = await checkNotesDatabaseConnection();
+  if (process.env.HUNTERWA_HOST) await checkHunterwaDatabaseConnection();
 
   // Если основная БД или LES недоступны — останавливаем сервер (как было)
   if (!dbOk || !lesOk) {
