@@ -1,5 +1,6 @@
 // Каталог страниц сайта: название, русское название, слова для поиска, картинка-превью.
 // Используется на главной странице и на странице администратора (статистика по страницам).
+import idmsPreview from './assets/idms-preview.png';
 import tablePreview from './assets/table-preview.png';
 import dailyTopPreview from './assets/daily-top-preview.png';
 import modelStatusPreview from './assets/123.png';
@@ -50,6 +51,7 @@ const DRR_CARDS = [ // в порядке потока производства
   { to: '/vehicle-on-wheels', img: vehPreview, caption: 'Vehicle on Wheels', accent: '#E22910' },
 ];
 const REPORT_CARDS = [
+  { to: '/idms', img: idmsPreview, caption: 'Аналитика IDMS', accent: '#12766D' },
   { to: '/report', img: tablePreview, caption: 'Top DRR Board', accent: '#3B82F6' },
   { to: '/daily-top', img: dailyTopPreview, caption: 'Daily Top CP7/CP8', accent: '#8B5CF6' },
   { to: '/model-status', img: modelStatusPreview, caption: 'Model Status', accent: '#F59E0B' },
@@ -79,6 +81,7 @@ const SERVICE_CARDS = [
 ];
 // Русское название (видно на карточке) и слова для поиска.
 const INFO = {
+  '/idms': ['Рекламации по заявителям', 'идмс заявления заявки согласовано возврат отклонено claims'],
   '/drr-cp5': ['DRR CP5 — кузов', 'чекпоинт cp5 дашборд кузов'],
   '/drr-cp6': ['DRR CP6 — покраска', 'чекпоинт cp6 дашборд покраска psin psout транзит буфер'],
   '/drr-cp7-dashboard': ['DRR CP7 — сборка', 'чекпоинт cp7 дашборд сборка'],

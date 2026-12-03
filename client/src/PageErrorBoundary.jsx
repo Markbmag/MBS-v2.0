@@ -49,6 +49,7 @@ export default class PageErrorBoundary extends React.Component {
   }
 
   componentDidCatch(error) {
+    if (this.props.fallback) return;
     console.error('[Страница] ошибка, будет перезагрузка:', error);
     const attempts = readAttempts();
     const delay = DELAYS_SEC[Math.min(attempts, DELAYS_SEC.length - 1)];
@@ -63,6 +64,7 @@ export default class PageErrorBoundary extends React.Component {
   }
 
   componentDidMount() {
+    if (this.props.fallback) return;
     // Страница проработала без ошибок — сбрасываем счётчик повторных перезагрузок.
     this.quietTimer = setTimeout(() => { try { sessionStorage.removeItem(KEY); } catch { /* ничего */ } }, QUIET_MS);
   }
@@ -74,6 +76,7 @@ export default class PageErrorBoundary extends React.Component {
 
   render() {
     if (!this.state.error) return this.props.children;
+    if (this.props.fallback) return this.props.fallback;
     return (
       <div style={boxStyle}>
         <div style={{ fontSize: 22, fontWeight: 700, marginBottom: 10 }}>Страница временно не отвечает</div>
