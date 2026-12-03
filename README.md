@@ -87,7 +87,7 @@ in `server/` before a change and `npm run harness:verify` after it. See
 Робот входит в IDMS от имени настроенной учётной записи, читает все доступные ей заявки KD Claim и записывает их в базу из `NOTES_*`. Для схемы из IDMS.zip нужны таблицы `claims` и `collect_runs` в `mbs` и права SELECT, INSERT, UPDATE. Робот сохраняет поля заявки и исходный JSON. Файлы вложений остаются в IDMS.
 
 1. В `server/.env` задайте параметры подключения `NOTES_*` и `NOTES_NAME=mbs`.
-2. В `server/data/idms/account/` положите три файла UTF-8 по образцу архива: `business number.txt`, `user name.txt`, `password.txt`. Дайте доступ к каталогу учётной записи службы MBS. Для существующей папки укажите её путь в `IDMS_ACCOUNT_DIR`.
+2. В `server/data/idms/account/` скопируйте только три файла из каталога `account/` архива `idms_belik_cherchil.zip`: `business number.txt`, `user name.txt`, `password.txt`. Дайте доступ к каталогу учётной записи службы MBS. Для существующей папки укажите её путь в `IDMS_ACCOUNT_DIR`.
 3. Из каталога `server` выполните команды от имени пользователя, который запускает MBS:
 
    ```sh

@@ -6,6 +6,7 @@ const { setTimeout: delay } = require('node:timers/promises');
 
 const SITE = 'https://idms.global-dft.com';
 const CLAIMS = '/sales/api/v1/kdClaims/forCurrentUser';
+const PAGE_SIZE = 500;
 const ACCOUNT_FILES = ['business number.txt', 'user name.txt', 'password.txt'];
 
 async function readAccount() {
@@ -18,7 +19,8 @@ async function readAccount() {
 }
 
 async function signIn(page, account) {
-  await page.goto(SITE, { waitUntil: 'domcontentloaded' });
+  const response = await page.goto(SITE, { waitUntil: 'domcontentloaded' });
+  if (response && !response.ok()) throw new Error(`Страница входа IDMS вернула HTTP ${response.status()}`);
   const form = page.locator('#enterpriseCode');
   await form.waitFor();
   if (new URL(page.url()).origin !== SITE) throw new Error('Неожиданный адрес формы входа IDMS');
@@ -55,9 +57,9 @@ async function fetchPage(page, index, size, renew) {
 }
 
 async function readAllPages(readPage) {
-  const first = await readPage(0, 2000);
+  const first = await readPage(0, PAGE_SIZE);
   const total = Number(first.totalElements);
-  const size = Number(first.pageSize ?? 2000);
+  const size = Number(first.pageSize ?? PAGE_SIZE);
   const pages = Math.ceil(total / size);
   if (!Number.isSafeInteger(total) || total < 1 || !Number.isSafeInteger(size) || size < 1 || pages > 200) {
     throw new Error('Некорректный размер или пустая выгрузка IDMS');
@@ -66,6 +68,7 @@ async function readAllPages(readPage) {
   const claims = [];
   for (let index = 0; index < pages; index++) {
     const page = index === 0 ? first : await readPage(index, size);
+    if (page.pageIndex != null && Number(page.pageIndex) !== index) throw new Error('IDMS вернул другую страницу');
     if (Number(page.pageSize ?? size) !== size || Number(page.totalElements) !== total) throw new Error('Параметры страниц IDMS изменились во время сбора');
     for (const claim of page.content) {
       if (!claim?.id || seen.has(claim.id)) throw new Error('Пустой или повторный ID заявки IDMS');

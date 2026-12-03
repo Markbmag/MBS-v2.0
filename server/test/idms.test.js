@@ -11,14 +11,27 @@ test('uses the IDMS page size and collects every unique claim', async () => {
     calls.push([page, size]);
     return { pageSize: 1, totalElements: 2, content: [{ id: String(page) }] };
   });
-  assert.deepEqual(calls, [[0, 2000], [1, 1]]);
+  assert.deepEqual(calls, [[0, 500], [1, 1]]);
   assert.deepEqual(claims, [{ id: '0' }, { id: '1' }]);
+});
+
+test('collects a partial last page using the documented 500-row limit', async () => {
+  const count = 1832;
+  const claims = await readAllPages(async (pageIndex, pageSize) => {
+    assert.equal(pageSize, 500);
+    const start = pageIndex * pageSize;
+    const length = Math.min(pageSize, count - start);
+    const content = Array.from({ length }, (_, i) => ({ id: String(start + i) }));
+    return { totalElements: count, pageSize, pageIndex, content };
+  });
+  assert.equal(claims.length, count);
+  assert.equal(claims.at(-1).id, '1831');
 });
 
 test('rejects incomplete or inconsistent snapshots before writing', async () => {
   const first = { totalElements: 2, pageSize: 1, content: [{ id: 'a' }] };
   for (const change of [{ content: [] }, { content: [{}] }, { content: [{ id: 'a' }] },
-    { totalElements: 3 }, { pageSize: 2 }]) {
+    { totalElements: 3 }, { pageSize: 2 }, { pageIndex: 0 }]) {
     const second = { ...first, content: [{ id: 'b' }], ...change };
     await assert.rejects(readAllPages(async index => index === 0 ? first : second));
   }
