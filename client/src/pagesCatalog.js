@@ -37,21 +37,20 @@ import repelecPreview from './assets/repelec.png';
 import drrElectronicsPreview from './assets/dshelec.png';
 
 // favKey — ключ избранного как на прежней главной (чтобы избранное сохранилось).
-const DRR_CARDS = [ // в порядке потока производства
-  { to: '/drr-cp5', img: drrCp5Preview, caption: 'DRR CP5 Dashboard', accent: '#8B5CF6' },
-  { to: '/drr-cp6', img: drrCp6Preview, caption: 'DRR CP6 Dashboard', accent: '#0EA5E9' },
+const DRR_CARDS = [
   { to: '/drr-cp7-dashboard', img: cp7DashboardPreview, caption: 'DRR CP7 Dashboard', accent: '#6366F1' },
-  { to: '/drr-cp7-tup', img: cp7DashboardPreview, caption: 'DRR CP7 (Touch Up)', accent: '#F59E0B' },
   { to: '/drr-tl-dashboard', img: drrTestlinePreview, caption: 'DRR ADAS Dashboard', accent: '#0EA5E9' },
   { to: '/drr-pip-dashboard', img: drrPipPreview, caption: 'DRR PIP Dashboard', accent: '#0EA5E9' },
+  { to: '/drr-cp7-tup', img: cp7DashboardPreview, caption: 'DRR CP7 (Touch Up)', accent: '#F59E0B' },
   { to: '/drr-wt-portal', img: drrCpFinalPreview, caption: 'DRR CPFinal Dashboard', accent: '#0EA5E9' },
+  { to: '/vehicle-on-wheels', img: vehPreview, caption: 'Vehicle on Wheels', accent: '#E22910' },
+  { to: '/drr-cp6', img: drrCp6Preview, caption: 'DRR CP6 Dashboard', accent: '#0EA5E9' },
+  { to: '/drr-cp5', img: drrCp5Preview, caption: 'DRR CP5 Dashboard', accent: '#8B5CF6' },
   { to: '/drr-electronics-dashboard', img: drrElectronicsPreview, caption: 'DRR Electronics Dashboard', accent: '#8B5CF6' },
   { to: '/all-drr-dashboard', img: allDrrPreview, caption: 'All DRR Dashboard', accent: '#0EA5E9' },
   { to: '/drr-shift-dashboard', img: drrShiftPreview, caption: 'DRR Shift Dashboard', accent: '#7C3AED' },
-  { to: '/vehicle-on-wheels', img: vehPreview, caption: 'Vehicle on Wheels', accent: '#E22910' },
 ];
 const REPORT_CARDS = [
-  { to: '/idms', img: idmsPreview, caption: 'Аналитика IDMS', accent: '#12766D' },
   { to: '/report', img: tablePreview, caption: 'Top DRR Board', accent: '#3B82F6' },
   { to: '/daily-top', img: dailyTopPreview, caption: 'Daily Top CP7/CP8', accent: '#8B5CF6' },
   { to: '/model-status', img: modelStatusPreview, caption: 'Model Status', accent: '#F59E0B' },
@@ -65,6 +64,7 @@ const REPORT_CARDS = [
   { to: '/repps-report', img: reppsPreview, caption: 'REPPS Report', accent: '#EC4899' },
   { to: '/voltage-spc', img: voltageSpcPreview, caption: 'Voltage SPC Report', accent: '#F59E0B' },
   { to: '/repelec-report', img: repelecPreview, caption: 'REPELEC Report', accent: '#F59E0B' },
+  { to: '/idms', img: idmsPreview, caption: 'Аналитика IDMS', accent: '#12766D' },
 ];
 const SERVICE_CARDS = [
   { to: '/sgp-audit', img: sgpAuditPreview, caption: 'СГП Audit', accent: '#10B981' },
@@ -134,9 +134,9 @@ function searchScore(card, words) {
 }
 
 const SECTIONS = [
-  { id: 'drr', title: 'Отчеты DRR', icon: '⚙️', iconBg: '#E0F2FE', cards: DRR_CARDS },
   { id: 'reports', title: 'Отчёты', icon: '📊', iconBg: '#EEF2FF', cards: REPORT_CARDS },
-  { id: 'services', title: 'Сервисы', icon: '🛠️', iconBg: '#ECFDF5', cards: SERVICE_CARDS },
+  { id: 'drr', title: 'Отчеты DRR', icon: '⚙️', iconBg: '#EDE9FE', cards: DRR_CARDS },
+  { id: 'services', title: 'Сервисы', icon: '🛠️', iconBg: '#F0FDF4', cards: SERVICE_CARDS },
 ];
 
 const favKeyOf = (c) => c.favKey || c.to;
