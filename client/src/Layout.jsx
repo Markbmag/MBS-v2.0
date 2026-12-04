@@ -140,7 +140,7 @@ export default function Layout() {
         {!isMobile && !isCapturePage && <span>{location.pathname === '/idms' ? 'MBS IDMS' : location.pathname === '/services' ? 'MBS' : ['/kanban','/search-engine'].includes(location.pathname) ? 'MBS' : location.pathname === '/cpa' ? 'MBS CPA' : 'MBS QUALITY'}</span>}
         <div className="mbs-header-tools"><Link to="/services">Сервисы MBS</Link><span style={dateStyle}>{getCurrentDate()}</span></div>
       </header>
-      <main style={['/services','/cpa','/kanban','/search-engine'].includes(location.pathname) ? { background: '#0b1221', minHeight: 'calc(100vh - 60px)' } : isFullScreen ? mainFullScreen : mainDefault}>
+      <main style={location.pathname === '/idms' ? undefined : ['/services','/cpa','/kanban','/search-engine'].includes(location.pathname) ? { background: '#0b1221', minHeight: 'calc(100vh - 60px)' } : isFullScreen ? mainFullScreen : mainDefault}>
         {/* Страница загружается по требованию; при ошибке — сообщение и автоперезагрузка */}
         <PageErrorBoundary key={location.pathname}>
           <Suspense fallback={null}>
