@@ -1,4 +1,4 @@
-import { summarize } from './report';
+import { summarize, currentShiftDate } from './report';
 
 const row = (coord, type = 'Скол', description = '') => ({
   MODEL: 'JELAND J6', PART_NAME: 'Боковина ЛВ', PROBLEM_COORDINATE: coord,
@@ -23,4 +23,19 @@ test('зона показывает частый тип дефекта и сох
   expect(stats.vins).toBe(1);
   expect(stats.top[0].count).toBe(2);
   expect([...stats.top[0].descriptions]).toEqual(['Кромка', 'Стык']);
+});
+
+test('после полуночи учитывает вечернюю смену предыдущей даты и отдельно считает дефекты вне карты', () => {
+  const shared = { ...row('C18'), CREATION_TIME: '2026-11-23 00:45:00', SHIFT_DATE: '2026-11-22', SHIFT: 'B' };
+  const stats = summarize([shared, { ...shared, PROBLEM_COORDINATE: null },
+    { ...shared, SHIFT_DATE: '2026-11-23', CREATION_TIME: '2026-11-23 01:31:00', SHIFT: 'C' }], {});
+  expect(stats.shifts).toEqual({ A: 0, B: 2, C: 1, unknown: 0 });
+  expect(stats.parts[0].shifts).toEqual(stats.shifts);
+  expect(stats.zones[0].shifts).toEqual({ A: 0, B: 1, C: 1, unknown: 0 });
+  expect(stats.days.map(d => [d.day, d.B, d.C])).toEqual([['2026-11-22', 2, 0], ['2026-11-23', 0, 1]]);
+});
+
+test('выбирает дату текущей смены по Москве на границе сменного дня и года', () => {
+  expect(currentShiftDate(new Date('2027-01-01T01:30:59+03:00'))).toBe('2026-12-31');
+  expect(currentShiftDate(new Date('2027-01-01T01:31:00+03:00'))).toBe('2027-01-01');
 });

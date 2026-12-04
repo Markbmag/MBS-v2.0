@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { summarize, number, mppKey } from './report';
+import { summarize, number, mppKey, currentShiftDate } from './report';
 import './report.css';
 
 const api = '/api/butterfly-report';
@@ -9,7 +9,7 @@ const fields = [
   ['checkpoint', 'Чекпойнт', 'CHECK_POINT'], ['category', 'Категория', 'CLASS'],
 ];
 function defaults() {
-  const today = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Moscow' }).format(new Date());
+  const today = currentShiftDate();
   const from = new Date(today + 'T12:00:00Z');
   from.setUTCDate(from.getUTCDate() - 13);
   return { model: 'JELAND J6', dateFrom: from.toISOString().slice(0, 10), dateTo: today };
@@ -34,12 +34,12 @@ function Filters({ filters, change, apply, rows, categoryAvailable }) {
           onChange={e => change({ ...filters, [key]: e.target.value })} />
           <datalist id={'bf-opt-' + key}>{choices[key].map(v => <option key={v} value={v} />)}</datalist>
         </label>)}
-      <label>Смена<select value={filters.shift || ''} onChange={e => change({ ...filters, shift: e.target.value })}>
+      <label>Смена<select aria-label="Смена" value={filters.shift || ''} onChange={e => change({ ...filters, shift: e.target.value })}>
         <option value="">Все смены</option>{['A', 'B', 'C'].map(s => <option key={s}>{s}</option>)}</select></label>
-      {[['dateFrom', 'Дата с'], ['dateTo', 'Дата по']].map(([key, label]) => <label key={key}>{label}
+      {[['dateFrom', 'Дата смены с'], ['dateTo', 'Дата смены по']].map(([key, label]) => <label key={key}>{label}
         <input type="date" value={filters[key] || ''} min={key === 'dateTo' ? filters.dateFrom : undefined}
           max={key === 'dateFrom' ? filters.dateTo : undefined} onChange={e => change({ ...filters, [key]: e.target.value })}/></label>)}
-      <div><button className="bf-primary">Применить</button> <button type="button" onClick={() => {
+      <div><p>Дата смены по Москве начинается в 01:31. До 01:30 включительно продолжается предыдущая вечерняя смена.</p><button className="bf-primary">Применить</button> <button type="button" onClick={() => {
         const initial = defaults(); change(initial); apply(initial);
       }}>Сбросить</button></div>
     </form>
@@ -87,10 +87,18 @@ function PartMap({ part, max, selected, choose }) {
   </div></div>;
 }
 
-function Trend({ days }) {
+function ShiftCounts({ counts, label }) {
+  return <div className="bf-crew-counts"><span>{label}</span>
+    {['A', 'B', 'C'].map(s => <span key={s}>Смена {s} <b>{number(counts[s])}</b></span>)}
+    {counts.unknown > 0 && <span>Без времени <b>{number(counts.unknown)}</b></span>}
+  </div>;
+}
+
+function Trend({ days, shifts }) {
   const max = Math.max(1, ...days.map(d => d.count));
   return <section className="bf-panel"><h2>Динамика по сменам</h2>
-    <p>Последние {days.length} дат с записями в выборке</p>
+    <ShiftCounts label="За выбранный период" counts={shifts}/>
+    <p>Последние {days.length} сменных дат с записями</p>
     <div className="bf-bars">{days.map(day => <div key={day.day} title={day.day + ' · A ' + day.A + ' · B ' + day.B + ' · C ' + day.C}>
       <b>{day.count}</b><div className="bf-stack" style={{ height: (day.count / max * 100) + 'px' }}>
         {['A', 'B', 'C'].map(s => <i key={s} className={'bf-shift-' + s} style={{ flexGrow: day[s] }}/>)}</div><small>{day.day.slice(8)}.{day.day.slice(5, 7)}</small>
@@ -98,7 +106,7 @@ function Trend({ days }) {
   </section>;
 }
 
-const rowFields = [['CREATION_TIME', 'Дата и время'], ['VIN', 'VIN'], ['MODEL', 'Модель'], ['PART_NAME', 'Деталь'],
+const rowFields = [['CREATION_TIME', 'Дата и время'], ['SHIFT_DATE', 'Дата смены'], ['VIN', 'VIN'], ['MODEL', 'Модель'], ['PART_NAME', 'Деталь'],
   ['PROBLEM_COORDINATE', 'Зона'], ['PROBLEM_TYPE', 'Тип дефекта'], ['PROBLEM_DESCRIPTION', 'Описание'], ['POST_NAME', 'Пост'], ['SHIFT', 'Смена']];
 function Records({ rows, title, reset }) {
   const [page, setPage] = useState(0);
@@ -145,6 +153,7 @@ function Report({ rows, configs, updateConfig, configWarning }) {
           <span>{p.name}</span><b>{p.count}</b></button>)}</div>
         <div className="bf-figure"><div className="bf-line"><h3>{part.name}</h3><span>{part.columns} × {part.rows}</span></div>
           <PartMap part={part} max={stats.zones[0]?.count || 1} selected={zone?.coord} choose={chooseZone}/>
+          <ShiftCounts label={zone ? 'Зона ' + zone.coord : part.name} counts={zone ? zone.shifts : part.shifts}/>
           <div className="bf-line bf-foot"><span>{zone ? 'Зона ' + zone.coord + ' · дефектов ' + zone.count : 'Зон с дефектами: ' + part.zones.size}</span>
             {zone && <button onClick={() => drill(selection)}>Записи зоны</button>}
             <button onClick={() => setEditing(!editing)}>Настроить сетку</button></div>
@@ -159,7 +168,7 @@ function Report({ rows, configs, updateConfig, configWarning }) {
       </div>
       {stats.unmapped.length > 0 && <p className="bf-note">Вне карты учтены записи без подходящей схемы, с пустой координатой или координатой за границей сетки.</p>}
     </section>
-    <div className="bf-analysis"><Trend days={stats.days}/><section className="bf-panel"><h2>Частые дефекты · MPP</h2><p>Топ-10 сочетаний модели, детали и типа дефекта</p>
+    <div className="bf-analysis"><Trend days={stats.days} shifts={stats.shifts}/><section className="bf-panel"><h2>Частые дефекты · MPP</h2><p>Топ-10 сочетаний модели, детали и типа дефекта</p>
       <div className="bf-scroll bf-top"><table><thead><tr><th>Деталь и модель</th><th>Дефект</th><th>Кол-во</th></tr></thead>
         <tbody>{stats.top.map(g => <tr key={g.key}><td><button onClick={() => drill({ kind: 'mpp', key: g.key })}>{g.row.PART_NAME}</button><small>{g.row.MODEL || 'Модель неизвестна'}</small></td>
           <td>{g.row.PROBLEM_TYPE || '—'}<small>{[...g.descriptions].slice(0, 2).join(' · ')}</small></td><td>{g.count}</td></tr>)}</tbody></table></div></section></div>
@@ -190,7 +199,7 @@ export default function ButterflyReportPage() {
   }, [applied]);
 
   return <div className="bf"><header className="bf-header"><div><h1>Butterfly Quality Report</h1>
-    <p>{applied.model || 'Все модели'}<span> / </span>{applied.dateFrom || 'Начало периода'} — {applied.dateTo || 'Текущая дата'}</p></div>
+    <p>{applied.model || 'Все модели'}<span> / </span>{applied.shift ? 'Смена ' + applied.shift : 'Все смены'} · {applied.dateFrom || 'Начало периода'} — {applied.dateTo || 'Текущая дата'}</p></div>
     <button onClick={() => setApplied({ ...applied })}>↻ Обновить</button></header>
     <Filters filters={filters} change={setFilters} apply={f => setApplied({ ...f })} rows={data?.rows || []} categoryAvailable={data?.categoryAvailable !== false}/>
     {error ? <section className="bf-panel" role="alert"><h2>Отчёт недоступен</h2><p>{error}</p></section>

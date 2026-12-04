@@ -12,10 +12,11 @@ const parts = new Map(Object.entries({
   hood: 'Капот', roof: 'Крыша', 'trunk-lid': 'Крышка багажника',
 }));
 
-// In the early hours of Monday the evening shift still belongs to Sunday.
+// CP7 assigns each Moscow wall-clock minute to one crew. The shift date rolls over at 01:31.
 const minutes = '(HOUR(d.CREATION_TIME) * 60 + MINUTE(d.CREATION_TIME))';
-const shiftDay = `IF(${minutes} <= 90, DATE_SUB(d.CREATION_TIME, INTERVAL 1 DAY), d.CREATION_TIME)`;
-const shift = `CASE WHEN ${minutes} BETWEEN 91 AND 469 THEN 'C'
+const shiftDay = 'DATE(DATE_SUB(d.CREATION_TIME, INTERVAL 91 MINUTE))';
+const shift = `CASE WHEN d.CREATION_TIME IS NULL THEN NULL
+  WHEN ${minutes} BETWEEN 91 AND 469 THEN 'C'
   WHEN (MOD(WEEKOFYEAR(${shiftDay}), 2) = 1) = (${minutes} BETWEEN 470 AND 1000) THEN 'A'
   ELSE 'B' END`;
 
@@ -58,15 +59,15 @@ app.get('/api/butterfly-report/data', async (req, res) => {
     filter('d.PART_NAME = ?', q.part);
     filter('d.PROBLEM_TYPE = ?', q.defect);
     filter('d.CHECK_POINT = ?', q.checkpoint);
-    filter('d.CREATION_TIME >= ?', q.dateFrom);
-    filter('d.CREATION_TIME < DATE_ADD(?, INTERVAL 1 DAY)', q.dateTo);
+    filter('d.CREATION_TIME >= ?', q.dateFrom && q.dateFrom + ' 01:31:00');
+    filter('d.CREATION_TIME < DATE_ADD(?, INTERVAL 1 DAY)', q.dateTo && q.dateTo + ' 01:31:00');
     filter(`(${shift}) = ?`, q.shift);
     // Multiple orders for one VIN must not multiply defects. A conflicting model stays unknown.
     const modelSql = `(SELECT IF(MIN(wo.MODEL) = MAX(wo.MODEL), MAX(wo.MODEL), NULL)
                         FROM work_order wo WHERE wo.VIN = d.VIN)`;
     const sql = `SELECT d.VIN, d.PART_NAME, d.PROBLEM_TYPE, d.PROBLEM_DESCRIPTION,
       d.\`${coord}\` AS PROBLEM_COORDINATE, d.POST_NAME, d.CHECK_POINT, d.CREATION_TIME,
-      ${category ? 'd.CLASS' : 'NULL'} AS CLASS, ${modelSql} AS MODEL, ${shift} AS SHIFT
+      ${category ? 'd.CLASS' : 'NULL'} AS CLASS, ${modelSql} AS MODEL, ${shift} AS SHIFT, ${shiftDay} AS SHIFT_DATE
       FROM at_qm_defect_info d WHERE ${where.join(' AND ')}
       ${q.model ? 'HAVING MODEL = ?' : ''}
       ORDER BY d.CREATION_TIME DESC LIMIT ${LIMIT + 1}`;
