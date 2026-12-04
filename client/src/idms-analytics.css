@@ -1,28 +1,181 @@
-.idms-page { max-width: 1180px; margin: 16px auto; color: #242a3e; }
-.idms-back { color: #425570; text-decoration: underline; text-underline-offset: 3px; font-size: 14px; }
-.idms-heading { display: flex; align-items: flex-end; justify-content: space-between; gap: 20px; flex-wrap: wrap; margin: 30px 0 24px; }
-.idms-heading h1 { font-size: clamp(30px, 4vw, 44px); letter-spacing: -.04em; margin: 0; line-height: 1.15; }
-.idms-heading p, .idms-panel p, .idms-run { color: #566177; }
-.idms-heading p { margin: 8px 0 0; }
-.idms-period { display: flex; padding: 4px; background: #edf1f4; border-radius: 12px; }
-.idms-period button, .idms-retry { font: inherit; font-size: 14px; cursor: pointer; border: 0; border-radius: 9px; padding: 9px 16px; }
-.idms-period button { background: transparent; color: #39445b; }
-.idms-period button[aria-pressed=true], .idms-retry { background: #35384f; color: white; }
-.idms-metrics { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 12px; margin-bottom: 22px; }
-.idms-metric { padding: 20px 22px; border: 1px solid #dfe4ec; border-radius: 14px; background: #f7f8fb; }
-.idms-metric span { font-size: 14px; }
-.idms-metric strong { display: block; font-size: clamp(28px,4vw,42px); line-height: 1.25; margin-top: 10px; font-variant-numeric: tabular-nums; }
-.idms-approved { background: #eaf5f1; color: #166452; border-color: #cee7dd; }
-.idms-returned { background: #fff5e7; color: #865218; border-color: #f1dfbf; }
-.idms-rejected { background: #fbefed; color: #90483e; border-color: #efd9d5; }
-.idms-panel { padding: 22px; border: 1px solid #dfe4ec; border-radius: 14px; background: white; }
-.idms-panel h2 { margin: 0 0 18px; font-size: 21px; }
-.idms-scroll { overflow-x: auto; }
-.idms-page table { border-collapse: collapse; width: 100%; font-size: 14px; }
-.idms-page th, .idms-page td { padding: 14px 10px; text-align: right; white-space: nowrap; border-bottom: 1px solid #e8ebee; }
-.idms-page thead th { background: #f5f7f9; color: #566177; font-weight: 500; }
-.idms-page th:first-child { text-align: left; }
-.idms-share { display: inline-flex; gap: 12px; align-items: center; font-variant-numeric: tabular-nums; }
-.idms-share progress { width: 64px; height: 7px; accent-color: #237b6d; }
-.idms-run { margin-top: 16px; font-size: 13px; }
-@media (max-width: 680px) { .idms-metrics { grid-template-columns: repeat(2, minmax(0,1fr)); } .idms-panel, .idms-metric { padding: 14px; } }
+/* ============================================================================
+   IDMS ANALYTICS · стили интерфейса
+   ============================================================================ */
+
+.idms-workspace {
+  --bg: #eef2f9;
+  --card: #ffffff;
+  --text: #0f172a;
+  --muted: #64748b;
+  --line: #e2e8f0;
+  --primary: #1d4ed8;
+  --primary-soft: #e0e9ff;
+  --green: #15803d;
+  --green-soft: #dcfce7;
+  --red: #b91c1c;
+  --red-soft: #fee2e2;
+  --amber: #b45309;
+  --amber-soft: #fef3c7;
+  --shadow: 0 1px 2px rgba(15, 23, 42, .06), 0 8px 24px rgba(15, 23, 42, .06);
+  --radius: 14px;
+}
+
+.idms-workspace * { box-sizing: border-box; }
+
+.idms-workspace {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif;
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+.idms-workspace { max-width: 1280px; margin: 0 auto; padding: 22px 26px 60px; }
+
+/* ---------------------------------------------------------------- header */
+.idms-workspace .header { display: flex; align-items: flex-start; justify-content: space-between; gap: 20px; margin-bottom: 18px; flex-wrap: wrap; }
+.idms-workspace .header h1 { margin: 0; font-size: 24px; letter-spacing: -.2px; }
+.idms-workspace .header-badges { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+
+.idms-workspace .pill { display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 999px; font-size: 12px; font-weight: 600; background: #fff; border: 1px solid var(--line); color: var(--muted); white-space: nowrap; }
+.idms-workspace .pill.ok { background: var(--green-soft); color: var(--green); border-color: #bbf7d0; }
+.idms-workspace .pill.err { background: var(--red-soft); color: var(--red); border-color: #fecaca; }
+.idms-workspace .pill.warn { background: var(--amber-soft); color: var(--amber); border-color: #fde68a; }
+.idms-workspace .dot { width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+
+/* ---------------------------------------------------------------- cards */
+.idms-workspace .card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); padding: 18px 20px; }
+.idms-workspace .card + .card { margin-top: 16px; }
+.idms-workspace .card-title { font-size: 15px; font-weight: 700; margin: 0 0 14px; }
+
+/* ---------------------------------------------------------------- status strip */
+.idms-workspace .status-strip { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin-bottom: 16px; }
+.idms-workspace .status-item { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); padding: 14px 16px; }
+.idms-workspace .status-item .label { color: var(--muted); font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .03em; }
+.idms-workspace .status-item .value { font-size: 15px; font-weight: 700; margin-top: 6px; }
+.idms-workspace .status-item .hint { color: var(--muted); font-size: 12px; margin-top: 2px; }
+
+/* ---------------------------------------------------------------- people */
+.idms-workspace .people-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.idms-workspace .person { position: relative; overflow: hidden; }
+.idms-workspace .person::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 5px; background: var(--accent, var(--primary)); }
+.idms-workspace .person-head { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; padding-left: 4px; }
+.idms-workspace .person-name { font-size: 17px; font-weight: 800; }
+.idms-workspace .person-idms { color: var(--muted); font-size: 12px; font-weight: 600; }
+.idms-workspace .person-rate { font-size: 12px; font-weight: 700; color: var(--green); background: var(--green-soft); padding: 3px 10px; border-radius: 999px; white-space: nowrap; }
+.idms-workspace .person-body { display: flex; gap: 26px; margin: 16px 0 12px; padding-left: 4px; flex-wrap: wrap; }
+.idms-workspace .metric .m-label { color: var(--muted); font-size: 12px; font-weight: 600; }
+.idms-workspace .metric .m-value { font-size: 38px; font-weight: 800; letter-spacing: -.5px; line-height: 1.1; }
+.idms-workspace .metric .m-value.green { color: var(--green); }
+
+.idms-workspace .bar { display: flex; height: 10px; border-radius: 999px; overflow: hidden; background: #eef2f7; margin-left: 4px; }
+.idms-workspace .bar span { display: block; height: 100%; }
+.idms-workspace .bar .seg-approved { background: #16a34a; }
+.idms-workspace .bar .seg-returned { background: #f59e0b; }
+.idms-workspace .bar .seg-rejected { background: #dc2626; }
+.idms-workspace .bar .seg-none { background: #cbd5e1; }
+
+.idms-workspace .legend { display: flex; gap: 14px; flex-wrap: wrap; margin-top: 10px; padding-left: 4px; color: var(--muted); font-size: 12px; }
+.idms-workspace .legend b { color: var(--text); }
+.idms-workspace .legend .chip { display: inline-flex; align-items: center; gap: 6px; }
+.idms-workspace .legend .sw { width: 9px; height: 9px; border-radius: 3px; display: inline-block; }
+
+.idms-workspace .breakdown { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 18px; margin-top: 14px; padding-left: 4px; border-top: 1px dashed var(--line); padding-top: 12px; }
+.idms-workspace .breakdown .row { display: flex; justify-content: space-between; gap: 10px; color: var(--muted); font-size: 12.5px; }
+.idms-workspace .breakdown .row b { color: var(--text); }
+
+/* ---------------------------------------------------------------- controls */
+.idms-workspace .controls { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin: 18px 0 14px; }
+.idms-workspace .tabs { display: flex; gap: 6px; flex-wrap: wrap; }
+.idms-workspace .tab { border: 1px solid var(--line); background: #fff; color: var(--muted); border-radius: 9px; padding: 7px 12px; font-size: 12.5px; font-weight: 600; cursor: pointer; transition: all .12s ease; }
+.idms-workspace .tab:hover { border-color: #c7d2fe; color: var(--text); }
+.idms-workspace .tab.active { background: var(--primary); border-color: var(--primary); color: #fff; }
+.idms-workspace .custom-dates { display: flex; gap: 6px; align-items: center; }
+.idms-workspace .custom-dates input { border: 1px solid var(--line); border-radius: 9px; padding: 7px 9px; font: inherit; color: var(--text); background: #fff; }
+.idms-workspace .custom-dates input:focus { outline: 2px solid var(--primary-soft); border-color: var(--primary); }
+
+/* ---------------------------------------------------------------- buttons */
+.idms-workspace .btn { display: inline-flex; align-items: center; justify-content: center; gap: 7px; border: 1px solid var(--line); background: #fff; color: var(--text); border-radius: 10px; padding: 9px 15px; font-size: 13px; font-weight: 600; cursor: pointer; font-family: inherit; transition: all .12s ease; white-space: nowrap; }
+.idms-workspace .btn:hover { border-color: #c7d2fe; background: #f8faff; }
+.idms-workspace .btn:disabled { opacity: .55; cursor: not-allowed; }
+.idms-workspace .btn.primary { background: var(--primary); border-color: var(--primary); color: #fff; }
+.idms-workspace .btn.primary:hover { background: #1a43bd; }
+.idms-workspace .btn.ghost { background: transparent; }
+.idms-workspace .btn.small { padding: 6px 11px; font-size: 12px; }
+
+/* ---------------------------------------------------------------- settings */
+.idms-workspace .settings-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.idms-workspace .settings-row label { color: var(--muted); font-size: 13px; font-weight: 600; }
+.idms-workspace .input-num { width: 96px; border: 1px solid var(--line); border-radius: 10px; padding: 9px 11px; font: inherit; font-weight: 700; color: var(--text); text-align: center; background: #fff; }
+.idms-workspace select { border: 1px solid var(--line); border-radius: 10px; padding: 9px 11px; font: inherit; background: #fff; color: var(--text); cursor: pointer; }
+.idms-workspace .input-num:focus, .idms-workspace select:focus { outline: 2px solid var(--primary-soft); border-color: var(--primary); }
+.idms-workspace .checkbox { display: inline-flex; align-items: center; gap: 8px; font-weight: 600; color: var(--text); font-size: 13px; cursor: pointer; user-select: none; }
+.idms-workspace .checkbox input { width: 16px; height: 16px; accent-color: var(--primary); cursor: pointer; }
+.idms-workspace .quick { display: flex; gap: 6px; flex-wrap: wrap; }
+.idms-workspace .hint-line { color: var(--muted); font-size: 12.5px; margin-top: 12px; }
+.idms-workspace .hint-line b { color: var(--text); }
+
+/* ---------------------------------------------------------------- tables */
+.idms-workspace .table-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 12px; }
+.idms-workspace table { width: 100%; border-collapse: collapse; font-size: 12.8px; background: #fff; }
+.idms-workspace thead th { text-align: left; font-weight: 700; color: var(--muted); background: #f8fafc; padding: 10px 12px; border-bottom: 1px solid var(--line); white-space: nowrap; font-size: 12px; text-transform: uppercase; letter-spacing: .02em; }
+.idms-workspace tbody td { padding: 9px 12px; border-bottom: 1px solid #f1f5f9; white-space: nowrap; }
+.idms-workspace tbody tr:last-child td { border-bottom: none; }
+.idms-workspace tbody tr:hover { background: #f8faff; }
+.idms-workspace .mono { font-family: "Consolas", monospace; font-size: 12.3px; }
+.idms-workspace .nowrap { white-space: nowrap; }
+.idms-workspace td.desc { white-space: normal; min-width: 220px; max-width: 380px; color: var(--muted); }
+
+.idms-workspace .tag { display: inline-block; padding: 2px 9px; border-radius: 999px; font-size: 11.5px; font-weight: 700; }
+.idms-workspace .tag.ok { background: var(--green-soft); color: var(--green); }
+.idms-workspace .tag.err { background: var(--red-soft); color: var(--red); }
+.idms-workspace .tag.warn { background: var(--amber-soft); color: var(--amber); }
+.idms-workspace .tag.muted { background: #f1f5f9; color: var(--muted); }
+
+/* ---------------------------------------------------------------- misc */
+.idms-workspace .banner { display: flex; align-items: center; gap: 10px; background: var(--primary-soft); border: 1px solid #c7d2fe; color: #1e3a8a; border-radius: 12px; padding: 11px 16px; margin-bottom: 14px; font-weight: 600; font-size: 13px; }
+.idms-workspace .banner.err { background: var(--red-soft); border-color: #fecaca; color: var(--red); }
+.idms-workspace .spinner { width: 15px; height: 15px; border: 2px solid rgba(29, 78, 216, .25); border-top-color: var(--primary); border-radius: 50%; animation: idms-spin .8s linear infinite; flex: none; }
+@keyframes idms-spin { to { transform: rotate(360deg); } }
+
+.idms-workspace .toast { position: fixed; right: 22px; bottom: 22px; background: #0f172a; color: #fff; padding: 11px 16px; border-radius: 11px; font-size: 13px; font-weight: 600; box-shadow: 0 10px 30px rgba(15, 23, 42, .3); z-index: 50; max-width: 460px; }
+.idms-workspace .toast.err { background: #7f1d1d; }
+
+.idms-workspace .empty { text-align: center; color: var(--muted); padding: 26px; font-size: 13px; }
+/* ---------------------------------------------------------------- общий итог + круговая диаграмма */
+.idms-workspace .summary-card { display: flex; align-items: center; gap: 34px; flex-wrap: wrap; }
+.idms-workspace .summary-info { flex: 1; min-width: 280px; }
+.idms-workspace .summary-title { font-size: 15px; font-weight: 800; margin-bottom: 12px; }
+.idms-workspace .summary-metrics { display: flex; gap: 34px; flex-wrap: wrap; }
+.idms-workspace .summary-metrics .m-value { font-size: 30px; }
+.idms-workspace .summary-info .legend { margin-top: 14px; }
+.idms-workspace .summary-info .legend .chip { font-size: 12.5px; }
+.idms-workspace .donut-wrap { position: relative; width: 148px; height: 148px; flex: none; }
+.idms-workspace .donut { width: 148px; height: 148px; display: block; }
+.idms-workspace .donut-center { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; pointer-events: none; }
+.idms-workspace .donut-center b { font-size: 26px; font-weight: 800; letter-spacing: -.5px; }
+.idms-workspace .donut-center span { font-size: 10.5px; color: var(--muted); font-weight: 700; text-transform: uppercase; letter-spacing: .04em; }
+
+.idms-workspace .two-col { display: grid; grid-template-columns: 1.05fr .95fr; gap: 16px; align-items: start; }
+@media (max-width: 1040px) {
+  .idms-workspace .two-col, .idms-workspace .people-grid { grid-template-columns: 1fr; }
+  .idms-workspace .status-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 620px) {
+  .idms-workspace { padding: 16px 12px 40px; }
+  .idms-workspace .status-strip { grid-template-columns: 1fr; }
+  .idms-workspace .metric .m-value { font-size: 30px; }
+}
+
+/* ---------------------------------------------------------------- сортировка/поиск/вложения */
+.idms-workspace .search-input { border: 1px solid var(--line); border-radius: 10px; padding: 8px 11px; font: inherit; background: #fff; color: var(--text); min-width: 260px; }
+.idms-workspace .search-input:focus { outline: 2px solid var(--primary-soft); border-color: var(--primary); }
+.idms-workspace th.sortable { cursor: pointer; user-select: none; }
+.idms-workspace th.sortable:hover { color: var(--text); background: #eef4ff; }
+.idms-workspace th.sortable.sorted { color: var(--primary); }
+.idms-workspace .hint-inline { color: var(--muted); font-size: 12.5px; font-weight: 600; }
+.idms-workspace .att-links { display: flex; flex-direction: column; gap: 3px; max-width: 220px; }
+.idms-workspace .att-link { color: var(--primary); text-decoration: none; font-size: 12.3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 220px; display: inline-block; }
+.idms-workspace .att-link:hover { text-decoration: underline; }
+.idms-workspace .att-more { color: var(--muted); font-size: 11.5px; }
