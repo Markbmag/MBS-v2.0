@@ -1,5 +1,8 @@
 import React, { lazy } from 'react';
 import { Routes, Route, Navigate, Link } from 'react-router-dom';
+import WorkspaceGate from './WorkspaceGate';
+const KanbanPage = lazy(() => import('./workspaces/KanbanPage'));
+const SearchPage = lazy(() => import('./workspaces/SearchPage'));
 import Layout from './Layout';
 import PageErrorBoundary from './PageErrorBoundary';
 
@@ -62,8 +65,8 @@ export default function App() {
       <Route element={<Layout />}>
         <Route path="/" element={<HomePage />} />
         <Route path="/services" element={<ServiceHub />} />
-        <Route path="/kanban" element={<DevelopmentPage name="MBS KANBAN" />} />
-        <Route path="/search-engine" element={<DevelopmentPage name="MBS SEARCH ENGINE" />} />
+        <Route path="/kanban/*" element={<WorkspaceGate title="MBS Kanban"><KanbanPage/></WorkspaceGate>} />
+        <Route path="/search-engine" element={<WorkspaceGate title="MBS Search Engine"><SearchPage/></WorkspaceGate>} />
         <Route path="/cpa" element={<DevelopmentPage name="MBS CPA" />} />
         <Route path="/home-new" element={<Navigate to="/" replace />} /> {/* старый адрес предпросмотра */}
         <Route path="/butterfly-report" element={
@@ -78,7 +81,7 @@ export default function App() {
         <Route path="/workshop-update" element={<WorkshopUpdate />} />
         <Route path="/idms" element={
           <PageErrorBoundary fallback={<section role="alert"><h2>Аналитика IDMS временно недоступна</h2><Link to="/">На главную MBS</Link></section>}>
-            <IdmsAnalyticsPage />
+            <WorkspaceGate title="MBS IDMS"><IdmsAnalyticsPage /></WorkspaceGate>
           </PageErrorBoundary>
         } />
         <Route path="/admin" element={<AdminPage />} />
