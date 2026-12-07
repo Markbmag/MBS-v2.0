@@ -1,5 +1,6 @@
 'use strict';
 
+const { createDecipheriv } = require('node:crypto');
 const fs = require('node:fs/promises');
 const path = require('node:path');
 const { setTimeout: delay } = require('node:timers/promises');
@@ -10,6 +11,19 @@ const PAGE_SIZE = 500;
 const ACCOUNT_FILES = ['business number.txt', 'user name.txt', 'password.txt'];
 
 async function readAccount() {
+  if (process.env.IDMS_ACCOUNT_KEY && !process.env.IDMS_ACCOUNT_DIR) {
+    const data = await fs.readFile(path.join(__dirname, '../../../config/idms/account.enc'));
+    try {
+      const decipher = createDecipheriv('aes-256-gcm', Buffer.from(process.env.IDMS_ACCOUNT_KEY, 'base64'), data.subarray(0, 12));
+      decipher.setAuthTag(data.subarray(-16));
+      const account = JSON.parse(Buffer.concat([decipher.update(data.subarray(12, -16)), decipher.final()]).toString('utf8'));
+      if (!Array.isArray(account) || account.length !== ACCOUNT_FILES.length ||
+          !account.every(value => typeof value === 'string' && value.trim())) throw new Error();
+      return account;
+    } catch {
+      throw new Error('Проверьте ключ IDMS_ACCOUNT_KEY в server/.env');
+    }
+  }
   const dir = path.resolve(__dirname, '../../..', process.env.IDMS_ACCOUNT_DIR || 'data/idms/account');
   return Promise.all(ACCOUNT_FILES.map(async file => {
     const value = await fs.readFile(path.join(dir, file), 'utf8').catch(() => '');
