@@ -80,7 +80,7 @@ async function readAllPages(readPage) {
   return claims;
 }
 
-async function fetchClaims() {
+async function withSession(work) {
   const account = await readAccount();
   const { chromium } = require('playwright');
   const browser = await chromium.launch({ channel: process.env.IDMS_BROWSER_CHANNEL || undefined });
@@ -89,13 +89,17 @@ async function fetchClaims() {
     context.setDefaultTimeout(45000);
     const page = await context.newPage();
     await signIn(page, account);
-    return await readAllPages((index, size) => fetchPage(page, index, size, async () => {
+    return await work(page, async () => {
       await context.clearCookies();
       await signIn(page, account);
-    }));
+    });
   } finally {
     await browser.close();
   }
 }
 
-module.exports = { fetchClaims, readAllPages };
+function fetchClaims() {
+  return withSession((page, renew) => readAllPages((index, size) => fetchPage(page, index, size, renew)));
+}
+
+module.exports = { fetchClaims, readAllPages, withSession, SITE };

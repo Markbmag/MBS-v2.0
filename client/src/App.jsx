@@ -4,8 +4,14 @@ import Layout from './Layout';
 import PageErrorBoundary from './PageErrorBoundary';
 
 // Страницы загружаются, только когда их открывают (главная — сразу).
+import { ServiceHub, DevelopmentPage } from './ServiceHub';
 import HomePage from './HomePage';
 const ButterflyReportPage = lazy(() => import('./butterfly/ButterflyReportPage'));
+const ECToolReportPage = lazy(() => import('./ECToolReportPage'));
+const AlignmentReport = lazy(() => import('./AlignmentReport'));
+const RepassClosureRate = lazy(() => import('./RepassClosureRate'));
+const DrrLogisticsHistoryPage = lazy(() => import('./DrrLogisticsHistoryPage'));
+const WorkshopUpdate = lazy(() => import('./WorkshopUpdate'));
 const IdmsAnalyticsPage = lazy(() => import('./IdmsAnalyticsPage'));
 const AdminPage = lazy(() => import('./AdminPage')); // /admin — по специальному паролю
 const ReportPage = lazy(() => import('./ReportPage'));
@@ -55,12 +61,21 @@ export default function App() {
     <Routes>
       <Route element={<Layout />}>
         <Route path="/" element={<HomePage />} />
+        <Route path="/services" element={<ServiceHub />} />
+        <Route path="/kanban" element={<DevelopmentPage name="MBS KANBAN" />} />
+        <Route path="/search-engine" element={<DevelopmentPage name="MBS SEARCH ENGINE" />} />
+        <Route path="/cpa" element={<DevelopmentPage name="MBS CPA" />} />
         <Route path="/home-new" element={<Navigate to="/" replace />} /> {/* старый адрес предпросмотра */}
         <Route path="/butterfly-report" element={
           <PageErrorBoundary fallback={<section role="alert"><h2>Butterfly Quality Report временно недоступен</h2><Link to="/">На главную MBS</Link></section>}>
             <ButterflyReportPage />
           </PageErrorBoundary>
         } />
+        <Route path="/ec-tool-report" element={<ECToolReportPage />} />
+        <Route path="/alignment-report" element={<AlignmentReport />} />
+        <Route path="/repass-closure-rate" element={<RepassClosureRate />} />
+        <Route path="/drr-logistics-history" element={<DrrLogisticsHistoryPage />} />
+        <Route path="/workshop-update" element={<WorkshopUpdate />} />
         <Route path="/idms" element={
           <PageErrorBoundary fallback={<section role="alert"><h2>Аналитика IDMS временно недоступна</h2><Link to="/">На главную MBS</Link></section>}>
             <IdmsAnalyticsPage />

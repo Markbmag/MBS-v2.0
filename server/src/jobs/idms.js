@@ -16,7 +16,10 @@ function start() {
     console.error('[IDMS] Некорректное расписание IDMS_CRON');
     return;
   }
-  cron.schedule(schedule, () => run('schedule').catch(e => console.error('[IDMS]', e.message)), { noOverlap: true });
+  const { poll } = require('../services/idms/schedule');
+  const tick = mode => poll(mode).catch(e => console.error('[IDMS] Расписание:', e.code || e.message));
+  cron.schedule(schedule, () => tick(true), { noOverlap: true });
+  cron.schedule('* * * * *', () => tick(false), { noOverlap: true });
 }
 
 if (require.main === module) {

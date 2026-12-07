@@ -1,3 +1,8 @@
+import srchbdPreview from './assets/srchbd.png';
+import drrlogistPreview from './assets/drrlogist.png';
+import closratePreview from './assets/closrate.png';
+import hunterPreview from './assets/hunter.png';
+import ectoolPreview from './assets/ectool.png';
 // Каталог страниц сайта: название, русское название, слова для поиска, картинка-превью.
 // Используется на главной странице и на странице администратора (статистика по страницам).
 import butterflyPreview from './assets/butterfly-preview.png';
@@ -52,6 +57,10 @@ const DRR_CARDS = [
   { to: '/drr-shift-dashboard', img: drrShiftPreview, caption: 'DRR Shift Dashboard', accent: '#7C3AED' },
 ];
 const REPORT_CARDS = [
+  { to: '/drr-logistics-history', img: drrlogistPreview, caption: 'DRR Logistics History', accent: '#47579f' },
+  { to: '/repass-closure-rate', img: closratePreview, caption: 'Repass Closure Rate', accent: '#47579f' },
+  { to: '/alignment-report', img: hunterPreview, caption: 'Hunter Развал', accent: '#47579f' },
+  { to: '/ec-tool-report', img: ectoolPreview, caption: 'EC Tool Report', accent: '#47579f' },
   { to: '/report', img: tablePreview, caption: 'Top DRR Board', accent: '#3B82F6' },
   { to: '/daily-top', img: dailyTopPreview, caption: 'Daily Top CP7/CP8', accent: '#8B5CF6' },
   { to: '/model-status', img: modelStatusPreview, caption: 'Model Status', accent: '#F59E0B' },
@@ -69,6 +78,7 @@ const REPORT_CARDS = [
   { to: '/idms', img: idmsPreview, caption: 'Аналитика IDMS', accent: '#12766D' },
 ];
 const SERVICE_CARDS = [
+  { to: '/workshop-update', img: srchbdPreview, caption: 'Workshop (Справочники)', accent: '#47579f' },
   { to: '/sgp-audit', img: sgpAuditPreview, caption: 'СГП Audit', accent: '#10B981' },
   { to: '/sgp-management', img: sgpManagementPreview, caption: 'СГП Management', accent: '#10B981' },
   { to: '/part-defect-search', img: partDefectPreview, caption: 'Part/Defect Search', accent: '#3B82F6' },
@@ -83,6 +93,11 @@ const SERVICE_CARDS = [
 ];
 // Русское название (видно на карточке) и слова для поиска.
 const INFO = {
+  '/ec-tool-report': ['Отчёт по инструменту EC', 'инструмент затяжка'],
+  '/alignment-report': ['Сход-развал Hunter', 'углы колёс геометрия'],
+  '/repass-closure-rate': ['Закрытие повторных проходов', 'повторный проход'],
+  '/drr-logistics-history': ['История DRR логистики', 'логистика'],
+  '/workshop-update': ['Справочники цехов', 'детали дефекты позиции'],
   '/butterfly-report': ['Карта дефектов кузова', 'баттерфляй качество детали кузова повреждения зоны координаты VIN JELAND J6'],
   '/idms': ['Рекламации по заявителям', 'идмс заявления заявки согласовано возврат отклонено claims'],
   '/drr-cp5': ['DRR CP5 — кузов', 'чекпоинт cp5 дашборд кузов'],
