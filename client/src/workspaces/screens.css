@@ -1,0 +1,23 @@
+.mbs-lock,.mbs-engine {background:#0d192a;color:#ecf2fa;font:16px/1.5 system-ui,sans-serif;min-height:calc(100vh - 60px);box-sizing:border-box}
+.mbs-lock {display:grid;place-items:center;padding:24px}
+.mbs-lock form,.mbs-engine article,.mbs-engine form {background:#192a40;border:1px solid #354763;border-radius:16px;padding:24px}
+.mbs-lock form {width:min(380px,100%);box-sizing:border-box}
+.mbs-lock h1,.mbs-engine h1,.mbs-engine h2 {margin:0 0 16px;color:inherit}
+.mbs-lock label,.mbs-engine label {display:grid;gap:6px}
+.mbs-lock input,.mbs-engine select,.mbs-engine input {font:inherit;color:#132139;background:#fff;border:1px solid #9faec1;border-radius:7px;padding:8px;min-width:0}
+.mbs-lock button,.mbs-engine button,.mbs-lockbar button {font:inherit;border:0;border-radius:7px;padding:8px 16px;cursor:pointer;background:#305ed7;color:white}
+.mbs-lock button {margin-top:16px}
+.mbs-lockbar {display:flex;justify-content:flex-end;align-items:center;padding:4px 16px;background:#152338;color:white}
+.mbs-lockbar button {background:transparent;font-size:13px}
+.mbs-engine {padding:clamp(18px,4vw,60px) max(20px,calc((100vw - 1200px)/2))}
+.mbs-engine form {display:grid;gap:16px}
+.mbs-engine .filters {display:flex;gap:16px;align-items:end;flex-wrap:wrap}
+.mbs-engine .filters label:has(input[type=checkbox]) {display:flex;align-items:center}
+.mbs-engine article {margin:12px 0;overflow:auto}
+.mbs-engine td,.mbs-engine th {padding:6px 12px;text-align:left;border-bottom:1px solid #354763;white-space:nowrap}
+.mbs-engine button:disabled {opacity:.55}
+.mbs-engine nav {display:flex;flex-wrap:wrap;gap:6px;margin-bottom:20px}
+.mbs-engine nav button {background:#223754}
+.mbs-engine nav button[aria-pressed=true] {background:#305ed7}
+.mbs-engine textarea {padding:10px;font:inherit;border-radius:8px;resize:vertical}
+.mbs-engine a {color:#b4d7ff}

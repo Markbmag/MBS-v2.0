@@ -7,6 +7,7 @@ require('./src/lib/log-buffer'); // последние ошибки/предуп
 require('./mailer'); // как и раньше, загружается первым (пишет в лог, если почта не настроена)
 require('./src/app');
 require('./src/middleware/password-guard'); // до маршрутов: ограничение попыток ввода пароля
+require('./src/middleware/workspace-access');
 require('./src/middleware/request-stats'); // до маршрутов: время ответа, медленные запросы
 require('./src/config/passwords');
 require('./src/db');
