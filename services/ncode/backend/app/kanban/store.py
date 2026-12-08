@@ -935,7 +935,7 @@ class KanbanStore:
         nid = int(conn.execute(insert(cards_table).values(
             board_id=c.board_id, column_id=first.id, title=c.title, description=c.description, priority=c.priority,
             start_date=start, due_date=due.isoformat(), position=self._top(conn, first.id), archived=False,
-            completed_at=None, repeat=c.repeat, created_by=tx.user.id, created_at=tx.now, updated_at=tx.now,
+            completed_at=None, repeat_rule=c.repeat_rule, created_by=tx.user.id, created_at=tx.now, updated_at=tx.now,
             updated_by=tx.user.username,
         )).inserted_primary_key[0])
         for r in conn.execute(select(card_assignees_table.c.user_id).where(card_assignees_table.c.card_id == c.id)):
