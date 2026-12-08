@@ -31,4 +31,5 @@ if (!fs.existsSync(marker) || fs.readFileSync(marker, 'utf8') !== hash) {
 run(npm, ['run', 'build', '--', '--base=/ncode/'], frontend, {
   ...process.env,
   VITE_API_URL: '/ncode-api',
+  VITE_MBS_EMBEDDED: '1',
 });

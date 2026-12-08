@@ -2,8 +2,6 @@
 // /api на сервер. Заменяет «npm run dev» (сервер разработки Vite) для постоянной работы:
 // страницы открываются быстрее и не зависят от сервера разработки.
 //
-//   1) собрать:   npm run prod:build      (создаёт client/dist; повторять после обновления кода)
-//   2) запустить: npm run prod:serve      (или node serve.js)
 //
 // Фиксированная схема MBS: frontend на 30000, backend API на 40000.
 // Внешних пакетов не требует.
@@ -28,7 +26,7 @@ const COMPRESSIBLE = new Set(['.html', '.js', '.css', '.json', '.svg', '.txt', '
 const gzCache = new Map(); // путь -> { mtimeMs, buf }
 
 if (!fs.existsSync(path.join(DIST, 'index.html'))) {
-  console.error(`[client] Нет собранных страниц в ${DIST}. Сначала выполните: npm run prod:build`);
+  console.error(`[client] Нет собранных страниц в ${DIST}. Сначала запустите клиент MBS командой npm run dev в каталоге client`);
   process.exit(1);
 }
 
@@ -114,7 +112,7 @@ const server = http.createServer((req, res) => {
       const ncodeIndex = path.join(NCODE_DIST, 'index.html');
       if (fs.existsSync(ncodeIndex)) return sendFile(req, res, ncodeIndex);
       res.writeHead(503, { 'Content-Type': 'text/plain; charset=utf-8' });
-      return res.end('Ncode frontend is not built. Run build-ncode.bat.');
+      return res.end('Ncode frontend is not built. Start the MBS client with npm run dev in the client folder.');
     }
     const file = path.resolve(DIST, `.${urlPath}`);
     if (file.startsWith(DIST + path.sep) && fs.existsSync(file) && fs.statSync(file).isFile()) return sendFile(req, res, file);

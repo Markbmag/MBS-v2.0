@@ -1,6 +1,6 @@
-"""A throw-away Ncode backend for the browser tests (frontend/e2e).
+"""A throw-away test-only backend for frontend/e2e. Not used by the MBS runtime.
 
-    python -m tests.e2e_server --port 8765 --origin http://127.0.0.1:4173
+    python -m tests.e2e_server --port 40000 --origin http://127.0.0.1:30000
 
 Builds a fresh data folder with the test shop database (tests/query_data.py) and three users,
 then serves the API: admin / admin-pass-1 (administrator), carol / carol-pass-1 and
@@ -46,13 +46,13 @@ def build(folder: Path, origins: tuple[str, ...], *, demo: bool = False, languag
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--port", type=int, default=8765)
+    parser.add_argument("--port", type=int, default=40000)
     parser.add_argument("--origin", action="append", default=[], help="frontend origin allowed by CORS")
     parser.add_argument("--demo", choices=("en", "ru"), help="also create the Factory demo with its examples")
     args = parser.parse_args()
     folder = Path(tempfile.mkdtemp(prefix="ncode-e2e-"))
     try:
-        app = build(folder, tuple(args.origin) or ("http://127.0.0.1:4173", "http://localhost:4173"),
+        app = build(folder, tuple(args.origin) or ("http://127.0.0.1:30000", "http://localhost:30000"),
                     demo=args.demo is not None, language=args.demo or "en")
         uvicorn.run(app, host="127.0.0.1", port=args.port, log_level="warning")
     finally:

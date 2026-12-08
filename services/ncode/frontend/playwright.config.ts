@@ -1,15 +1,15 @@
 /**
  * Browser tests (roadmap M10): `npm run e2e`.
  *
- * Starts a throw-away backend with test data (backend/tests/e2e_server.py) and the Vite dev
- * server pointing at it, then drives Chromium. Locally an installed Chromium can be used with
+ * Test-only isolated harness; it is not used by the MBS startup. It starts a throw-away
+ * backend and Vite on the two existing MBS ports, then drives Chromium. Locally an installed Chromium can be used with
  * NCODE_E2E_CHROMIUM=/path/to/chrome; CI installs Playwright's own (`npx playwright install chromium`).
  */
 import { defineConfig, devices } from '@playwright/test';
 import { existsSync } from 'node:fs';
 
-const API_PORT = 8765;
-const WEB_PORT = 4173;
+const API_PORT = 40000;
+const WEB_PORT = 30000;
 const python = process.env.NCODE_E2E_PYTHON || (existsSync('../backend/.venv/bin/python') ? '.venv/bin/python' : 'python');
 const executablePath = process.env.NCODE_E2E_CHROMIUM || undefined;
 

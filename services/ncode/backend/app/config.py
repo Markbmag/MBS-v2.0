@@ -103,8 +103,8 @@ class ConnectionConfig:
 @dataclass(frozen=True)
 class Settings:
     host: str = "127.0.0.1"
-    port: int = 8000
-    cors_origins: tuple[str, ...] = ("http://localhost:5173", "http://127.0.0.1:5173")
+    port: int = 40000
+    cors_origins: tuple[str, ...] = ("http://localhost:30000", "http://127.0.0.1:30000")
     search_workers: int = 8              # parallel tables per search
     statement_timeout_sec: int = 20      # per-query timeout where the DB supports it
     default_row_limit: int = 10          # rows returned per table
@@ -185,7 +185,7 @@ def load_settings(env: Mapping[str, str] | None = None) -> Settings:
     defaults = Settings()
     return Settings(
         host=env.get("NCODE_HOST", defaults.host),
-        port=_int(env, "NCODE_PORT", defaults.port),
+        port=defaults.port,
         cors_origins=origins or defaults.cors_origins,
         search_workers=max(1, _int(env, "NCODE_SEARCH_WORKERS", defaults.search_workers)),
         statement_timeout_sec=max(1, _int(env, "NCODE_STATEMENT_TIMEOUT_SEC", defaults.statement_timeout_sec)),

@@ -12,9 +12,8 @@ export const setToken = (token: string | null): void => {
   else localStorage.removeItem(TOKEN_KEY);
 };
 
-// Development: the API runs on its own port. Docker / behind a proxy: build with VITE_API_URL="" and the
-// API is the same address as the page (https://ncode.company.local/api/...).
-export const API_URL: string = import.meta.env.VITE_API_URL ?? 'http://localhost:8000';
+// Ncode is bundled into MBS. All API requests go through the existing MBS server.
+export const API_URL: string = import.meta.env.VITE_API_URL ?? '/ncode-api';
 export const WS_URL: string = API_URL
   ? API_URL.replace(/^http/, 'ws')
   : typeof window !== 'undefined'
@@ -35,9 +34,13 @@ http.interceptors.request.use((config) => {
 http.interceptors.response.use(
   (response) => response,
   (error: unknown) => {
-    if (axios.isAxiosError(error) && error.response?.status === 401 && getToken()) {
-      setToken(null);
-      window.dispatchEvent(new Event(UNAUTHORIZED_EVENT));
+    if (axios.isAxiosError(error) && error.response?.status === 401) {
+      if (import.meta.env.VITE_MBS_EMBEDDED === '1') {
+        window.location.replace('/kanban');
+      } else if (getToken()) {
+        setToken(null);
+        window.dispatchEvent(new Event(UNAUTHORIZED_EVENT));
+      }
     }
     return Promise.reject(error);
   },

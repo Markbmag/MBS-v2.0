@@ -3,6 +3,19 @@
 export function registerServiceWorker(): void {
   if (!import.meta.env.PROD || typeof navigator === 'undefined' || !('serviceWorker' in navigator) || !window.isSecureContext) return;
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('/sw.js').catch(() => undefined); // e.g. a private window that refuses it
+    void navigator.serviceWorker.getRegistrations().then(async (registrations) => {
+      // Remove the previous Ncode worker, which used to claim the whole MBS origin.
+      const obsolete = registrations.filter((registration) => {
+        const worker = registration.active ?? registration.waiting ?? registration.installing;
+        if (!worker) return false;
+        try {
+          return new URL(worker.scriptURL).pathname === '/sw.js' && new URL(registration.scope).pathname === '/';
+        } catch {
+          return false;
+        }
+      });
+      await Promise.all(obsolete.map((registration) => registration.unregister()));
+      await navigator.serviceWorker.register('/ncode/sw.js', { scope: '/ncode/' });
+    }).catch(() => undefined); // e.g. a private window that refuses it
   });
 }

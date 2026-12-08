@@ -1,17 +1,32 @@
 {
-  "id": "/kanban",
+  "id": "/ncode/kanban",
   "name": "Ncode - Kanban",
   "short_name": "Kanban",
   "description": "Task boards for the team",
-  "start_url": "/kanban",
-  "scope": "/",
+  "start_url": "/ncode/kanban",
+  "scope": "/ncode/",
   "display": "standalone",
   "orientation": "any",
   "background_color": "#0a0f1e",
   "theme_color": "#0a0f1e",
   "icons": [
-    { "src": "/icons/kanban-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
-    { "src": "/icons/kanban-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
-    { "src": "/icons/kanban-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+    {
+      "src": "/ncode/icons/kanban-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/ncode/icons/kanban-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/ncode/icons/kanban-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
   ]
 }

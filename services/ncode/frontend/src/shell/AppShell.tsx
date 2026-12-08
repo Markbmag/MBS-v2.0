@@ -51,7 +51,7 @@ export default function AppShell() {
               <ServiceSwitcher placement="bottom-end" />
               <LanguageSwitch />
               <ColorModeButton />
-              <IconButton aria-label={t('Sign out')} size="sm" icon={<LogOutIcon boxSize={4} />} onClick={ws.onLogout} />
+              <IconButton aria-label={t(import.meta.env.VITE_MBS_EMBEDDED === '1' ? 'Close MBS session' : 'Sign out')} size="sm" icon={<LogOutIcon boxSize={4} />} onClick={ws.onLogout} />
             </HStack>
           </Flex>
           <Box px={3} pb={2}>

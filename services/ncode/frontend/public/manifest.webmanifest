@@ -1,17 +1,32 @@
 {
-  "id": "/",
+  "id": "/ncode/",
   "name": "Ncode",
   "short_name": "Ncode",
   "description": "Search, questions and dashboards on your company's databases",
-  "start_url": "/",
-  "scope": "/",
+  "start_url": "/ncode/",
+  "scope": "/ncode/",
   "display": "standalone",
   "orientation": "any",
   "background_color": "#0a0f1e",
   "theme_color": "#0a0f1e",
   "icons": [
-    { "src": "/icons/ncode-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
-    { "src": "/icons/ncode-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
-    { "src": "/icons/ncode-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+    {
+      "src": "/ncode/icons/ncode-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/ncode/icons/ncode-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/ncode/icons/ncode-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
   ]
 }

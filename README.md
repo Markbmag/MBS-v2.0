@@ -7,11 +7,11 @@ SGP, warranty, brigades, VRT, voltage SPC, line defect capture, and more).
 
 | Folder    | What it is                                                     | Port  |
 |-----------|----------------------------------------------------------------|-------|
-| `client/` | React app (Vite). Pages are listed in `client/src/App.jsx`.    | 30000 |
-| `server/` | Node.js + Express API, all routes under `/api`.                | 40000 |
+| `client/` | React/Vite MBS pages plus embedded Ncode UI under `/ncode/`.       | 30000 |
+| `server/` | Node.js + Express API (`/api`, `/ncode-api`) and internal Ncode runtime. | 40000 |
 
-The Vite dev server forwards `/api` requests to `http://localhost:40000`
-(`client/vite.config.js`).
+The MBS client forwards `/api` and `/ncode-api` requests to the existing API on
+`http://localhost:40000`. Ncode does not bind a separate HTTP port.
 
 Server layout:
 
@@ -22,8 +22,10 @@ server/
   src/app.js       Express app and middleware
   src/db.js        database pools and connection checks
   src/config/      page passwords
-  src/services/    OPC UA polling
+  src/services/    OPC UA polling and the internal Ncode IPC runtime
   src/routes/      API routes by page/topic (DRR checkpoints under routes/drr/)
+  workspace_app.py embedded Ncode ASGI app, using NOTES for Kanban and app data
+  ncode_bridge.py  internal stdin/stdout adapter; no separate HTTP listener
   src/lib/         helpers shared by several modules
   uploads/         stored photos (created at start)
 ```
@@ -37,32 +39,36 @@ from a PLC over OPC UA, and sends e-mail through Exchange/SMTP.
 
 ## Running
 
-For everyday use on the Windows server (built pages, automatic restart, log files,
-auto-start) see **[docs/DEPLOY.md](docs/DEPLOY.md)** — in short: `start-mbs.bat`.
-The development way below keeps working.
+Запуск MBS и встроенного Ncode выполняется только в двух терминалах.
 
-Server:
-
+Терминал 1 — сервер:
 ```bash
 cd server
 npm install
 npm run dev
 ```
 
-Settings are read from `server/.env`. See `server/.env.example` for the full list.
-Page passwords (`BRIGADE_PASSWORD`, `IMPORT_PASSWORD`) exist only in `server/.env`;
-the pages check them through `POST /api/check-password`.
-The server stops at start if the main or LES database is unreachable; the notes and
-BMS databases and HunterWA are optional at start. Workshop uses the production
-`ws_parts`, `ws_incidents`, `ws_positions`, `ws_part_incidents` and `ws_part_positions` tables in the notes database.
-
-Client:
-
+Терминал 2 — клиент:
 ```bash
 cd client
 npm install
 npm run dev
 ```
+
+Используются только порты **30000** (клиент) и **40000** (API).
+Ncode запускается внутри процесса MBS как дочерний Python-процесс через
+stdin/stdout IPC; отдельного HTTP-сервера и дополнительных портов нет.
+Для Kanban нужен Python **3.11+** в PATH и заполненные параметры `NOTES_HOST`,
+`NOTES_NAME`, `NOTES_USER`, `NOTES_PASSWORD` в `server/.env`.
+
+Открывайте Kanban по `/kanban`, поиск — по `/search-engine`.
+Обе страницы используют общий пароль MBS (`MBS_WORKSPACE_PASSWORD` или
+существующий `IMPORT_PASSWORD`) и единую техническую запись `MBS`;
+отдельных аккаунтов Ncode нет.
+
+В базе `NOTES` должны существовать 13 таблиц `mbs_kanban_*`, включая
+`mbs_kanban_cards.repeat_rule`. При старте MBS проверяет их наличие и структуру;
+остальные служебные таблицы Ncode создаются автоматически.
 
 ## Monitoring and backup
 
@@ -71,9 +77,9 @@ npm run dev
   databases work, 503 otherwise.
 * `/admin` page (special password): system state, backups, page usage statistics,
   slow requests, recent server errors, password lockouts. See `docs/DEPLOY.md`.
-* Nightly backup of the notes database and `server/uploads` — set `BACKUP_DIR` in
-  `server/.env` (see `server/.env.example`). Files: `mbs_YYYY-MM-DD_HHMM.sql`
-  (restore with any MySQL client, e.g. HeidiSQL "Load SQL file") and `uploads/`.
+* Nightly backup of the NOTES database, `server/uploads` and Kanban attachments — set
+  `BACKUP_DIR` in `server/.env`. Files: `mbs_YYYY-MM-DD_HHMM.sql`, `uploads/` and
+  `workspaces/kanban/` (restore the SQL dump with a MySQL client and copy the file folders back).
 
 ## Changing server code safely
 
@@ -84,7 +90,7 @@ in `server/` before a change and `npm run harness:verify` after it. See
 
 ## Как открыть аналитику IDMS
 
-На главной `/` остаётся каталог MBS QUALITY. Кнопка **Сервисы MBS** в шапке открывает `/services`. Карточка MBS IDMS ведёт на существующий адрес `/idms`, MBS CPA, MBS KANBAN и MBS SEARCH ENGINE открывают страницы со статусом «В разработке». Вход в хаб свободный.
+На главной `/` остаётся каталог MBS QUALITY. Кнопка **Сервисы MBS** в шапке открывает `/services`. MBS IDMS ведёт на `/idms`; MBS KANBAN открывает встроенный Kanban по `/kanban`, а MBS SEARCH ENGINE — встроенный поиск по `/search-engine`. Оба сервиса работают внутри MBS, используют общий пароль и не требуют отдельных аккаунтов Ncode.
 
 На странице IDMS доступны периоды и произвольные даты, показатели по сотрудникам, диаграмма результатов, поиск и фильтры заявок, сортировка, страницы реестра, текстовый отчёт, расписание и журнал запусков, синхронизация и скачивание оригинальных вложений. Период отбирается по полю `claim_date` в базе.
 

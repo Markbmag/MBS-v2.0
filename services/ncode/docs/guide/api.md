@@ -1,7 +1,9 @@
 # API reference
 
-Everything the web app does goes through this HTTP API; the interactive reference is at
-`http://localhost:8000/docs` while the backend runs.
+Everything the web app does goes through this HTTP API. In MBS all Ncode API
+requests are mounted under `/ncode-api` on the existing MBS server. Access is
+protected by the shared MBS workspace session; individual Ncode login is disabled.
+The standalone Swagger server is not part of the MBS deployment.
 
     GET    /api/engines
     GET    /api/connections
@@ -28,7 +30,7 @@ Everything the web app does goes through this HTTP API; the interactive referenc
     DELETE /api/search/{task_id}  (cancel)
     WS     /ws/{task_id}
 
-Interactive docs: http://localhost:8000/docs
+Interactive Swagger docs are not exposed in the MBS deployment.
 
 ### Questions (query engine)
 
