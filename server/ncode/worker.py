@@ -91,6 +91,8 @@ async def run_http(app, message: dict[str, Any]) -> None:
         if not sent_start:
             await emit({"type": "http.start", "id": rid, "status": 500, "headers": []})
             await emit({"type": "http.body", "id": rid, "body": _b64(b"Internal Server Error"), "more": False})
+        else:
+            await emit({"type": "http.body", "id": rid, "body": "", "more": False})
     finally:
         _tasks.pop(rid, None)
         _queues.pop(rid, None)
