@@ -13,12 +13,12 @@ const patch = (relative, transform) => {
 patch('frontend/src/main.tsx', (s) => s.includes('basename="/ncode"') ? s : s.replace('<BrowserRouter>', '<BrowserRouter basename="/ncode">'));
 patch('frontend/src/api.ts', (s) => {
   const start = s.indexOf('export const WS_URL: string =');
-  const end = s.indexOf('\\n\\nexport const http', start);
+  const end = s.indexOf('export const http', start);
   if (start < 0 || end < 0) throw new Error('Unexpected Ncode API URL implementation');
   const replacement = `export const WS_URL: string = typeof window !== 'undefined'
   ? \`${window.location.protocol === 'https:' ? 'wss' : 'ws'}://${window.location.host}${API_URL.startsWith('/') ? API_URL : API_URL.replace(/^http/, 'ws')}\`
   : '';`;
-  return s.slice(0, start) + replacement + s.slice(end);
+  return s.slice(0, start) + replacement + '\n\n' + s.slice(end);
 });
 patch('frontend/src/pwa/register.ts', (s) => s.replace("register('/sw.js')", "register('/ncode/sw.js', { scope: '/ncode/' })"));
 patch('frontend/src/pwa/identity.ts', (s) => s.replaceAll("'/manifest.webmanifest'", "'/ncode/manifest.webmanifest'").replaceAll("'/kanban.webmanifest'", "'/ncode/kanban.webmanifest'").replaceAll("'/icons/", "'/ncode/icons/"));
