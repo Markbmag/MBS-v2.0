@@ -17,7 +17,7 @@ function run(command, args, cwd, env = process.env) {
   if (result.status !== 0) process.exit(result.status || 1);
 }
 
-if (!fs.existsSync(path.join(ncode, '.git'))) {
+if (!fs.existsSync(path.join(frontend, 'package.json'))) {
   run('git', ['submodule', 'update', '--init', '--recursive'], root);
 }
 run(process.execPath, [path.join(root, 'scripts', 'prepare-ncode.mjs')], root);
