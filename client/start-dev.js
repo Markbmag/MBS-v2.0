@@ -6,6 +6,8 @@ const root = path.resolve(__dirname, '..');
 const ncodeFrontend = path.join(root, 'services', 'ncode', 'frontend');
 const ncodePackage = path.join(ncodeFrontend, 'package.json');
 const ncodeModules = path.join(ncodeFrontend, 'node_modules');
+const dependencyMarker = path.join(ncodeFrontend, '.mbs-deps-installed');
+const lockFile = path.join(ncodeFrontend, 'package-lock.json');
 const prepare = path.join(root, 'scripts', 'prepare-ncode.mjs');
 
 function run(command, args, cwd, env = process.env) {
@@ -22,9 +24,11 @@ if (!fs.existsSync(ncodePackage)) {
   process.exit(1);
 }
 run(process.execPath, [prepare], root);
-if (!fs.existsSync(ncodeModules)) {
-  console.log('[Ncode] Installing frontend dependencies...');
-  run('npm', ['install'], ncodeFrontend);
+const dependencyStamp = [fs.statSync(ncodePackage).mtimeMs, fs.existsSync(lockFile) ? fs.statSync(lockFile).mtimeMs : 'no-lock'].join(':');
+if (!fs.existsSync(ncodeModules) || !fs.existsSync(dependencyMarker) || fs.readFileSync(dependencyMarker, 'utf8') !== dependencyStamp) {
+  console.log('[Ncode] Installing or updating frontend dependencies...');
+  run('npm', ['install', '--no-audit', '--no-fund'], ncodeFrontend);
+  fs.writeFileSync(dependencyMarker, dependencyStamp);
 }
 console.log('[Ncode] Building frontend into the shared MBS origin...');
 run('npm', ['run', 'build', '--', '--base=/ncode/'], ncodeFrontend, { ...process.env, VITE_API_URL: '/ncode-api' });
