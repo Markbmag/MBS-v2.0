@@ -72,6 +72,6 @@ def build_default_app():
             self.path.parent.mkdir(parents=True, exist_ok=True)
             self.cipher = None
             self.open_connections = set()
-    api.ANONYMOUS = User(id=1, username="MBS", role="user")
+    api.ANONYMOUS = User(id=1, username="MBS", role="admin")
     return create_app(Settings(auth_enabled=False, demo_enabled=False, scheduler_enabled=False),
                       sources, NotesDB())
