@@ -126,7 +126,7 @@ server.on('upgrade', (req, socket, head) => {
   const headers = {
     ...req.headers,
     host: API.host,
-    'x-forwarded-for': req.headers['x-forwarded-for'] ? \`\${req.headers['x-forwarded-for']},\${remote}\` : remote,
+    'x-forwarded-for': req.headers['x-forwarded-for'] ? `${req.headers['x-forwarded-for']},${remote}` : remote,
   };
   const upstream = http.request({
     hostname: API.hostname,
@@ -136,9 +136,9 @@ server.on('upgrade', (req, socket, head) => {
     headers,
   });
   upstream.on('upgrade', (response, upstreamSocket, upstreamHead) => {
-    const status = \`HTTP/\${response.httpVersion} \${response.statusCode} \${response.statusMessage}\r\n\`;
+    const status = `HTTP/${response.httpVersion} ${response.statusCode} ${response.statusMessage}\r\n`;
     const responseHeaders = response.rawHeaders.reduce(
-      (out, value, index, all) => index % 2 === 0 ? out + \`\${value}: \${all[index + 1]}\r\n\` : out,
+      (out, value, index, all) => index % 2 === 0 ? out + `${value}: ${all[index + 1]}\r\n` : out,
       '',
     );
     socket.write(status + responseHeaders + '\r\n');
