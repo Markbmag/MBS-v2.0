@@ -43,7 +43,7 @@ async function startServer() {
     catch (error) { console.error('[MBS Ncode]', error.message); }
     if (!stopping) setTimeout(watchNcode, 30000).unref();
   }
-  if (process.env.MBS_NCODE_AUTOSTART !== '0' && process.env.MBS_WORKSPACE_AUTOSTART !== '0') watchNcode();
+  if (process.env.MBS_NCODE_AUTOSTART !== '0') watchNcode();
 
   const server = http.createServer(app);
   const ncodeSockets = new WebSocketServer({ noServer: true, maxPayload: 16 * 1024 * 1024, perMessageDeflate: false });
