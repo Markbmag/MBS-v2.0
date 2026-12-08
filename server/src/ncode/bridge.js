@@ -225,7 +225,7 @@ function stopWorker() {
   return new Promise((resolve) => {
     const timer = setTimeout(() => { if (!current.killed) current.kill(); }, 5000);
     current.once('exit', () => { clearTimeout(timer); resolve(); });
-    try { current.stdin.write(JSON.stringify({ type: 'shutdown' }) + '\\n'); }
+    try { write({ type: 'shutdown' }); }
     catch { current.kill(); }
   });
 }
