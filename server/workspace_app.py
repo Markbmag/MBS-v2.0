@@ -64,7 +64,7 @@ def build_default_app():
     with engine.begin() as conn:
         if conn.execute(select(users_table.c.id).where(users_table.c.id == 1)).first() is None:
             conn.execute(users_table.insert().values(id=1, username="MBS", password_hash="disabled",
-                role="admin", created_at=time.time()))
+                role="user", created_at=time.time()))
     class NotesDB(AppDB):
         def __init__(self):
             self.engine = engine
@@ -72,6 +72,6 @@ def build_default_app():
             self.path.parent.mkdir(parents=True, exist_ok=True)
             self.cipher = None
             self.open_connections = set()
-    api.ANONYMOUS = User(id=1, username="MBS", role="admin")
+    api.ANONYMOUS = User(id=1, username="MBS", role="user")
     return create_app(Settings(auth_enabled=False, demo_enabled=False, scheduler_enabled=False),
                       sources, NotesDB())
