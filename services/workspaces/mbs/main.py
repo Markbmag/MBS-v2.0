@@ -65,6 +65,11 @@ files = Path(os.environ.get("MBS_WORKSPACE_DATA", root / "server" / "data" / "wo
 register_kanban_routes(app, app_db=AppDB(engine, files / "workspace"), settings=settings,
                        current_user=bridge)
 
+@app.on_event("shutdown")
+def close_workspace_connections():
+    registry.dispose_all()
+    engine.dispose()
+
 tasks = TaskStore(900, max_tasks=30)
 search_lock = threading.Lock()
 
