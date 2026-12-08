@@ -57,6 +57,8 @@ def make_scope(kind: str, message: dict[str, Any]) -> dict[str, Any]:
 async def run_http(app, message: dict[str, Any]) -> None:
     rid = message["id"]
     body = base64.b64decode(message.get("body", ""))
+    disconnects: asyncio.Queue = asyncio.Queue()
+    _queues[rid] = disconnects
     sent_start = False
 
     async def receive():
@@ -64,6 +66,7 @@ async def run_http(app, message: dict[str, Any]) -> None:
         if body is not None:
             current, body = body, None
             return {"type": "http.request", "body": current, "more_body": False}
+        await disconnects.get()
         return {"type": "http.disconnect"}
 
     async def send(event):
