@@ -5,9 +5,7 @@
 //   1) собрать:   npm run prod:build      (создаёт client/dist; повторять после обновления кода)
 //   2) запустить: npm run prod:serve      (или node serve.js)
 //
-// Настройки (переменные окружения, необязательные):
-//   CLIENT_PORT=30000                 — порт страниц (как у Vite)
-//   API_URL=http://127.0.0.1:40000    — адрес сервера API
+// Фиксированная схема MBS: frontend на 30000, backend API на 40000.
 // Внешних пакетов не требует.
 
 const http = require('http');
@@ -15,15 +13,15 @@ const fs = require('fs');
 const path = require('path');
 const zlib = require('zlib');
 
-const PORT = Number(process.env.CLIENT_PORT) || 30000;
-const API = new URL(process.env.API_URL || 'http://127.0.0.1:40000');
+const PORT = 30000;
+const API = new URL('http://127.0.0.1:40000');
 const DIST = path.join(__dirname, 'dist');
 const NCODE_DIST = path.resolve(__dirname, '..', 'services', 'ncode', 'frontend', 'dist');
 
 const TYPES = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8',
   '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg',
-  '.gif': 'image/gif', '.ico': 'image/x-icon', '.webp': 'image/webp', '.woff': 'font/woff', '.woff2': 'font/woff2',
+  '.gif': 'image/gif', '.ico': 'image/x-icon', '.webp': 'image/webp', '.webmanifest': 'application/manifest+json', '.woff': 'font/woff', '.woff2': 'font/woff2',
   '.ttf': 'font/ttf', '.txt': 'text/plain; charset=utf-8', '.map': 'application/json',
 };
 const COMPRESSIBLE = new Set(['.html', '.js', '.css', '.json', '.svg', '.txt', '.map']);
@@ -53,15 +51,32 @@ function sendFile(req, res, file) {
 }
 
 function proxyNcodeApi(req, res) {
-  const targetPath = req.url.replace(/^\/ncode-api/, '') || '/';
-  const headers = { ...req.headers, host: '127.0.0.1:4082' };
-  const upstream = http.request({ hostname: '127.0.0.1', port: 4082, method: req.method, path: targetPath, headers }, (up) => {
+  const remote = req.socket.remoteAddress || '';
+  const publicHost = req.headers['x-forwarded-host'] || req.headers.host || 'localhost:30000';
+  const publicPort = String(publicHost).match(/:(\d+)$/);
+  const headers = {
+    ...req.headers,
+    host: API.host,
+    'x-forwarded-host': publicHost,
+    'x-forwarded-proto': req.headers['x-forwarded-proto'] || (req.socket.encrypted ? 'https' : 'http'),
+    'x-forwarded-port': req.headers['x-forwarded-port'] || (publicPort ? publicPort[1] : '30000'),
+  };
+  headers['x-forwarded-for'] = req.headers['x-forwarded-for'] ? `${req.headers['x-forwarded-for']},${remote}` : remote;
+  const upstream = http.request({
+    hostname: API.hostname,
+    port: API.port || 80,
+    method: req.method,
+    path: req.url,
+    headers,
+  }, (up) => {
     res.writeHead(up.statusCode, up.headers);
     up.pipe(res);
   });
   upstream.on('error', (err) => {
-    if (!res.headersSent) { res.writeHead(502, { 'Content-Type': 'application/json; charset=utf-8' }); res.end(JSON.stringify({ detail: 'Ncode API недоступен', error: err.code || err.message })); }
-    else res.destroy();
+    if (!res.headersSent) {
+      res.writeHead(502, { 'Content-Type': 'application/json; charset=utf-8' });
+      res.end(JSON.stringify({ detail: 'Ncode API недоступен', error: err.code || err.message }));
+    } else res.destroy();
   });
   req.pipe(upstream);
 }
@@ -113,20 +128,38 @@ const server = http.createServer((req, res) => {
 
 server.on('upgrade', (req, socket, head) => {
   if (!req.url.startsWith('/ncode-api/ws/')) { socket.destroy(); return; }
-  const targetPath = req.url.replace(/^\/ncode-api/, '');
-  const upstream = http.request({ hostname: '127.0.0.1', port: 4082, method: 'GET', path: targetPath, headers: req.headers });
+  const remote = socket.remoteAddress || '';
+  const headers = {
+    ...req.headers,
+    host: API.host,
+    'x-forwarded-host': req.headers['x-forwarded-host'] || req.headers.host || 'localhost:30000',
+    'x-forwarded-proto': req.headers['x-forwarded-proto'] || (socket.encrypted ? 'https' : 'http'),
+    'x-forwarded-port': req.headers['x-forwarded-port'] || ((String(req.headers.host || '').match(/:(\d+)$/) || [])[1] || '30000'),
+    'x-forwarded-for': req.headers['x-forwarded-for'] ? `${req.headers['x-forwarded-for']},${remote}` : remote,
+  };
+  const upstream = http.request({
+    hostname: API.hostname,
+    port: API.port || 80,
+    method: 'GET',
+    path: req.url,
+    headers,
+  });
   upstream.on('upgrade', (response, upstreamSocket, upstreamHead) => {
     const status = `HTTP/${response.httpVersion} ${response.statusCode} ${response.statusMessage}\r\n`;
-    const headers = response.rawHeaders.reduce((out, value, index, all) => index % 2 === 0 ? out + `${value}: ${all[index + 1]}\r\n` : out, '');
-    socket.write(status + headers + '\r\n');
+    const responseHeaders = response.rawHeaders.reduce(
+      (out, value, index, all) => index % 2 === 0 ? out + `${value}: ${all[index + 1]}\r\n` : out,
+      '',
+    );
+    socket.write(status + responseHeaders + '\r\n');
     if (upstreamHead.length) socket.write(upstreamHead);
     if (head.length) upstreamSocket.write(head);
     upstreamSocket.pipe(socket).pipe(upstreamSocket);
   });
+  upstream.on('response', () => socket.destroy());
   upstream.on('error', () => socket.destroy());
   upstream.end();
 });
 
 server.listen(PORT, '0.0.0.0', () => {
-  console.log(`[client] Страницы: http://0.0.0.0:${PORT}  (API: ${API.origin})`);
+  console.log(`[client] Страницы: http://0.0.0.0:${PORT}  (MBS/Ncode API: ${API.origin})`);
 });
