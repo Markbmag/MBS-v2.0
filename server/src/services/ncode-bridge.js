@@ -185,7 +185,8 @@ function makeScope(req, pathname) {
     .filter(([name]) => !['sec-websocket-key', 'sec-websocket-version', 'sec-websocket-extensions'].includes(name.toLowerCase()))
     .map(([name, value]) => [name.toLowerCase(), Buffer.from(Array.isArray(value) ? value.join(', ') : String(value)).toString('base64')]);
   const rawPath = url.pathname;
-  const remote = req.socket && req.socket.remoteAddress || '127.0.0.1';
+  const forwarded = String(req.headers['x-forwarded-for'] || '').split(',')[0].trim();
+  const remote = forwarded || (req.socket && req.socket.remoteAddress) || '127.0.0.1';
   const serverName = req.headers.host || 'localhost';
   const host = serverName.startsWith('[') ? serverName.slice(1, serverName.indexOf(']')) : serverName.split(':')[0];
   const portPart = serverName.match(/:(\d+)$/);
