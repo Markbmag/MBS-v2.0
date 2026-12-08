@@ -45,7 +45,7 @@ function runChecked(command, args, options = {}) {
 function ensurePythonEnvironment() {
   ensureNcodeSubmodule(ROOT);
   if (!fs.existsSync(REQUIREMENTS)) {
-    throw new Error('Не найден services/ncode/backend/requirements.txt после инициализации git submodule.');
+    throw new Error('Не найден services/ncode/backend/requirements.txt после загрузки исходников Ncode.');
   }
   fs.mkdirSync(path.dirname(VENV), { recursive: true });
   if (!fs.existsSync(PYTHON)) {
