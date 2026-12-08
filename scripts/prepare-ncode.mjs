@@ -31,7 +31,7 @@ patch('frontend/public/manifest.webmanifest', (s) => {
   manifest.start_url = '/ncode/';
   manifest.scope = '/ncode/';
   manifest.icons = (manifest.icons || []).map((icon) => ({ ...icon, src: icon.src.startsWith('/ncode/') ? icon.src : `/ncode${icon.src}` }));
-  return JSON.stringify(manifest, null, 2) + '\\n';
+  return JSON.stringify(manifest, null, 2) + '\n';
 });
 patch('frontend/public/kanban.webmanifest', (s) => {
   const manifest = JSON.parse(s);
@@ -39,7 +39,7 @@ patch('frontend/public/kanban.webmanifest', (s) => {
   manifest.start_url = '/ncode/kanban';
   manifest.scope = '/ncode/';
   manifest.icons = (manifest.icons || []).map((icon) => ({ ...icon, src: icon.src.startsWith('/ncode/') ? icon.src : `/ncode${icon.src}` }));
-  return JSON.stringify(manifest, null, 2) + '\\n';
+  return JSON.stringify(manifest, null, 2) + '\n';
 });
 patch('frontend/src/pwa/identity.ts', (s) => s.replaceAll("'/manifest.webmanifest'", "'/ncode/manifest.webmanifest'").replaceAll("'/kanban.webmanifest'", "'/ncode/kanban.webmanifest'").replaceAll("'/icons/", "'/ncode/icons/"));
 patch('frontend/public/sw.js', (s) => s
