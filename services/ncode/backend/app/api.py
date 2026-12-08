@@ -42,6 +42,7 @@ from typing import Any
 from pathlib import Path
 
 from fastapi import Depends, FastAPI, HTTPException, Query, Request, WebSocket, WebSocketDisconnect
+from sqlalchemy import inspect
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import StreamingResponse
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
@@ -116,6 +117,30 @@ def create_app(settings: Settings, connections: dict[str, ConnectionConfig], app
             "Kanban requires the NCODE_CONN_NOTES_* connection to the NOTES database."
         ) from exc
     kanban_engine = build_engine(kanban_cfg, replace(settings, read_only_sessions=False))
+    if kanban_cfg.engine not in ("mysql", "mariadb"):
+        kanban_engine.dispose()
+        raise RuntimeError("The NOTES connection used by Kanban must be MySQL or MariaDB.")
+    required_kanban_tables = {
+        "mbs_kanban_activity", "mbs_kanban_attachments", "mbs_kanban_board_members",
+        "mbs_kanban_boards", "mbs_kanban_card_assignees", "mbs_kanban_card_labels",
+        "mbs_kanban_card_links", "mbs_kanban_card_names", "mbs_kanban_cards",
+        "mbs_kanban_checklist_items", "mbs_kanban_columns", "mbs_kanban_comments",
+        "mbs_kanban_labels",
+    }
+    try:
+        with kanban_engine.connect() as conn:
+            existing_kanban_tables = set(inspect(conn).get_table_names())
+            missing_kanban_tables = sorted(required_kanban_tables - existing_kanban_tables)
+            card_columns = {c["name"] for c in inspect(conn).get_columns("mbs_kanban_cards")}
+            if missing_kanban_tables:
+                raise RuntimeError(
+                    "Missing Kanban tables in NOTES: " + ", ".join(missing_kanban_tables)
+                )
+            if "repeat_rule" not in card_columns:
+                raise RuntimeError("NOTES.mbs_kanban_cards must contain the repeat_rule column.")
+    except Exception:
+        kanban_engine.dispose()
+        raise
     store = TaskStore(ttl_sec=settings.task_ttl_sec)
     runner = QueryRunner(
         workers=settings.query_workers,
