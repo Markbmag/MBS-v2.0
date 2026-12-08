@@ -30,6 +30,8 @@ function App() {
   return shared ? <SharedApp /> : <SignedInApp />;
 }
 
+const EMBEDDED_MBS = import.meta.env.VITE_MBS_EMBEDDED === '1';
+
 // Who was signed in last (K2): a phone that opens Ncode without a connection stays signed in and
 // says it is offline, instead of showing the sign-in page. Forgotten on sign-out and expiry.
 const LAST_USER_KEY = 'ncode_last_user';
@@ -66,6 +68,10 @@ function SignedInApp() {
         setUser(res.data);
       })
       .catch((err: unknown) => {
+        if (EMBEDDED_MBS && axios.isAxiosError(err) && err.response?.status === 401) {
+          window.location.replace('/kanban');
+          return;
+        }
         const unreachable = !(axios.isAxiosError(err) && err.response);
         const last = unreachable && getToken() ? rememberedUser() : null;
         setUser(last); // no connection, but signed in before on this device: open the app, it says it is offline
@@ -91,6 +97,19 @@ function SignedInApp() {
     const offline = await import('./kanban/offline');
     const waiting = await offline.waitingCount();
     if (waiting && !window.confirm(tn(waiting, '{n} change made without a connection is not sent yet. Sign out anyway? It will be lost.', '{n} changes made without a connection are not sent yet. Sign out anyway? They will be lost.'))) return;
+    if (EMBEDDED_MBS) {
+      try {
+        await fetch('/api/workspace/session', { method: 'DELETE', credentials: 'same-origin' });
+      } catch {
+        // the local session is cleared anyway
+      }
+      setToken(null);
+      rememberUser(null);
+      queryClient.clear();
+      await offline.forgetOfflineData();
+      window.location.replace('/');
+      return;
+    }
     try {
       await http.post('/api/auth/logout');
     } catch {

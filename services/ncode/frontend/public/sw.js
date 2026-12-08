@@ -13,7 +13,7 @@ const SHELL = `${VERSION}-shell`;
 const ASSETS = `${VERSION}-assets`;
 const MAX_ASSETS = 150;
 const PAGE_TIMEOUT_MS = 3000;
-const PRECACHE = ['/', '/manifest.webmanifest', '/kanban.webmanifest', '/favicon.svg', '/icons/ncode-192.png', '/icons/kanban-192.png'];
+const PRECACHE = ['/ncode/', '/ncode/manifest.webmanifest', '/ncode/kanban.webmanifest', '/ncode/favicon.svg', '/ncode/icons/ncode-192.png', '/ncode/icons/kanban-192.png'];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
@@ -45,10 +45,10 @@ async function page(request) {
       new Promise((_, reject) => setTimeout(() => reject(new Error('slow')), PAGE_TIMEOUT_MS)),
     ]);
     // every address serves the same app page, so one copy is enough
-    if (response.ok && response.type === 'basic') await cache.put('/', response.clone());
+    if (response.ok && response.type === 'basic') await cache.put('/ncode/', response.clone());
     return response;
   } catch {
-    const saved = await cache.match('/');
+    const saved = await cache.match('/ncode/');
     return saved || Response.error();
   }
 }
@@ -83,6 +83,6 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(request.url);
   if (untouched(url, request)) return;
   if (request.mode === 'navigate') event.respondWith(page(request));
-  else if (url.pathname.startsWith('/assets/')) event.respondWith(asset(request));
-  else if (url.pathname.startsWith('/icons/') || url.pathname.endsWith('.webmanifest') || url.pathname === '/favicon.svg') event.respondWith(fresh(request));
+  else if (url.pathname.startsWith('/ncode/assets/')) event.respondWith(asset(request));
+  else if (url.pathname.startsWith('/ncode/icons/') || url.pathname.endsWith('.webmanifest') || url.pathname === '/ncode/favicon.svg') event.respondWith(fresh(request));
 });

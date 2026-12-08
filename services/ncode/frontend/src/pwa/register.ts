@@ -3,6 +3,6 @@
 export function registerServiceWorker(): void {
   if (!import.meta.env.PROD || typeof navigator === 'undefined' || !('serviceWorker' in navigator) || !window.isSecureContext) return;
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('/sw.js').catch(() => undefined); // e.g. a private window that refuses it
+    navigator.serviceWorker.register('/ncode/sw.js', { scope: '/ncode/' }).catch(() => undefined); // e.g. a private window that refuses it
   });
 }

@@ -140,6 +140,8 @@ function TopSearch() {
   );
 }
 
+const EMBEDDED_MBS = import.meta.env.VITE_MBS_EMBEDDED === '1';
+
 function AccountMenu() {
   const ws = useWorkspace();
   const { colorMode, toggleColorMode } = useColorMode();
@@ -162,9 +164,9 @@ function AccountMenu() {
             </Text>
           </Box>
           <MenuDivider />
-          <MenuItem icon={<MailIcon boxSize={4} />} onClick={() => setEditing(true)}>
+          {!EMBEDDED_MBS && <MenuItem icon={<MailIcon boxSize={4} />} onClick={() => setEditing(true)}>
             {email ? t('Your account ({email})', { email }) : t('Your account')}
-          </MenuItem>
+          </MenuItem>}
           <MenuItem icon={colorMode === 'dark' ? <SunIcon boxSize={4} /> : <MoonIcon boxSize={4} />} onClick={toggleColorMode}>
             {colorMode === 'dark' ? t('Switch to light theme') : t('Switch to dark theme')}
           </MenuItem>
@@ -175,11 +177,11 @@ function AccountMenu() {
           ))}
           <MenuDivider />
           <MenuItem icon={<LogOutIcon boxSize={4} />} onClick={ws.onLogout}>
-            {t('Sign out')}
+            {t(EMBEDDED_MBS ? 'Close MBS session' : 'Sign out')}
           </MenuItem>
         </MenuList>
       </Menu>
-      {editing && <AccountDialog username={ws.user.username} email={email} onClose={() => setEditing(false)} onEmail={setEmail} />}
+      {editing && !EMBEDDED_MBS && <AccountDialog username={ws.user.username} email={email} onClose={() => setEditing(false)} onEmail={setEmail} />}
     </>
   );
 }

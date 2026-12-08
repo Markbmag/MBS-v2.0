@@ -171,6 +171,8 @@ function NavEntry({ item, compact, collapsed }: { item: NavItem; compact: boolea
   );
 }
 
+const EMBEDDED_MBS = import.meta.env.VITE_MBS_EMBEDDED === '1';
+
 const SIDEBAR_KEY = 'ncode_sidebar'; // "open" | "collapsed"; nothing stored = narrow windows collapse
 
 /** Which database the pages work on: always visible under the logo, whatever the window height. */
@@ -291,7 +293,7 @@ export function DatabaseSwitcher({ connections, activeKey, onSelect, isAdmin, on
 }
 
 /** The narrow sidebar's "you" corner: one avatar that opens account, language, theme and sign-out. */
-function CollapsedAccountMenu({ user, email, onAccount, onLogout }: { user: User; email: string | null; onAccount: () => void; onLogout: () => void }) {
+function CollapsedAccountMenu({ user, email, onAccount, onLogout, embedded }: { user: User; email: string | null; onAccount: () => void; onLogout: () => void; embedded: boolean }) {
   const { colorMode, toggleColorMode } = useColorMode();
   const current = lang();
   return (
@@ -309,9 +311,9 @@ function CollapsedAccountMenu({ user, email, onAccount, onLogout }: { user: User
           </Text>
         </Box>
         <MenuDivider />
-        <MenuItem icon={<MailIcon boxSize={4} />} onClick={onAccount} color={email ? undefined : 'orange.400'} data-testid="account-email-button">
+        {!embedded && <MenuItem icon={<MailIcon boxSize={4} />} onClick={onAccount} color={email ? undefined : 'orange.400'} data-testid="account-email-button">
           {email ? t('Your account ({email})', { email }) : t('Your account: add your email address for subscriptions')}
-        </MenuItem>
+        </MenuItem>}
         <MenuItem icon={colorMode === 'dark' ? <SunIcon boxSize={4} /> : <MoonIcon boxSize={4} />} onClick={toggleColorMode}>
           {colorMode === 'dark' ? t('Switch to light theme') : t('Switch to dark theme')}
         </MenuItem>
@@ -322,7 +324,7 @@ function CollapsedAccountMenu({ user, email, onAccount, onLogout }: { user: User
         ))}
         <MenuDivider />
         <MenuItem icon={<LogOutIcon boxSize={4} />} onClick={onLogout}>
-          {t('Sign out')}
+          {t(embedded ? 'Close MBS session' : 'Sign out')}
         </MenuItem>
       </MenuList>
     </Menu>
@@ -388,7 +390,7 @@ export function Sidebar({ connections, activeKey, onSelect, isAdmin, onAdd, onEd
       {/* bottom: you */}
       {collapsed ? (
         <Flex justify="center" py={3} borderTop="1px solid" borderColor="lineColor" flexShrink={0}>
-          <CollapsedAccountMenu user={user} email={email} onAccount={() => setEditingEmail(true)} onLogout={onLogout} />
+          <CollapsedAccountMenu user={user} email={email} onAccount={() => setEditingEmail(true)} onLogout={onLogout} embedded={EMBEDDED_MBS} />
         </Flex>
       ) : (
         <Flex align="center" gap={1} px={3} py={3} borderTop="1px solid" borderColor="lineColor" flexShrink={0}>
@@ -401,17 +403,17 @@ export function Sidebar({ connections, activeKey, onSelect, isAdmin, onAdd, onEd
               {user.role === 'admin' ? t('Administrator') : t('User')}
             </Text>
           </Box>
-          <Tooltip label={email ? t('Your account ({email})', { email }) : t('Your account: add your email address for subscriptions')} hasArrow>
+          {!EMBEDDED_MBS && <Tooltip label={email ? t('Your account ({email})', { email }) : t('Your account: add your email address for subscriptions')} hasArrow>
             <IconButton aria-label={t('Your account')} size="sm" variant="ghost" color={email ? undefined : 'orange.400'} icon={<MailIcon boxSize={4} />} onClick={() => setEditingEmail(true)} data-testid="account-email-button" />
-          </Tooltip>
+          </Tooltip>}
           <LanguageSwitch />
           <ColorModeButton />
-          <Tooltip label={t('Sign out')} hasArrow>
-            <IconButton aria-label={t('Sign out')} size="sm" icon={<LogOutIcon boxSize={4} />} onClick={onLogout} />
+          <Tooltip label={t(EMBEDDED_MBS ? 'Close MBS session' : 'Sign out')} hasArrow>
+            <IconButton aria-label={t(EMBEDDED_MBS ? 'Close MBS session' : 'Sign out')} size="sm" icon={<LogOutIcon boxSize={4} />} onClick={onLogout} />
           </Tooltip>
         </Flex>
       )}
-      {editingEmail && <AccountDialog username={user.username} email={email} onClose={() => setEditingEmail(false)} onEmail={setEmail} />}
+      {editingEmail && !EMBEDDED_MBS && <AccountDialog username={user.username} email={email} onClose={() => setEditingEmail(false)} onEmail={setEmail} />}
     </Flex>
   );
 }
