@@ -4,7 +4,7 @@
   "description": "",
   "main": "index.js",
   "scripts": {
-    "dev": "node server.js",
+    "dev": "node start-dev.js",
     "harness:baseline": "node test/harness/run-all.js --out recordings/baseline",
     "harness:verify": "node test/harness/run-all.js --out recordings/current --compare recordings/baseline",
     "idms:collect": "node src/jobs/idms.js"
@@ -23,6 +23,7 @@
     "node-cron": "^4.6.0",
     "node-opcua": "^2.182.2",
     "nodemailer": "^9.1.1",
-    "playwright": "1.64.1"
+    "playwright": "1.64.1",
+    "ws": "^8.18.0"
   }
 }
