@@ -99,8 +99,7 @@ async def run_http(app, message: dict[str, Any]) -> None:
 
 async def run_ws(app, message: dict[str, Any]) -> None:
     rid = message["id"]
-    queue: asyncio.Queue = asyncio.Queue()
-    _queues[rid] = queue
+    queue: asyncio.Queue = _queues[rid]
     accepted = False
 
     async def receive():
@@ -127,7 +126,6 @@ async def run_ws(app, message: dict[str, Any]) -> None:
             await emit({"type": "ws.reject", "id": rid, "status": event.get("status", 403)})
 
     try:
-        await queue.put({"type": "websocket.connect"})
         await app(make_scope("websocket", message), receive, send)
         if not accepted:
             await emit({"type": "ws.close", "id": rid, "code": 1008, "reason": "Connection rejected"})
@@ -158,6 +156,9 @@ async def main() -> None:
                 kind = message.get("type")
                 rid = message.get("id")
                 if kind in ("http.start", "ws.start") and rid:
+                    if kind == "ws.start":
+                        _queues[rid] = asyncio.Queue()
+                        await _queues[rid].put({"type": "websocket.connect"})
                     runner = run_http if kind == "http.start" else run_ws
                     _tasks[rid] = asyncio.create_task(runner(app, message))
                 elif kind == "ws.receive" and rid in _queues:
