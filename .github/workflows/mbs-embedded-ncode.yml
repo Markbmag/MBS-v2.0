@@ -1,0 +1,47 @@
+name: MBS embedded Ncode checks
+
+on:
+  push:
+    branches:
+      - fix/kanban-embedded-notes
+  pull_request:
+    branches:
+      - main
+
+jobs:
+  frontend-build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: client/package-lock.json
+      - name: Install MBS client dependencies
+        run: npm ci --prefix client
+      - name: Build embedded Ncode and MBS client
+        run: npm run prod:build --prefix client
+
+  kanban-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: server/workspace-requirements.txt
+      - name: Install embedded Python runtime and test tools
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r server/workspace-requirements.txt pytest httpx
+      - name: Test Kanban persistence, repeat rules and schema migrations
+        run: |
+          python -m pytest -q \
+            services/ncode/backend/tests/test_kanban_api.py \
+            services/ncode/backend/tests/test_kanban_k3.py \
+            services/ncode/backend/tests/test_kanban_k4.py \
+            services/ncode/backend/tests/test_migrations.py
