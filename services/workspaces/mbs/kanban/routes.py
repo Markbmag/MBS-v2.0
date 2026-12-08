@@ -1,4 +1,4 @@
-"""mbs - Kanban API (roadmap §8c, K1). Signed-in users only; the rules are in app/kanban/store.py.
+"""MBS shared-identity Kanban API (roadmap §8c, K1); protected by the MBS service key.
 
     GET    /api/kanban/boards?archived=false     {"boards": [board]}
     POST   /api/kanban/boards                    {name, description?, color?, template?: "basic"} -> board
