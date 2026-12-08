@@ -66,6 +66,10 @@ export default defineConfig({
         changeOrigin: true,
         ws: true,
         xfwd: true,
+        configure(proxy) {
+          proxy.on('proxyReq', (proxyReq, req) => proxyReq.setHeader('x-forwarded-host', req.headers.host || 'localhost:30000'));
+          proxy.on('proxyReqWs', (proxyReq, req) => proxyReq.setHeader('x-forwarded-host', req.headers.host || 'localhost:30000'));
+        },
       },
       '/api': {
         target: 'http://127.0.0.1:40000',
