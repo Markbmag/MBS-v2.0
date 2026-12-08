@@ -6,7 +6,7 @@ const root = path.resolve(__dirname, '..');
 const ncodeFrontend = path.join(root, 'services', 'ncode', 'frontend');
 const ncodePackage = path.join(ncodeFrontend, 'package.json');
 const ncodeModules = path.join(ncodeFrontend, 'node_modules');
-const dependencyMarker = path.join(ncodeFrontend, '.mbs-deps-installed');
+const dependencyMarker = path.join(__dirname, 'node_modules', '.ncode-deps-installed');
 const lockFile = path.join(ncodeFrontend, 'package-lock.json');
 const prepare = path.join(root, 'scripts', 'prepare-ncode.mjs');
 
