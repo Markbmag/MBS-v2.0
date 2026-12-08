@@ -34,8 +34,8 @@ function ncodeStatic() {
         let pathname;
         try { pathname = decodeURIComponent((req.url || '/').split('?')[0]); }
         catch (_) { res.statusCode = 400; return res.end('Bad path'); }
-        const file = path.resolve(ncodeDist, `.${pathname}`);
-        if (!file.startsWith(ncodeDist + path.sep) && file !== path.join(ncodeDist, 'index.html')) {
+        const file = pathname === '/' ? path.join(ncodeDist, 'index.html') : path.resolve(ncodeDist, `.${pathname}`);
+        if (!file.startsWith(ncodeDist + path.sep)) {
           res.statusCode = 403;
           return res.end('Forbidden');
         }
