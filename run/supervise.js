@@ -1,7 +1,7 @@
 // Сторож: запускает сервер или клиент, пишет их вывод в файлы журнала и перезапускает
 // процесс, если он остановился (сбой, БД недоступна при старте и т.п.).
 //
-//   node run/supervise.js server   — сервер API (server/server.js, порт 40000)
+//   node run/supervise.js server   — сервер API (server/start-dev.js, порт 40000)
 //   node run/supervise.js client   — страницы (client/serve.js, порт 30000; нужна сборка client/dist)
 //
 // Журналы: logs/server-ГГГГ-ММ-ДД.log, logs/client-ГГГГ-ММ-ДД.log (хранятся LOG_KEEP_DAYS дней, по умолчанию 30).
