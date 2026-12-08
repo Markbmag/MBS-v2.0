@@ -1,5 +1,5 @@
 import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
-import { Flex, Spinner } from '@chakra-ui/react';
+import { Button, Flex, Spinner, Text } from '@chakra-ui/react';
 import { Route, Routes, useLocation } from 'react-router-dom';
 import axios from 'axios';
 import { getToken, http, setToken, UNAUTHORIZED_EVENT } from './api';
@@ -72,6 +72,11 @@ function SignedInApp() {
           window.location.replace('/kanban');
           return;
         }
+        if (EMBEDDED_MBS) {
+          setUser(null);
+          setNotice(t('Ncode is starting or unavailable. Try again in a moment.'));
+          return;
+        }
         const unreachable = !(axios.isAxiosError(err) && err.response);
         const last = unreachable && getToken() ? rememberedUser() : null;
         setUser(last); // no connection, but signed in before on this device: open the app, it says it is offline
@@ -136,6 +141,14 @@ function SignedInApp() {
   }
 
   if (!user) {
+    if (EMBEDDED_MBS) {
+      return (
+        <Flex minH="100vh" align="center" justify="center" direction="column" gap={4} px={6}>
+          <Text role="status" textAlign="center">{notice || t('Ncode is starting or unavailable. Try again in a moment.')}</Text>
+          <Button onClick={() => window.location.reload()}>{t('Retry')}</Button>
+        </Flex>
+      );
+    }
     return (
       <Login
         onLoggedIn={(u) => {

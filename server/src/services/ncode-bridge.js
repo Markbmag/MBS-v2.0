@@ -34,7 +34,7 @@ function runChecked(command, args, options = {}) {
 
 async function ensurePythonEnvironment() {
   if (!fs.existsSync(REQUIREMENTS)) {
-    throw new Error('Не найден services/ncode/backend/requirements.txt.');
+    throw new Error('Не найден server/workspace-requirements.txt для встроенного Python runtime MBS.');
   }
   fs.mkdirSync(path.dirname(VENV), { recursive: true });
   if (!fs.existsSync(PYTHON)) {

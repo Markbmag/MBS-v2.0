@@ -31,6 +31,8 @@ export const SHELL: Record<string, string> = {
   'Your account': 'Ваш аккаунт',
   'Sign out': 'Выйти',
   'Close MBS session': 'Закрыть сеанс MBS',
+  'Ncode is starting or unavailable. Try again in a moment.': 'Ncode запускается или временно недоступен. Повторите попытку через несколько секунд.',
+  'Retry': 'Повторить',
   'Wrong username or password.': 'Неверное имя пользователя или пароль.',
   'Too many attempts. Try again in {n} seconds.': 'Слишком много попыток. Повторите через {n} с.',
   'Too many attempts. Try again in a few seconds.': 'Слишком много попыток. Повторите через несколько секунд.',
