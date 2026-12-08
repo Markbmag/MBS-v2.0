@@ -191,7 +191,7 @@ function attachWebSocket(server) {
         const query = url.includes('?') ? url.slice(url.indexOf('?') + 1) : '';
         write({
           type: 'ws.start', id, path: pathname, query,
-          scheme: req.headers['x-forwarded-proto'] === 'https' ? 'wss' : 'ws',
+          scheme: String(req.headers['x-forwarded-proto'] || '').split(',')[0].trim() === 'https' ? 'wss' : 'ws',
           headers: Object.entries(req.headers).map(([key, value]) => [key, String(value)]),
           subprotocols: String(req.headers['sec-websocket-protocol'] || '').split(',').map(s => s.trim()).filter(Boolean),
         });
