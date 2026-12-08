@@ -171,6 +171,8 @@ async def main() -> None:
                     await _queues[rid].put({"type": "websocket.disconnect", "code": message.get("code", 1000)})
                 elif kind == "cancel" and rid in _tasks:
                     _tasks[rid].cancel()
+                elif kind == "shutdown":
+                    break
             except Exception:
                 traceback.print_exc(file=sys.stderr)
     for task in list(_tasks.values()):
