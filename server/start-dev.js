@@ -47,7 +47,7 @@ const env = {
   NCODE_BACKEND_DIR: backend,
   NCODE_PYTHON: python,
   NCODE_APP_DB: path.join(root, 'server', 'data', 'ncode', 'ncode.sqlite'),
-  PORT: process.env.PORT || '40000',
+  PORT: '40000',
 };
 const server = spawn(process.execPath, [path.join(__dirname, 'server.js')], {
   cwd: __dirname, stdio: 'inherit', env,
