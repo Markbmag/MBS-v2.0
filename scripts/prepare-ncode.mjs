@@ -39,6 +39,8 @@ patch('frontend/src/shell/nav.ts', s => s.replace('BellIcon, ', '').replace('Fol
 patch('frontend/src/routes.tsx', s => s.split('\n').filter(line => !/path="(library|subscriptions|admin)|const (LibraryPage|SubscriptionsPage|AdminPage|ChartGalleryPage) =/.test(line)).join('\n'));
 for (const name of ['manifest', 'kanban']) patch('frontend/public/' + name + '.webmanifest', text => {
   const manifest = JSON.parse(text);
+  manifest.name = manifest.name.replace('Ncode', 'MBS');
+  manifest.short_name = manifest.short_name.replace('Ncode', 'MBS');
   for (const key of ['scope','id','start_url']) manifest[key] = '/ncode' + manifest[key];
   for (const icon of manifest.icons) icon.src = '/ncode' + icon.src;
   return JSON.stringify(manifest);
@@ -53,3 +55,4 @@ function brand(dir) {
 brand(path.join(root,'frontend/src'));
 patch('frontend/src/App.tsx', s => s.replace("await http.post('/api/auth/logout');", "await fetch('/api/workspace/session', {method:'DELETE'}); window.location.replace('/services');"));
 patch('frontend/src/api.ts', s => s.replace('&& getToken()) {', ") { window.location.replace(window.location.pathname.startsWith('/ncode/kanban') ? '/kanban' : '/search-engine');"));
+patch('frontend/index.html', s => s.replace(/\bNcode\b/g, 'MBS'));

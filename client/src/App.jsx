@@ -58,7 +58,11 @@ const InspectionPage = lazy(() => import('./InspectionPage'));
 
 
 function NcodeRedirect({ to }) {
-  React.useEffect(() => { window.location.replace(to); }, [to]);
+  React.useEffect(() => {
+    const {pathname, search, hash} = window.location;
+    const target = pathname.startsWith('/kanban/') ? '/ncode' + pathname : to;
+    window.location.replace(target + search + hash);
+  }, [to]);
   return <p role="status">Открываем MBS…</p>;
 }
 
