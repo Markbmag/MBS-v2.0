@@ -15,8 +15,8 @@ const fs = require('fs');
 const path = require('path');
 const zlib = require('zlib');
 
-const PORT = Number(process.env.CLIENT_PORT) || 30000;
-const API = new URL(process.env.API_URL || 'http://127.0.0.1:40000');
+const PORT = 30000;
+const API = new URL('http://127.0.0.1:40000');
 const DIST = path.join(__dirname, 'dist');
 const NCODE_DIST = path.resolve(__dirname, '..', 'services', 'ncode', 'frontend', 'dist');
 
