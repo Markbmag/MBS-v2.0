@@ -13,7 +13,7 @@ import traceback
 from urllib.parse import unquote
 from typing import Any
 
-from app.main import build_default_app
+from app.main import app as ncode_app
 
 _out_lock: asyncio.Lock
 _tasks: dict[str, asyncio.Task]
@@ -143,7 +143,7 @@ async def main() -> None:
     _out_lock = asyncio.Lock()
     _tasks = {}
     _queues = {}
-    app = build_default_app()
+    app = ncode_app
     async with app.router.lifespan_context(app):
         await emit({"type": "ready"})
         while True:
