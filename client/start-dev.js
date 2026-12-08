@@ -22,7 +22,7 @@ if (!require('node:fs').existsSync(ncodeModules)) {
   run('npm', ['install'], ncodeFrontend);
 }
 console.log('[Ncode] Building frontend into the shared MBS origin...');
-run('npm', ['run', 'build'], ncodeFrontend, { ...process.env, VITE_API_URL: '/ncode-api' });
+run('npm', ['run', 'build', '--', '--base=/ncode/'], ncodeFrontend, { ...process.env, VITE_API_URL: '/ncode-api' });
 
 const vite = path.join(__dirname, 'node_modules', 'vite', 'bin', 'vite.js');
 const child = spawn(process.execPath, [vite, '--host', '0.0.0.0', '--port', '30000', '--strictPort'], {
