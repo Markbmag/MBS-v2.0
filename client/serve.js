@@ -114,7 +114,7 @@ const server = http.createServer((req, res) => {
       const ncodeIndex = path.join(NCODE_DIST, 'index.html');
       if (fs.existsSync(ncodeIndex)) return sendFile(req, res, ncodeIndex);
       res.writeHead(503, { 'Content-Type': 'text/plain; charset=utf-8' });
-      return res.end('Ncode frontend is not built. Run build-ncode.bat.');
+      return res.end('Ncode frontend is not built. Run start-mbs.bat or npm --prefix client run prod:build.');
     }
     const file = path.resolve(DIST, `.${urlPath}`);
     if (file.startsWith(DIST + path.sep) && fs.existsSync(file) && fs.statSync(file).isFile()) return sendFile(req, res, file);
