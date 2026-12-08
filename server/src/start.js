@@ -2,6 +2,7 @@
 // Код перенесён из server.js без изменений.
 
 const { app } = require('./app');
+const ncodeBridge = require('./ncode/bridge');
 const { checkHunterwaDatabaseConnection, checkBmsDatabaseConnection, checkDatabaseConnection, checkLesDatabaseConnection, checkNotesDatabaseConnection } = require('./db');
 
 const PORT = process.env.PORT || 40000;
