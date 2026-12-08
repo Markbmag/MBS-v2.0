@@ -1,3 +1,4 @@
+# Development/test dependencies only. MBS runtime installs server/workspace-requirements.txt and invokes the ASGI app internally; it does not run a standalone Uvicorn server.
 fastapi>=0.115
 uvicorn[standard]>=0.30
 sqlalchemy>=2.0.30
