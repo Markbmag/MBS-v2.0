@@ -66,6 +66,16 @@ npm run dev
 
 Ncode is prepared automatically by the same two commands. The client command builds its frontend under `/ncode/` and serves it from port `30000`; the server command prepares the Python environment and serves Ncode API plus search/Kanban WebSockets through port `40000`. No listener is opened on ports `5174` or `4082`. For a clean clone, initialize submodules with `git clone --recurse-submodules` (the startup scripts also initialize them when missing).
 
+On the first Ncode setup, create its initial administrator once (Windows CMD, from the repository root):
+
+```bat
+set NCODE_APP_DB=%CD%\\server\\data\\ncode\\ncode.sqlite
+cd services\\ncode\\backend
+..\\.venv\\Scripts\\python.exe -m app.manage create-user yourname --admin
+```
+
+The command prompts for the password. Ncode keeps its own users and session tokens in `server/data/ncode/ncode.sqlite`; it does not reuse MBS page passwords.
+
 ## Monitoring and backup
 
 * `GET /api/health` — state of every database, the PLC (OPC UA) link, when each DRR
