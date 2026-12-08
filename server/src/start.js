@@ -1,7 +1,10 @@
 // Запуск: проверка БД и старт HTTP-сервера.
 // Код перенесён из server.js без изменений.
 
+const http = require('http');
+const { WebSocketServer } = require('ws');
 const { app } = require('./app');
+const ncodeBridge = require('./services/ncode-bridge');
 const { checkHunterwaDatabaseConnection, checkBmsDatabaseConnection, checkDatabaseConnection, checkLesDatabaseConnection, checkNotesDatabaseConnection } = require('./db');
 
 const PORT = process.env.PORT || 40000;
@@ -33,8 +36,26 @@ async function startServer() {
     console.log('    Snapshot DRR, метки/фото смен и справочники включатся автоматически при восстановлении связи.');
   }
 
-  app.listen(PORT, '0.0.0.0', () => {
+  // Python Ncode запускается как дочерний процесс через stdin/stdout IPC, без TCP-порта.
+  await ncodeBridge.start();
+
+  const server = http.createServer(app);
+  const ncodeSockets = new WebSocketServer({ noServer: true, maxPayload: 16 * 1024 * 1024, perMessageDeflate: false });
+  server.on('upgrade', (req, socket, head) => {
+    let pathname = '/';
+    try { pathname = new URL(req.url, 'http://localhost').pathname; } catch (_) {}
+    if (!pathname.startsWith('/ncode-api/ws/')) {
+      socket.destroy();
+      return;
+    }
+    ncodeSockets.handleUpgrade(req, socket, head, (ws) => {
+      ncodeBridge.handleWebSocket(req, ws);
+    });
+  });
+  process.once('exit', ncodeBridge.stop);
+  server.listen(PORT, '0.0.0.0', () => {
     console.log(`Server running on http://0.0.0.0:${PORT}`);
+    console.log('Ncode API and WebSocket are attached to this server through IPC (no extra TCP ports).');
   });
 }
 
