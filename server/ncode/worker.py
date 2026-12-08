@@ -34,6 +34,7 @@ def make_scope(kind: str, message: dict[str, Any]) -> dict[str, Any]:
     raw_path = message.get("path", "/").encode("utf-8")
     headers = [(str(k).lower().encode("latin-1"), str(v).encode("latin-1"))
                for k, v in message.get("headers", [])]
+    forwarded = next((v.decode("latin-1").split(",")[0].strip() for k, v in headers if k == b"x-forwarded-for"), "127.0.0.1")
     return {
         "type": kind,
         "asgi": {"version": "3.0", "spec_version": "2.3"},
@@ -45,7 +46,7 @@ def make_scope(kind: str, message: dict[str, Any]) -> dict[str, Any]:
         "query_string": message.get("query", "").encode("latin-1"),
         "root_path": "",
         "headers": headers,
-        "client": ("127.0.0.1", 0),
+        "client": (forwarded, 0),
         "server": ("127.0.0.1", 40000),
         "subprotocols": message.get("subprotocols", []),
         "state": {},
