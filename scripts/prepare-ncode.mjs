@@ -25,6 +25,22 @@ patch('frontend/src/api.ts', (s) => {
   return s.slice(0, start) + replacement + '\n\n' + s.slice(end);
 });
 patch('frontend/src/pwa/register.ts', (s) => s.replace("register('/sw.js')", "register('/ncode/sw.js', { scope: '/ncode/' })"));
+patch('frontend/public/manifest.webmanifest', (s) => {
+  const manifest = JSON.parse(s);
+  manifest.id = '/ncode/';
+  manifest.start_url = '/ncode/';
+  manifest.scope = '/ncode/';
+  manifest.icons = (manifest.icons || []).map((icon) => ({ ...icon, src: icon.src.startsWith('/ncode/') ? icon.src : `/ncode${icon.src}` }));
+  return JSON.stringify(manifest, null, 2) + '\\n';
+});
+patch('frontend/public/kanban.webmanifest', (s) => {
+  const manifest = JSON.parse(s);
+  manifest.id = '/ncode/kanban';
+  manifest.start_url = '/ncode/kanban';
+  manifest.scope = '/ncode/';
+  manifest.icons = (manifest.icons || []).map((icon) => ({ ...icon, src: icon.src.startsWith('/ncode/') ? icon.src : `/ncode${icon.src}` }));
+  return JSON.stringify(manifest, null, 2) + '\\n';
+});
 patch('frontend/src/pwa/identity.ts', (s) => s.replaceAll("'/manifest.webmanifest'", "'/ncode/manifest.webmanifest'").replaceAll("'/kanban.webmanifest'", "'/ncode/kanban.webmanifest'").replaceAll("'/icons/", "'/ncode/icons/"));
 patch('frontend/public/sw.js', (s) => s
   .replaceAll("'/'", "'/ncode/'")
