@@ -5,6 +5,7 @@ const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
 const readline = require('readline');
+const ensureNcodeSubmodule = require(path.join(path.resolve(__dirname, '../../../'), 'scripts', 'ensure-ncode-submodule'));
 
 const ROOT = path.resolve(__dirname, '../../../');
 const NCODE_ROOT = path.join(ROOT, 'services', 'ncode');
@@ -42,9 +43,7 @@ function runChecked(command, args, options = {}) {
 }
 
 function ensurePythonEnvironment() {
-  if (!fs.existsSync(REQUIREMENTS)) {
-    runChecked('git', ['submodule', 'update', '--init', '--recursive'], ROOT);
-  }
+  ensureNcodeSubmodule(ROOT);
   if (!fs.existsSync(REQUIREMENTS)) {
     throw new Error('Не найден services/ncode/backend/requirements.txt после инициализации git submodule.');
   }
