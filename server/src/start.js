@@ -38,12 +38,13 @@ async function startServer() {
 
   // Python Ncode запускается как дочерний процесс через stdin/stdout IPC, без TCP-порта.
   let stopping = false;
-  async function watchWorkspace() {
+  async function watchNcode() {
     try { await ncodeBridge.start(); }
-    catch (error) { console.error('[MBS Workspaces]', error.message); }
-    if (!stopping) setTimeout(watchWorkspace, 30000).unref();
+    catch (error) { console.error('[MBS Ncode]', error.message); }
+    if (!stopping) setTimeout(watchNcode, 30000).unref();
   }
-  if (process.env.MBS_WORKSPACE_AUTOSTART !== '0') watchWorkspace();
+  const ncodeAutostart = process.env.MBS_NCODE_AUTOSTART ?? process.env.MBS_WORKSPACE_AUTOSTART;
+  if (ncodeAutostart !== '0') watchNcode();
 
   const server = http.createServer(app);
   const ncodeSockets = new WebSocketServer({ noServer: true, maxPayload: 16 * 1024 * 1024, perMessageDeflate: false });

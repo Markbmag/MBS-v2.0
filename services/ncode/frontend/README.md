@@ -1,7 +1,8 @@
-# Ncode frontend
+# Ncode frontend внутри MBS
 
-React 19 + Vite + Chakra UI v2. Dark/light theme, responsive layout. See the [root README](../README.md) for setup.
+Этот frontend является исходным кодом встроенного интерфейса MBS. Он
+собирается скриптом `client/build-ncode.js` и публикуется вместе с основным
+клиентом MBS по адресу `/ncode/`.
 
-    npm install
-    npm run dev      # http://localhost:5173
-    npm run build
+Не запускайте отдельный frontend-сервер. Для запуска приложения используйте
+только `start-mbs.bat`; порты MBS — `30000` и `40000`.

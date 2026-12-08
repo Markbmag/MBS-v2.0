@@ -2,7 +2,7 @@
 import os
 import time
 from pathlib import Path
-from sqlalchemy import Double, Float, URL, create_engine, select
+from sqlalchemy import Double, Float, URL, create_engine, inspect, select
 from app.api import create_app
 import app.api as api
 from app.appdb import AppDB, User, metadata, users_table
@@ -16,6 +16,8 @@ def build_default_app():
             sources[key] = ConnectionConfig(key, os.environ[key + "_NAME"], "mysql",
                 os.environ[key + "_NAME"], os.environ[key + "_HOST"], int(os.getenv(key + "_PORT", "3306")),
                 os.getenv(key + "_USER"), os.getenv(key + "_PASSWORD"), id_hints=("vin", "serial", "id"))
+    if "NOTES" not in sources:
+        raise RuntimeError("Задайте NOTES_HOST и NOTES_NAME в server/.env: Kanban MBS хранится в NOTES.")
     notes = sources["NOTES"]
     engine = create_engine(URL.create("mysql+pymysql", username=notes.user, password=notes.password,
         host=notes.host, port=notes.port, database=notes.database, query={"charset":"utf8mb4"}),
@@ -27,6 +29,26 @@ def build_default_app():
         for column in table.columns:
             if isinstance(column.type, Float):
                 column.type = Double()
+    required_kanban_tables = {
+        "mbs_kanban_activity", "mbs_kanban_attachments", "mbs_kanban_board_members",
+        "mbs_kanban_boards", "mbs_kanban_card_assignees", "mbs_kanban_card_labels",
+        "mbs_kanban_card_links", "mbs_kanban_card_names", "mbs_kanban_cards",
+        "mbs_kanban_checklist_items", "mbs_kanban_columns", "mbs_kanban_comments",
+        "mbs_kanban_labels",
+    }
+    with engine.connect() as conn:
+        inspector = inspect(conn)
+        missing = sorted(required_kanban_tables - set(inspector.get_table_names()))
+        if missing:
+            engine.dispose()
+            raise RuntimeError("В NOTES отсутствуют таблицы Kanban: " + ", ".join(missing))
+        card_columns = {column["name"] for column in inspector.get_columns("mbs_kanban_cards")}
+        if "repeat_rule" not in card_columns:
+            engine.dispose()
+            raise RuntimeError("В NOTES.mbs_kanban_cards требуется колонка repeat_rule.")
+
+    # Остальные служебные таблицы Ncode создаются в NOTES; 13 Kanban-таблиц
+    # должны быть подготовлены заранее.
     metadata.create_all(engine)
     with engine.begin() as conn:
         if conn.execute(select(users_table.c.id).where(users_table.c.id == 1)).first() is None:

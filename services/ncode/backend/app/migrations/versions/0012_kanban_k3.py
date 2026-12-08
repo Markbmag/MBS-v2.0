@@ -18,8 +18,8 @@ depends_on = None
 
 def upgrade() -> None:
     insp = sa.inspect(op.get_bind())
-    if "repeat" not in {c["name"] for c in insp.get_columns("kanban_cards")}:
-        op.add_column("kanban_cards", sa.Column("repeat", sa.String(16)))  # daily | weekdays | weekly | monthly
+    if "repeat_rule" not in {c["name"] for c in insp.get_columns("kanban_cards")}:
+        op.add_column("kanban_cards", sa.Column("repeat_rule", sa.String(16)))  # daily | weekdays | weekly | monthly
     if "kanban_card_links" not in set(insp.get_table_names()):
         op.create_table(
             "kanban_card_links",
@@ -35,4 +35,4 @@ def upgrade() -> None:
 def downgrade() -> None:
     op.drop_table("kanban_card_links")
     with op.batch_alter_table("kanban_cards") as batch:
-        batch.drop_column("repeat")
+        batch.drop_column("repeat_rule")

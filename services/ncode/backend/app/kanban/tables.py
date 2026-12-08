@@ -66,7 +66,7 @@ cards_table = Table(
     Column("position", Float, nullable=False),
     Column("archived", Boolean, nullable=False, default=False),
     Column("completed_at", Float),
-    Column("repeat", String(16)),                    # K3: daily | weekdays | weekly | monthly (migration 0012)
+    Column("repeat_rule", String(16)),              # NOTES column; API field remains "repeat"
     Column("created_by", Integer),
     Column("created_at", Float, nullable=False),
     Column("updated_at", Float, nullable=False),

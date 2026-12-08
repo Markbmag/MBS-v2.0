@@ -1,8 +1,4 @@
-"""Entry point:  uvicorn app.main:app --reload --port 8000
-
-Loads configuration from backend/.env and builds the application. All routes
-live in api.py (create_app), which keeps them testable.
-"""
+"""Legacy application factory. MBS starts Ncode through server/workspace_app.py and the IPC bridge."""
 
 from __future__ import annotations
 
@@ -40,7 +36,4 @@ def build_default_app():
 app = build_default_app()
 
 if __name__ == "__main__":
-    import uvicorn
-
-    s = load_settings()
-    uvicorn.run(app, host=s.host, port=s.port)
+    raise SystemExit("Ncode is embedded in MBS. Start the application with start-mbs.bat.")

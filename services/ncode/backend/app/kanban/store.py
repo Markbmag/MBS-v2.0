@@ -620,7 +620,7 @@ class KanbanStore:
                 "checklist": {"done": done, "total": total}, "comments": comments.get(c.id, 0),
                 "attachments": files.get(c.id, 0), "cover": covers.get(c.id),
                 "completed_at": c.completed_at, "updated_at": c.updated_at, "updated_by": c.updated_by,
-                "repeat": c.repeat,
+                "repeat": c.repeat_rule,
             })
         return out
 
@@ -806,7 +806,7 @@ class KanbanStore:
                 board_id=board_id, column_id=column_id, title=title, description=description, priority=priority,
                 start_date=start, due_date=due, position=self._top(conn, column_id) if position is None else position,
                 archived=False, completed_at=tx.now if col.is_done else None, created_by=user.id,
-                repeat=repeat if repeat in REPEATS else None,
+                repeat_rule=repeat if repeat in REPEATS else None,
                 created_at=tx.now, updated_at=tx.now, updated_by=user.username,
             )).inserted_primary_key[0])
             for uid in people:
@@ -839,9 +839,9 @@ class KanbanStore:
                 values["description"] = changes["description"]
             if "repeat" in changes:
                 new_repeat = changes["repeat"] if changes["repeat"] in REPEATS else None
-                if new_repeat != c.repeat:
-                    diff["repeat"] = [c.repeat, new_repeat]
-                    values["repeat"] = new_repeat
+                if new_repeat != c.repeat_rule:
+                    diff["repeat"] = [c.repeat_rule, new_repeat]
+                    values["repeat_rule"] = new_repeat
             _check_dates(values.get("start_date", c.start_date), values.get("due_date", c.due_date))
             if values:
                 conn.execute(update(cards_table).where(cards_table.c.id == card_id).values(**values))
@@ -908,7 +908,7 @@ class KanbanStore:
             conn.execute(update(cards_table).where(cards_table.c.id == card_id).values(**values))
             _renumber_if_needed(conn, cards_table, cards_table.c.column_id == column_id)
             tx.log(c.board_id, "card_moved", card_id, **{"from": source.name, "to": target.name})
-            nxt = self._repeat(tx, c) if c.repeat and target.is_done and not source.is_done else None
+            nxt = self._repeat(tx, c) if c.repeat_rule and target.is_done and not source.is_done else None
             out = self._card_full(conn, user, card_id)
             if nxt:
                 out["next"] = nxt
@@ -926,14 +926,14 @@ class KanbanStore:
             return None
         today = date.fromtimestamp(tx.now)
         old_due = date.fromisoformat(c.due_date) if c.due_date else None
-        due = next_due(c.repeat, old_due, today)
+        due = next_due(c.repeat_rule, old_due, today)
         start = None
         if c.start_date and c.due_date:  # keep the same lead time
             start = (due - (old_due - date.fromisoformat(c.start_date))).isoformat()
         nid = int(conn.execute(insert(cards_table).values(
             board_id=c.board_id, column_id=first.id, title=c.title, description=c.description, priority=c.priority,
             start_date=start, due_date=due.isoformat(), position=self._top(conn, first.id), archived=False,
-            completed_at=None, repeat=c.repeat, created_by=tx.user.id, created_at=tx.now, updated_at=tx.now,
+            completed_at=None, repeat_rule=c.repeat_rule, created_by=tx.user.id, created_at=tx.now, updated_at=tx.now,
             updated_by=tx.user.username,
         )).inserted_primary_key[0])
         for r in conn.execute(select(card_assignees_table.c.user_id).where(card_assignees_table.c.card_id == c.id)):
@@ -949,7 +949,7 @@ class KanbanStore:
         for r in conn.execute(select(card_links_table).where(card_links_table.c.card_id == c.id)):
             conn.execute(insert(card_links_table).values(card_id=nid, kind=r.kind, target_id=r.target_id,
                                                          added_by=r.added_by, created_at=tx.now))
-        conn.execute(update(cards_table).where(cards_table.c.id == c.id).values(repeat=None))
+        conn.execute(update(cards_table).where(cards_table.c.id == c.id).values(repeat_rule=None))
         tx.log(c.board_id, "card_repeated", nid, title=c.title, due=due.isoformat(), column=first.name)
         return {"id": nid, "due_date": due.isoformat(), "column": first.name}
 
