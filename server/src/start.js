@@ -34,9 +34,15 @@ async function startServer() {
     console.log('    Snapshot DRR, метки/фото смен и справочники включатся автоматически при восстановлении связи.');
   }
 
-  app.listen(PORT, '0.0.0.0', () => {
+  await ncodeBridge.startWorker();
+  const server = app.listen(PORT, '0.0.0.0', () => {
     console.log(`Server running on http://0.0.0.0:${PORT}`);
+    console.log('Ncode API and WebSockets are served through this same listener.');
   });
+  ncodeBridge.attachWebSocket(server);
+  const shutdown = () => { ncodeBridge.stopWorker(); server.close(() => process.exit(0)); };
+  process.once('SIGINT', shutdown);
+  process.once('SIGTERM', shutdown);
 }
 
 startServer();
