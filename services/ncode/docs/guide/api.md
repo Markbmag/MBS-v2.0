@@ -1,7 +1,9 @@
 # API reference
 
-Everything the web app does goes through this HTTP API; the interactive reference is at
-`http://localhost:8000/docs` while the backend runs.
+Everything the web app does goes through this HTTP API. In MBS all Ncode API
+requests are mounted under `/ncode-api` on the existing MBS server; the interactive
+reference is `/ncode-api/docs` (for example `http://localhost:40000/ncode-api/docs`).
+Access is protected by the shared MBS workspace session. Individual Ncode login is disabled.
 
     GET    /api/engines
     GET    /api/connections
@@ -28,7 +30,7 @@ Everything the web app does goes through this HTTP API; the interactive referenc
     DELETE /api/search/{task_id}  (cancel)
     WS     /ws/{task_id}
 
-Interactive docs: http://localhost:8000/docs
+Interactive docs: `/ncode-api/docs` on the MBS API server (`40000`)
 
 ### Questions (query engine)
 
