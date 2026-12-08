@@ -8,7 +8,7 @@
  *
  * Bump VERSION to throw away everything saved by an older version.
  */
-const VERSION = 'ncode-1';
+const VERSION = 'mbs-ncode-2';
 const SHELL = `${VERSION}-shell`;
 const ASSETS = `${VERSION}-assets`;
 const MAX_ASSETS = 150;
@@ -28,7 +28,7 @@ self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches
       .keys()
-      .then((keys) => Promise.all(keys.filter((k) => !k.startsWith(`${VERSION}-`)).map((k) => caches.delete(k))))
+      .then((keys) => Promise.all(keys.filter((k) => (k.startsWith('ncode-') || k.startsWith('mbs-ncode-')) && !k.startsWith(`${VERSION}-`)).map((k) => caches.delete(k))))
       .then(() => self.clients.claim()),
   );
 });
