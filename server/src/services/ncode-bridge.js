@@ -185,9 +185,15 @@ async function start() {
 
 function makeScope(req, pathname) {
   const url = new URL(pathname, 'http://localhost');
+  const forwardedHost = req.headers['x-forwarded-host'];
   const headers = Object.entries(req.headers || {})
     .filter(([name]) => !['sec-websocket-key', 'sec-websocket-version', 'sec-websocket-extensions', 'transfer-encoding'].includes(name.toLowerCase()))
-    .map(([name, value]) => [name.toLowerCase(), Buffer.from(Array.isArray(value) ? value.join(', ') : String(value)).toString('base64')]);
+    .map(([name, value]) => {
+      const headerValue = name.toLowerCase() === 'host' && forwardedHost
+        ? forwardedHost
+        : (Array.isArray(value) ? value.join(', ') : String(value));
+      return [name.toLowerCase(), Buffer.from(headerValue).toString('base64')];
+    });
   const rawPath = url.pathname;
   const forwarded = String(req.headers['x-forwarded-for'] || '').split(',')[0].trim();
   const remote = forwarded || (req.socket && req.socket.remoteAddress) || '127.0.0.1';
