@@ -39,7 +39,13 @@ function ensureNcode() {
   fs.mkdirSync(path.join(root, 'server', 'data', 'ncode'), { recursive: true });
 }
 
-try { ensureNcode(); }
+try {
+  ensureNcode();
+  if (!fs.existsSync(path.join(__dirname, 'node_modules', 'ws'))) {
+    console.log('[MBS] Installing server dependencies required by the Ncode WebSocket bridge...');
+    run('npm', ['install'], __dirname);
+  }
+}
 catch (error) { console.error('[Ncode] Setup failed:', error.message); process.exit(1); }
 
 const env = {
