@@ -1,0 +1,34 @@
+const { spawn, spawnSync } = require('node:child_process');
+const path = require('node:path');
+
+const root = path.resolve(__dirname, '..');
+const ncodeFrontend = path.join(root, 'services', 'ncode', 'frontend');
+const ncodePackage = path.join(ncodeFrontend, 'package.json');
+const ncodeModules = path.join(ncodeFrontend, 'node_modules');
+const prepare = path.join(root, 'scripts', 'prepare-ncode.mjs');
+
+function run(command, args, cwd, env = process.env) {
+  const result = spawnSync(command, args, { cwd, stdio: 'inherit', shell: process.platform === 'win32', env });
+  if (result.status !== 0) process.exit(result.status || 1);
+}
+
+if (!require('node:fs').existsSync(ncodePackage)) {
+  console.error('[Ncode] Frontend source missing. Clone MBS with --recurse-submodules.');
+  process.exit(1);
+}
+run(process.execPath, [prepare], root);
+if (!require('node:fs').existsSync(ncodeModules)) {
+  console.log('[Ncode] Installing frontend dependencies...');
+  run('npm', ['install'], ncodeFrontend);
+}
+console.log('[Ncode] Building frontend into the shared MBS origin...');
+run('npm', ['run', 'build'], ncodeFrontend, { ...process.env, VITE_API_URL: '/ncode-api' });
+
+const vite = path.join(__dirname, 'node_modules', 'vite', 'bin', 'vite.js');
+const child = spawn(process.execPath, [vite, '--host', '0.0.0.0', '--port', '30000', '--strictPort'], {
+  cwd: __dirname, stdio: 'inherit', env: process.env,
+});
+child.on('exit', (code) => process.exit(code ?? 0));
+for (const signal of ['SIGINT', 'SIGTERM']) {
+  process.once(signal, () => { if (!child.killed) child.kill(signal); });
+}
