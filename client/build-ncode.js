@@ -14,4 +14,4 @@ if (!fs.existsSync(path.join(frontend, 'package.json'))) {
 }
 run(process.execPath, [prepare], root);
 if (!fs.existsSync(path.join(frontend, 'node_modules'))) run('npm', ['install'], frontend);
-run('npm', ['run', 'build'], frontend, { ...process.env, VITE_API_URL: '/ncode-api' });
+run('npm', ['run', 'build', '--', '--base=/ncode/'], frontend, { ...process.env, VITE_API_URL: '/ncode-api' });
