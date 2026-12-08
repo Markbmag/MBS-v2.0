@@ -26,7 +26,7 @@ if (!fs.existsSync(ncodeModules)) {
 const vite = path.join(__dirname, 'node_modules', 'vite', 'bin', 'vite.js');
 const ncodeVite = path.join(ncodeModules, 'vite', 'bin', 'vite.js');
 const children = [
-  spawn(process.execPath, [vite], { cwd: __dirname, stdio: 'inherit', env: process.env }),
+  spawn(process.execPath, [vite, '--host', '0.0.0.0', '--port', '30000', '--strictPort'], { cwd: __dirname, stdio: 'inherit', env: process.env }),
   spawn(process.execPath, [ncodeVite, '--host', '127.0.0.1', '--port', '5174', '--strictPort'], { cwd: ncodeFrontend, stdio: 'inherit', env: process.env }),
 ];
 function stop() {
