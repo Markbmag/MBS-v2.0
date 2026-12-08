@@ -1,10 +1,10 @@
 """Kanban data and permission rules (roadmap §8c, K1).
 
 Who may do what:
-    read    every signed-in user, every board that is not archived (archived boards: members, admins)
-    write   members of the board (a person, or through a group; role "editor" or "owner") and admins:
+    read    every caller authenticated by the MBS service key; all callers share the MBS identity
+    write   the shared MBS identity on boards where it is a member:
             columns, labels, cards, the action plan, comments, attachments
-    manage  owners (role "owner", also through a group) and admins: rename / describe / colour,
+    manage  board owners (the shared identity is the board owner): rename / describe / colour,
             members, archive / restore, delete (archived boards only)
     comments: the author edits; the author, an owner or an admin deletes
 
@@ -13,9 +13,7 @@ transaction and, after the commit, pushes {"type": "board_changed", ...} to the 
 (app/kanban/events.py). Positions are floats: the client sends one between the neighbours, and a
 column (or an action plan) is renumbered when two of them get too close.
 
-Deleted users: their cards, comments, files and history stay and keep showing their name. Ids can
-be reused by a later user, so these rows are moved to a negative id with a "user_deleted"
-tombstone (in kanban_activity, board 0) that keeps the name; assignments and memberships go.
+MBS uses one shared workspace identity; there is no per-user account or group lifecycle.
 """
 
 from __future__ import annotations
@@ -620,7 +618,7 @@ class KanbanStore:
                 "checklist": {"done": done, "total": total}, "comments": comments.get(c.id, 0),
                 "attachments": files.get(c.id, 0), "cover": covers.get(c.id),
                 "completed_at": c.completed_at, "updated_at": c.updated_at, "updated_by": c.updated_by,
-                "repeat": c.repeat,
+                "repeat": c.repeat_rule,
             })
         return out
 
@@ -806,7 +804,7 @@ class KanbanStore:
                 board_id=board_id, column_id=column_id, title=title, description=description, priority=priority,
                 start_date=start, due_date=due, position=self._top(conn, column_id) if position is None else position,
                 archived=False, completed_at=tx.now if col.is_done else None, created_by=user.id,
-                repeat=repeat if repeat in REPEATS else None,
+                repeat_rule=repeat if repeat in REPEATS else None,
                 created_at=tx.now, updated_at=tx.now, updated_by=user.username,
             )).inserted_primary_key[0])
             for uid in people:
@@ -839,9 +837,9 @@ class KanbanStore:
                 values["description"] = changes["description"]
             if "repeat" in changes:
                 new_repeat = changes["repeat"] if changes["repeat"] in REPEATS else None
-                if new_repeat != c.repeat:
-                    diff["repeat"] = [c.repeat, new_repeat]
-                    values["repeat"] = new_repeat
+                if new_repeat != c.repeat_rule:
+                    diff["repeat"] = [c.repeat_rule, new_repeat]
+                    values["repeat_rule"] = new_repeat
             _check_dates(values.get("start_date", c.start_date), values.get("due_date", c.due_date))
             if values:
                 conn.execute(update(cards_table).where(cards_table.c.id == card_id).values(**values))
@@ -908,7 +906,7 @@ class KanbanStore:
             conn.execute(update(cards_table).where(cards_table.c.id == card_id).values(**values))
             _renumber_if_needed(conn, cards_table, cards_table.c.column_id == column_id)
             tx.log(c.board_id, "card_moved", card_id, **{"from": source.name, "to": target.name})
-            nxt = self._repeat(tx, c) if c.repeat and target.is_done and not source.is_done else None
+            nxt = self._repeat(tx, c) if c.repeat_rule and target.is_done and not source.is_done else None
             out = self._card_full(conn, user, card_id)
             if nxt:
                 out["next"] = nxt
@@ -926,14 +924,14 @@ class KanbanStore:
             return None
         today = date.fromtimestamp(tx.now)
         old_due = date.fromisoformat(c.due_date) if c.due_date else None
-        due = next_due(c.repeat, old_due, today)
+        due = next_due(c.repeat_rule, old_due, today)
         start = None
         if c.start_date and c.due_date:  # keep the same lead time
             start = (due - (old_due - date.fromisoformat(c.start_date))).isoformat()
         nid = int(conn.execute(insert(cards_table).values(
             board_id=c.board_id, column_id=first.id, title=c.title, description=c.description, priority=c.priority,
             start_date=start, due_date=due.isoformat(), position=self._top(conn, first.id), archived=False,
-            completed_at=None, repeat=c.repeat, created_by=tx.user.id, created_at=tx.now, updated_at=tx.now,
+            completed_at=None, repeat_rule=c.repeat_rule, created_by=tx.user.id, created_at=tx.now, updated_at=tx.now,
             updated_by=tx.user.username,
         )).inserted_primary_key[0])
         for r in conn.execute(select(card_assignees_table.c.user_id).where(card_assignees_table.c.card_id == c.id)):
@@ -949,7 +947,7 @@ class KanbanStore:
         for r in conn.execute(select(card_links_table).where(card_links_table.c.card_id == c.id)):
             conn.execute(insert(card_links_table).values(card_id=nid, kind=r.kind, target_id=r.target_id,
                                                          added_by=r.added_by, created_at=tx.now))
-        conn.execute(update(cards_table).where(cards_table.c.id == c.id).values(repeat=None))
+        conn.execute(update(cards_table).where(cards_table.c.id == c.id).values(repeat_rule=None))
         tx.log(c.board_id, "card_repeated", nid, title=c.title, due=due.isoformat(), column=first.name)
         return {"id": nid, "due_date": due.isoformat(), "column": first.name}
 
@@ -1132,29 +1130,3 @@ def _history_json(h: Any, names: dict[int, str]) -> dict[str, Any]:
         details = {}
     return {"id": h.id, "card_id": h.card_id, "user": names.get(h.user_id) if h.user_id is not None else None,
             "action": h.action, "details": details, "created_at": h.created_at}
-
-
-# ---------------------------------------------------------------------- users and groups going away
-def forget_user(conn: Connection, user_id: int, username: str) -> None:
-    """Inside the transaction that deletes a user (AppDB.delete_user): their cards, comments, files
-    and history stay under a tombstone id that keeps the name; assignments and memberships go."""
-    conn.execute(delete(card_assignees_table).where(card_assignees_table.c.user_id == user_id))
-    conn.execute(delete(board_members_table).where(board_members_table.c.user_id == user_id))
-    refs = [(comments_table, comments_table.c.user_id), (cards_table, cards_table.c.created_by),
-            (attachments_table, attachments_table.c.uploaded_by), (activity_table, activity_table.c.user_id),
-            (boards_table, boards_table.c.owner_id)]
-    if not any(conn.execute(select(col).where(col == user_id).limit(1)).first() for _t, col in refs):
-        return
-    lowest = conn.execute(select(func.min(activity_table.c.user_id)).where(activity_table.c.action == TOMBSTONE)).scalar()
-    tomb = min(lowest or 0, 0) - 1
-    conn.execute(insert(activity_table).values(
-        board_id=0, user_id=tomb, action=TOMBSTONE, created_at=time.time(),
-        details=json.dumps({"username": username}, ensure_ascii=False),
-    ))
-    for table, col in refs:
-        conn.execute(update(table).where(col == user_id).values({col.name: tomb}))
-
-
-def forget_group(conn: Connection, group_id: int) -> None:
-    """Inside the transaction that deletes a group: its board memberships go."""
-    conn.execute(delete(board_members_table).where(board_members_table.c.group_id == group_id))
