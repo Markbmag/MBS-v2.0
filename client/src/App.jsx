@@ -1,8 +1,6 @@
 import React, { lazy } from 'react';
 import { Routes, Route, Navigate, Link } from 'react-router-dom';
 import WorkspaceGate from './WorkspaceGate';
-const KanbanPage = lazy(() => import('./workspaces/KanbanPage'));
-const SearchPage = lazy(() => import('./workspaces/SearchPage'));
 import Layout from './Layout';
 import PageErrorBoundary from './PageErrorBoundary';
 
@@ -59,14 +57,19 @@ const DrrElectronicsDashboardPage = lazy(() => import('./DrrElectronicsDashboard
 const InspectionPage = lazy(() => import('./InspectionPage'));
 
 
+function NcodeRedirect({ to }) {
+  React.useEffect(() => { window.location.replace(to); }, [to]);
+  return <p role="status">Открываем Ncode…</p>;
+}
+
 export default function App() {
   return (
     <Routes>
       <Route element={<Layout />}>
         <Route path="/" element={<HomePage />} />
         <Route path="/services" element={<ServiceHub />} />
-        <Route path="/kanban/*" element={<WorkspaceGate title="MBS Kanban"><KanbanPage/></WorkspaceGate>} />
-        <Route path="/search-engine" element={<WorkspaceGate title="MBS Search Engine"><SearchPage/></WorkspaceGate>} />
+        <Route path="/kanban/*" element={<NcodeRedirect to="/ncode/kanban" />} />
+        <Route path="/search-engine" element={<NcodeRedirect to="/ncode/search" />} />
         <Route path="/cpa" element={<DevelopmentPage name="MBS CPA" />} />
         <Route path="/home-new" element={<Navigate to="/" replace />} /> {/* старый адрес предпросмотра */}
         <Route path="/butterfly-report" element={

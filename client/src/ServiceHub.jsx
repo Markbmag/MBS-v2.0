@@ -15,8 +15,8 @@ const services = [
     icon: 'claims',
     description: 'Рекламации, результаты согласования, вложения и история сбора.',
   },
-  { name: 'MBS KANBAN', path: '/kanban', icon: 'kanban', description: 'Доски команды, этапы работ и задачи.' },
-  { name: 'MBS SEARCH ENGINE', path: '/search-engine', icon: 'search', description: 'Поиск по значениям в производственных базах.' },
+  { name: 'MBS KANBAN', path: '/ncode/kanban', icon: 'kanban', description: 'Доски команды, этапы работ и задачи.' },
+  { name: 'MBS SEARCH ENGINE', path: '/ncode/search', icon: 'search', description: 'Поиск по значениям в производственных базах.' },
   { name: 'MBS CPA', path: '/cpa', icon: 'cpa', description: 'В разработке' },
 ];
 
@@ -29,7 +29,7 @@ export function ServiceHub() {
       </header>
       <nav aria-label="Рабочие пространства">
         {services.map((s) => (
-          <Link className={'mbs-service mbs-' + s.icon} key={s.path} to={s.path}>
+          <a className={'mbs-service mbs-' + s.icon} key={s.path} href={s.path}>
             <span className="mbs-symbol" aria-hidden="true">
               <i />
               <i />
@@ -40,7 +40,7 @@ export function ServiceHub() {
             {s.description !== 'В разработке' && <span className="mbs-open">
               {['/idms', '/kanban', '/search-engine'].includes(s.path) ? 'Вход по паролю' : 'Открыть'} <b aria-hidden="true">→</b>
             </span>}
-          </Link>
+          </a>
         ))}
       </nav>
     </section>

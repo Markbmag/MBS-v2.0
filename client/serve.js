@@ -18,6 +18,7 @@ const zlib = require('zlib');
 const PORT = Number(process.env.CLIENT_PORT) || 30000;
 const API = new URL(process.env.API_URL || 'http://127.0.0.1:40000');
 const DIST = path.join(__dirname, 'dist');
+const NCODE_DIST = path.resolve(__dirname, '..', 'services', 'ncode', 'frontend', 'dist');
 
 const TYPES = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8',
@@ -39,7 +40,7 @@ function sendFile(req, res, file) {
   const headers = { 'Content-Type': TYPES[ext] || 'application/octet-stream' };
   // Файлы в assets/ имеют хэш в имени и не меняются — их можно кэшировать надолго.
   // index.html всегда проверяется заново, чтобы ТВ получали новую версию после обновления.
-  headers['Cache-Control'] = file.startsWith(path.join(DIST, 'assets') + path.sep) ? 'public, max-age=31536000, immutable' : 'no-cache';
+  headers['Cache-Control'] = (file.startsWith(path.join(DIST, 'assets') + path.sep) || file.startsWith(path.join(NCODE_DIST, 'assets') + path.sep)) ? 'public, max-age=31536000, immutable' : 'no-cache';
   if (COMPRESSIBLE.has(ext) && /\bgzip\b/.test(req.headers['accept-encoding'] || '')) {
     let c = gzCache.get(file);
     if (!c || c.mtimeMs !== stat.mtimeMs) { c = { mtimeMs: stat.mtimeMs, buf: zlib.gzipSync(fs.readFileSync(file)) }; gzCache.set(file, c); }
@@ -49,6 +50,20 @@ function sendFile(req, res, file) {
   res.writeHead(200, { ...headers, 'Content-Length': stat.size });
   if (req.method === 'HEAD') return res.end();
   fs.createReadStream(file).pipe(res);
+}
+
+function proxyNcodeApi(req, res) {
+  const targetPath = req.url.replace(/^\\/ncode-api/, '') || '/';
+  const headers = { ...req.headers, host: '127.0.0.1:4082' };
+  const upstream = http.request({ hostname: '127.0.0.1', port: 4082, method: req.method, path: targetPath, headers }, (up) => {
+    res.writeHead(up.statusCode, up.headers);
+    up.pipe(res);
+  });
+  upstream.on('error', (err) => {
+    if (!res.headersSent) { res.writeHead(502, { 'Content-Type': 'application/json; charset=utf-8' }); res.end(JSON.stringify({ detail: 'Ncode API недоступен', error: err.code || err.message })); }
+    else res.destroy();
+  });
+  req.pipe(upstream);
 }
 
 function proxyApi(req, res) {
@@ -71,9 +86,21 @@ function proxyApi(req, res) {
 
 const server = http.createServer((req, res) => {
   try {
+    if (req.url.startsWith('/ncode-api/') || req.url === '/ncode-api') return proxyNcodeApi(req, res);
     if (req.url.startsWith('/api/') || req.url === '/api') return proxyApi(req, res);
     if (req.method !== 'GET' && req.method !== 'HEAD') { res.writeHead(405); return res.end(); }
     const urlPath = decodeURIComponent(req.url.split('?')[0]);
+    if (urlPath === '/ncode') { res.writeHead(302, { Location: '/ncode/' }); return res.end(); }
+    if (urlPath.startsWith('/ncode/')) {
+      const ncodePath = urlPath.slice('/ncode'.length);
+      const ncodeFile = path.resolve(NCODE_DIST, `.${ncodePath}`);
+      if (ncodeFile.startsWith(NCODE_DIST + path.sep) && fs.existsSync(ncodeFile) && fs.statSync(ncodeFile).isFile()) return sendFile(req, res, ncodeFile);
+      if (ncodePath.startsWith('/assets/')) { res.writeHead(404); return res.end(); }
+      const ncodeIndex = path.join(NCODE_DIST, 'index.html');
+      if (fs.existsSync(ncodeIndex)) return sendFile(req, res, ncodeIndex);
+      res.writeHead(503, { 'Content-Type': 'text/plain; charset=utf-8' });
+      return res.end('Ncode frontend is not built. Run build-ncode.bat.');
+    }
     const file = path.resolve(DIST, `.${urlPath}`);
     if (file.startsWith(DIST + path.sep) && fs.existsSync(file) && fs.statSync(file).isFile()) return sendFile(req, res, file);
     if (urlPath.startsWith('/assets/')) { res.writeHead(404); return res.end(); } // нет такого файла (старая версия) — не подменять страницей
@@ -82,6 +109,22 @@ const server = http.createServer((req, res) => {
     console.error('[client] Ошибка запроса', req.url, err.message);
     if (!res.headersSent) { res.writeHead(500); res.end(); }
   }
+});
+
+server.on('upgrade', (req, socket, head) => {
+  if (!req.url.startsWith('/ncode-api/ws/')) { socket.destroy(); return; }
+  const targetPath = req.url.replace(/^\\/ncode-api/, '');
+  const upstream = http.request({ hostname: '127.0.0.1', port: 4082, method: 'GET', path: targetPath, headers: req.headers });
+  upstream.on('upgrade', (response, upstreamSocket, upstreamHead) => {
+    const status = `HTTP/${response.httpVersion} ${response.statusCode} ${response.statusMessage}\\r\\n`;
+    const headers = response.rawHeaders.reduce((out, value, index, all) => index % 2 === 0 ? out + `${value}: ${all[index + 1]}\\r\\n` : out, '');
+    socket.write(status + headers + '\\r\\n');
+    if (upstreamHead.length) socket.write(upstreamHead);
+    if (head.length) upstreamSocket.write(head);
+    upstreamSocket.pipe(socket).pipe(upstreamSocket);
+  });
+  upstream.on('error', () => socket.destroy());
+  upstream.end();
 });
 
 server.listen(PORT, '0.0.0.0', () => {
