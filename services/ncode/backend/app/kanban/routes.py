@@ -67,6 +67,7 @@ from fastapi import APIRouter, Depends, FastAPI, HTTPException, Query, Request, 
 from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import FileResponse, Response
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints
+from sqlalchemy.engine import Engine
 
 from ..appdb import AppDB, User
 from ..config import Settings
@@ -227,6 +228,7 @@ def register_kanban_routes(
     app: FastAPI,
     *,
     app_db: AppDB,
+    engine: Engine,
     settings: Settings,
     current_user: Callable[..., User],
     user_from_token: Callable[[str | None], User | None],
@@ -235,7 +237,9 @@ def register_kanban_routes(
     files = FileStore(Path(app_db.path).parent / "kanban")
     files.sweep_partial()
     events = BoardEvents()
-    store = KanbanStore(app_db.engine, files, events, link_names)
+    store = KanbanStore(engine, files, events, app_db, link_names)
+    app_db.kanban_forget_user = store.forget_user
+    app_db.kanban_forget_group = store.forget_group
     router = APIRouter(prefix="/api/kanban", tags=["kanban"])
 
     # ------------------------------------------------------------------ boards
