@@ -5,7 +5,11 @@ import base64
 import json
 import sys
 import traceback
+from pathlib import Path
 from typing import Any
+
+NCODE_BACKEND = Path(__file__).resolve().parents[1] / 'services' / 'ncode' / 'backend'
+sys.path.insert(0, str(NCODE_BACKEND))
 
 from app.main import build_default_app
 
