@@ -10,6 +10,7 @@ import base64
 import json
 import sys
 import traceback
+from urllib.parse import unquote
 from contextlib import AsyncExitStack
 from typing import Any
 
@@ -41,9 +42,9 @@ def make_scope(kind: str, message: dict[str, Any]) -> dict[str, Any]:
         "http_version": message.get("http_version", "1.1"),
         "method": message.get("method", "GET"),
         "scheme": message.get("scheme", "http"),
-        "path": message.get("path", "/"),
+        "path": unquote(message.get("path", "/")),
         "raw_path": raw_path,
-        "query_string": message.get("query", "").encode("latin-1"),
+        "query_string": message.get("query", "").encode("utf-8"),
         "root_path": "",
         "headers": headers,
         "client": (forwarded, 0),
