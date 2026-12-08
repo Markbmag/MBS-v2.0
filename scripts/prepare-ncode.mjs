@@ -10,6 +10,10 @@ const patch = (relative, transform) => {
   if (after !== before) fs.writeFileSync(file, after, 'utf8');
 };
 
+patch('frontend/index.html', (s) => s
+  .replace('href="/favicon.svg"', 'href="/ncode/favicon.svg"')
+  .replace('href="/manifest.webmanifest"', 'href="/ncode/manifest.webmanifest"')
+  .replaceAll('href="/icons/', 'href="/ncode/icons/'));
 patch('frontend/src/main.tsx', (s) => s.includes('basename="/ncode"') ? s : s.replace('<BrowserRouter>', '<BrowserRouter basename="/ncode">'));
 patch('frontend/src/api.ts', (s) => {
   const start = s.indexOf('export const WS_URL: string =');
