@@ -34,9 +34,13 @@ http.interceptors.request.use((config) => {
 http.interceptors.response.use(
   (response) => response,
   (error: unknown) => {
-    if (axios.isAxiosError(error) && error.response?.status === 401 && getToken()) {
-      setToken(null);
-      window.dispatchEvent(new Event(UNAUTHORIZED_EVENT));
+    if (axios.isAxiosError(error) && error.response?.status === 401) {
+      if (import.meta.env.VITE_MBS_EMBEDDED === '1') {
+        window.location.replace('/kanban');
+      } else if (getToken()) {
+        setToken(null);
+        window.dispatchEvent(new Event(UNAUTHORIZED_EVENT));
+      }
     }
     return Promise.reject(error);
   },
