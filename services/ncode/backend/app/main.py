@@ -36,4 +36,4 @@ def build_default_app():
 app = build_default_app()
 
 if __name__ == "__main__":
-    raise SystemExit("Ncode is embedded in MBS. Start the application with start-mbs.bat.")
+    raise SystemExit("Ncode is embedded in MBS. Start MBS from the server and client folders with npm run dev.")
