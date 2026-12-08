@@ -181,7 +181,7 @@ function attachWebSocket(server) {
   const wss = new WebSocketServer({ noServer: true, clientTracking: false, maxPayload: 100 * 1024 * 1024 });
   server.on('upgrade', async (req, socket, head) => {
     const url = req.url || '';
-    if (!url.startsWith('/ncode-api/ws/')) return;
+    if (!url.startsWith('/ncode-api/ws/')) { socket.destroy(); return; }
     try {
       await startWorker();
       wss.handleUpgrade(req, socket, head, (ws) => {
