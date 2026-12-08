@@ -4,7 +4,7 @@ import path from 'node:path';
 const root = path.resolve('.mbs-build');
 const patch = (relative, transform) => {
   const file = path.join(root, relative);
-  if (!fs.existsSync(file)) throw new Error(`Ncode file missing: ${relative}. Run git submodule update --init --recursive.`);
+  if (!fs.existsSync(file)) throw new Error(`Ncode file missing: ${relative}`);
   const before = fs.readFileSync(file, 'utf8');
   const after = transform(before);
   if (after !== before) fs.writeFileSync(file, after, 'utf8');

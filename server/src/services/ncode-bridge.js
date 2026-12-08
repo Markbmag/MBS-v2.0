@@ -13,7 +13,7 @@ const VENV = path.join(NCODE_ROOT, '.venv');
 const PYTHON = process.platform === 'win32'
   ? path.join(VENV, 'Scripts', 'python.exe')
   : path.join(VENV, 'bin', 'python');
-const REQUIREMENTS = path.join(PYTHON_ROOT, 'requirements.txt');
+const REQUIREMENTS = path.join(ROOT, 'server', 'workspace-requirements.txt');
 const MARKER = path.join(VENV, '.mbs-requirements.sha256');
 
 let child = null;
@@ -34,7 +34,7 @@ function runChecked(command, args, options = {}) {
 
 async function ensurePythonEnvironment() {
   if (!fs.existsSync(REQUIREMENTS)) {
-    throw new Error('Не найден services/ncode/backend/requirements.txt после инициализации git submodule.');
+    throw new Error('Не найден services/ncode/backend/requirements.txt.');
   }
   fs.mkdirSync(path.dirname(VENV), { recursive: true });
   if (!fs.existsSync(PYTHON)) {
