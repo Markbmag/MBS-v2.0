@@ -34,8 +34,8 @@
     "echarts-for-react": "^3.0.2"
   },
   "scripts": {
-    "start": "react-scripts start",
-    "build": "react-scripts build",
+    "start": "node serve.js",
+    "build": "node build-ncode.js && vite build",
     "test": "react-scripts test",
     "eject": "react-scripts eject",
     "dev": "node build-ncode.js && vite",
