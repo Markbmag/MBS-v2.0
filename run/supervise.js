@@ -15,7 +15,7 @@ const path = require('path');
 
 const ROOT = path.join(__dirname, '..');
 const TARGETS = {
-  server: { cwd: path.join(ROOT, 'server'), script: 'server.js' },
+  server: { cwd: path.join(ROOT, 'server'), script: 'start-dev.js' },
   client: { cwd: path.join(ROOT, 'client'), script: 'serve.js' },
 };
 const name = process.argv[2];
