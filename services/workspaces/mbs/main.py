@@ -7,5 +7,5 @@ not start a web server or bind a TCP port.
 
 if __name__ == "__main__":
     raise SystemExit(
-        "Отдельный MBS Workspace worker удалён. Запускайте MBS штатно через start-mbs.bat."
+        "Отдельный MBS Workspace worker удалён. Запускайте MBS стандартными командами npm run dev в каталогах server и client."
     )
