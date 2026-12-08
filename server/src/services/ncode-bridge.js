@@ -175,6 +175,7 @@ async function start() {
         readyResolve = null;
         readyReject = null;
         readyTimer = null;
+        if (child) child.kill();
       }
     }, 120000);
     readyTimer.unref();
@@ -185,7 +186,7 @@ async function start() {
 function makeScope(req, pathname) {
   const url = new URL(pathname, 'http://localhost');
   const headers = Object.entries(req.headers || {})
-    .filter(([name]) => !['sec-websocket-key', 'sec-websocket-version', 'sec-websocket-extensions'].includes(name.toLowerCase()))
+    .filter(([name]) => !['sec-websocket-key', 'sec-websocket-version', 'sec-websocket-extensions', 'transfer-encoding'].includes(name.toLowerCase()))
     .map(([name, value]) => [name.toLowerCase(), Buffer.from(Array.isArray(value) ? value.join(', ') : String(value)).toString('base64')]);
   const rawPath = url.pathname;
   const forwarded = String(req.headers['x-forwarded-for'] || '').split(',')[0].trim();
