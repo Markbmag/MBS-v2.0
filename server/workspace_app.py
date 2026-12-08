@@ -64,7 +64,7 @@ def build_default_app():
     with engine.begin() as conn:
         if conn.execute(select(users_table.c.id).where(users_table.c.id == 1)).first() is None:
             conn.execute(users_table.insert().values(id=1, username="MBS", password_hash="disabled",
-                role="user", created_at=time.time()))
+                role="admin", created_at=time.time()))
     class NotesDB(AppDB):
         def __init__(self):
             self.engine = engine
