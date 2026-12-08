@@ -7,19 +7,36 @@ MBS. Отдельный Ncode-сервер, отдельная база акка
 
 ## Запуск MBS
 
-Заполните `server/.env` настройками БД MBS, в том числе `NOTES_HOST`,
-`NOTES_NAME`, `NOTES_USER`, `NOTES_PASSWORD`, и задайте
-`MBS_WORKSPACE_PASSWORD`. Затем запускайте только `start-mbs.bat`.
+Заполните `server/.env` настройками БД MBS, включая `NOTES_HOST`,
+`NOTES_NAME`, `NOTES_USER`, `NOTES_PASSWORD`. Для доступа к Kanban и
+Search Engine задайте `MBS_WORKSPACE_PASSWORD` либо используйте существующий
+`IMPORT_PASSWORD`. Требуется Node.js 20.19+ или 22.12+ и Python 3.11+ в PATH.
 
-Клиент MBS работает на порту `30000`, API — на `40000`.
-Ncode открывается внутри MBS по адресу `/ncode/`; Kanban доступен через
-`/kanban` и использует общую авторизацию MBS.
+Терминал 1 — сервер:
+
+```bash
+cd server
+npm install
+npm run dev
+```
+
+Терминал 2 — клиент:
+
+```bash
+cd client
+npm install
+npm run dev
+```
+
+Клиент MBS работает на порту `30000`, API — на `40000`. Ncode открывается
+внутри MBS по адресу `/ncode/`; Kanban доступен через `/kanban`, поиск —
+через `/search-engine`. Дополнительные HTTP-порты не используются.
 
 ## Сборка
 
-Сборка Ncode автоматически выполняется при production-сборке клиента MBS
-через `client/build-ncode.js`. Отдельно запускать frontend или backend Ncode
-не нужно.
+При запуске клиента командой `npm run dev` скрипт `client/build-ncode.js`
+автоматически собирает встроенный интерфейс Ncode. Отдельно запускать frontend
+или backend Ncode не нужно.
 
 ## Хранение Kanban
 
