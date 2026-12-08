@@ -69,9 +69,9 @@ Ncode is prepared automatically by the same two commands. The client command bui
 On the first Ncode setup, create its initial administrator once (Windows CMD, from the repository root):
 
 ```bat
-set NCODE_APP_DB=%CD%\\server\\data\\ncode\\ncode.sqlite
-cd services\\ncode\\backend
-..\\.venv\\Scripts\\python.exe -m app.manage create-user yourname --admin
+set NCODE_APP_DB=%CD%\server\data\ncode\ncode.sqlite
+cd services\ncode\backend
+..\.venv\Scripts\python.exe -m app.manage create-user yourname --admin
 ```
 
 The command prompts for the password. Ncode keeps its own users and session tokens in `server/data/ncode/ncode.sqlite`; it does not reuse MBS page passwords.
