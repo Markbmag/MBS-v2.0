@@ -7,12 +7,28 @@ HTTP-сервера и дополнительных TCP-портов нет.
 
 ## Запуск
 
-1. Настройте подключения к БД в `server/.env`, включая `NOTES_HOST`,
-   `NOTES_NAME`, `NOTES_USER` и `NOTES_PASSWORD`.
-2. Задайте общий пароль рабочих пространств `MBS_WORKSPACE_PASSWORD`.
-3. Запустите только `start-mbs.bat`.
+В `server/.env` настройте подключения к БД, включая `NOTES_HOST`,
+`NOTES_NAME`, `NOTES_USER`, `NOTES_PASSWORD`, и общий пароль
+`MBS_WORKSPACE_PASSWORD` (либо существующий `IMPORT_PASSWORD`).
+Требуются Node.js 20.19+ или 22.12+ и Python 3.11+ в PATH.
 
-Внешние адреса приложения: клиент `30000`, API `40000`. Другие HTTP-порты
+Терминал 1 — сервер:
+
+```bash
+cd server
+npm install
+npm run dev
+```
+
+Терминал 2 — клиент:
+
+```bash
+cd client
+npm install
+npm run dev
+```
+
+Клиент работает на порту `30000`, API — на `40000`. Другие HTTP-порты
 для Ncode, Kanban или Search Engine не используются.
 
 ## Kanban
