@@ -1132,29 +1132,3 @@ def _history_json(h: Any, names: dict[int, str]) -> dict[str, Any]:
         details = {}
     return {"id": h.id, "card_id": h.card_id, "user": names.get(h.user_id) if h.user_id is not None else None,
             "action": h.action, "details": details, "created_at": h.created_at}
-
-
-# ---------------------------------------------------------------------- users and groups going away
-def forget_user(conn: Connection, user_id: int, username: str) -> None:
-    """Inside the transaction that deletes a user (AppDB.delete_user): their cards, comments, files
-    and history stay under a tombstone id that keeps the name; assignments and memberships go."""
-    conn.execute(delete(card_assignees_table).where(card_assignees_table.c.user_id == user_id))
-    conn.execute(delete(board_members_table).where(board_members_table.c.user_id == user_id))
-    refs = [(comments_table, comments_table.c.user_id), (cards_table, cards_table.c.created_by),
-            (attachments_table, attachments_table.c.uploaded_by), (activity_table, activity_table.c.user_id),
-            (boards_table, boards_table.c.owner_id)]
-    if not any(conn.execute(select(col).where(col == user_id).limit(1)).first() for _t, col in refs):
-        return
-    lowest = conn.execute(select(func.min(activity_table.c.user_id)).where(activity_table.c.action == TOMBSTONE)).scalar()
-    tomb = min(lowest or 0, 0) - 1
-    conn.execute(insert(activity_table).values(
-        board_id=0, user_id=tomb, action=TOMBSTONE, created_at=time.time(),
-        details=json.dumps({"username": username}, ensure_ascii=False),
-    ))
-    for table, col in refs:
-        conn.execute(update(table).where(col == user_id).values({col.name: tomb}))
-
-
-def forget_group(conn: Connection, group_id: int) -> None:
-    """Inside the transaction that deletes a group: its board memberships go."""
-    conn.execute(delete(board_members_table).where(board_members_table.c.group_id == group_id))
