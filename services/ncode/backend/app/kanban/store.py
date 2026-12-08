@@ -317,7 +317,7 @@ class KanbanStore:
             counts[(r[0], bool(r[1]))] = r[2]
         # who is on each board, in words on the boards page ("carol, alice and 2 others")
         member_rows = conn.execute(select(m.c.board_id, m.c.user_id, m.c.group_id).where(m.c.board_id.in_(ids))).all()
-        names = self._names(conn, [r.owner_id for r in rows] + [r.user_id for r in member_rows if r.user_id is not None])
+        names = self.self._names(conn, [r.owner_id for r in rows] + [r.user_id for r in member_rows if r.user_id is not None])
         group_names = self._group_names(r.group_id for r in member_rows if r.group_id is not None)
         member_names: dict[int, list[str]] = {}
         for r in member_rows:
@@ -440,7 +440,7 @@ class KanbanStore:
     def _members(self, conn: Connection, board_id: int) -> list[dict[str, Any]]:
         m = board_members_table
         rows = conn.execute(select(m).where(m.c.board_id == board_id).order_by(m.c.id)).all()
-        names = _names(conn, [r.user_id for r in rows if r.user_id is not None])
+        names = self._names(conn, [r.user_id for r in rows if r.user_id is not None])
         gids = [r.group_id for r in rows if r.group_id is not None]
         groups = self._group_names(gids)
         out = [{
@@ -639,7 +639,7 @@ class KanbanStore:
         history = conn.execute(select(activity_table).where(activity_table.c.card_id == card_id)
                                .order_by(activity_table.c.created_at.desc(), activity_table.c.id.desc())
                                .limit(HISTORY_LIMIT)).all()
-        names = _names(conn, [c.created_by, *(x.user_id for x in comments), *(f.uploaded_by for f in files),
+        names = self._names(conn, [c.created_by, *(x.user_id for x in comments), *(f.uploaded_by for f in files),
                               *(h.user_id for h in history)])
         out.update({
             "description": c.description,
@@ -727,7 +727,7 @@ class KanbanStore:
             # a task in a "done" stage without a finish time counts as done long ago
             cards = [s for s in self._summaries(conn, rows) if not (s["column_id"] in done_cols and s["completed_at"] is None)]
             people = sorted({uid for s in cards for uid in s["assignees"]})
-            names = _names(conn, people)
+            names = self._names(conn, people)
             by_board: dict[int, list[dict[str, Any]]] = {}
             for col in columns:
                 by_board.setdefault(col.board_id, []).append(_column_json(col))
@@ -768,7 +768,7 @@ class KanbanStore:
             rows = conn.execute(select(activity_table).where(activity_table.c.board_id == board_id)
                                 .order_by(activity_table.c.created_at.desc(), activity_table.c.id.desc())
                                 .limit(limit)).all()
-            names = _names(conn, [h.user_id for h in rows])
+            names = self._names(conn, [h.user_id for h in rows])
             return [_history_json(h, names) for h in rows]
 
     def _check_people(self, conn: Connection, ids: list[int]) -> None:
@@ -858,7 +858,7 @@ class KanbanStore:
                                                                     card_assignees_table.c.user_id.in_(removed)))
                     for uid in added:
                         conn.execute(insert(card_assignees_table).values(card_id=card_id, user_id=uid))
-                    names = _names(conn, added + removed)
+                    names = self._names(conn, added + removed)
                     diff["assignees"] = {"added": [names.get(u) for u in added], "removed": [names.get(u) for u in removed]}
             if changes.get("assignee_names") is not None:
                 new_names = clean_names(changes["assignee_names"])
@@ -1127,16 +1127,7 @@ def _column_json(c: Any) -> dict[str, Any]:
     return {"id": c.id, "name": c.name, "color": c.color, "position": c.position, "is_done": bool(c.is_done)}
 
 
-def _history_json(h: Any, names: dict[int, str]) -> dict[str, Any]:
-    try:
-        details = json.loads(h.details) if h.details else {}
-    except ValueError:
-        details = {}
-    return {"id": h.id, "card_id": h.card_id, "user": names.get(h.user_id) if h.user_id is not None else None,
-            "action": h.action, "details": details, "created_at": h.created_at}
-
-
-# ---------------------------------------------------------------------- users and groups going away
+    # ------------------------------------------------------------------ user/group cleanup
     def forget_user(self, user_id: int, username: str) -> None:
         """Clean Kanban references in a NOTES transaction after AppDB commits user deletion."""
         with self.engine.begin() as conn:
@@ -1161,3 +1152,13 @@ def _history_json(h: Any, names: dict[int, str]) -> dict[str, Any]:
         """Remove group board memberships in a separate NOTES transaction."""
         with self.engine.begin() as conn:
             conn.execute(delete(board_members_table).where(board_members_table.c.group_id == group_id))
+
+def _history_json(h: Any, names: dict[int, str]) -> dict[str, Any]:
+    try:
+        details = json.loads(h.details) if h.details else {}
+    except ValueError:
+        details = {}
+    return {"id": h.id, "card_id": h.card_id, "user": names.get(h.user_id) if h.user_id is not None else None,
+            "action": h.action, "details": details, "created_at": h.created_at}
+
+
