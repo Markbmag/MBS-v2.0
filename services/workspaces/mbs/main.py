@@ -8,7 +8,7 @@ from typing import Literal
 from dotenv import load_dotenv
 from fastapi import Depends, FastAPI, Header, HTTPException
 from pydantic import BaseModel, Field
-from sqlalchemy import URL, create_engine
+from sqlalchemy import URL, create_engine, inspect
 
 from .appdb import AppDB, User, metadata
 from .config import ConnectionConfig, Settings
@@ -38,10 +38,29 @@ for key in ("DB", "NOTES", "MES", "LES", "HUNTERWA", "BMS"):
             os.environ[key + "_HOST"], int(os.getenv(key + "_PORT", "3306")), os.getenv(key + "_USER"),
             os.getenv(key + "_PASSWORD"), id_hints=("vin", "serial", "id"))
 registry = ConnectionRegistry(sources, settings)
+if "NOTES" not in sources:
+    raise RuntimeError("Set NOTES_HOST and NOTES_NAME in server/.env for the Kanban database.")
 notes = sources["NOTES"]
 engine = create_engine(URL.create("mysql+pymysql", username=notes.user, password=notes.password, host=notes.host,
     port=notes.port, database=notes.database, query={"charset":"utf8mb4"}), pool_pre_ping=True, pool_size=4,
     max_overflow=2, connect_args={"connect_timeout":5})
+required_kanban_tables = {
+    "mbs_kanban_activity", "mbs_kanban_attachments", "mbs_kanban_board_members",
+    "mbs_kanban_boards", "mbs_kanban_card_assignees", "mbs_kanban_card_labels",
+    "mbs_kanban_card_links", "mbs_kanban_card_names", "mbs_kanban_cards",
+    "mbs_kanban_checklist_items", "mbs_kanban_columns", "mbs_kanban_comments",
+    "mbs_kanban_labels",
+}
+with engine.connect() as conn:
+    inspector = inspect(conn)
+    missing = sorted(required_kanban_tables - set(inspector.get_table_names()))
+    if missing:
+        engine.dispose()
+        raise RuntimeError("Missing Kanban tables in NOTES: " + ", ".join(missing))
+    card_columns = {column["name"] for column in inspector.get_columns("mbs_kanban_cards")}
+    if "repeat_rule" not in card_columns:
+        engine.dispose()
+        raise RuntimeError("NOTES.mbs_kanban_cards must contain the repeat_rule column.")
 files = Path(os.environ.get("MBS_WORKSPACE_DATA", root / "server" / "data" / "workspaces"))
 register_kanban_routes(app, app_db=AppDB(engine, files / "workspace"), settings=settings,
                        current_user=bridge)
