@@ -185,7 +185,7 @@ def load_settings(env: Mapping[str, str] | None = None) -> Settings:
     defaults = Settings()
     return Settings(
         host=env.get("NCODE_HOST", defaults.host),
-        port=_int(env, "NCODE_PORT", defaults.port),
+        port=defaults.port,
         cors_origins=origins or defaults.cors_origins,
         search_workers=max(1, _int(env, "NCODE_SEARCH_WORKERS", defaults.search_workers)),
         statement_timeout_sec=max(1, _int(env, "NCODE_STATEMENT_TIMEOUT_SEC", defaults.statement_timeout_sec)),

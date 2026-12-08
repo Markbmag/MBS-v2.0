@@ -46,6 +46,17 @@ def build_default_app():
         if "repeat_rule" not in card_columns:
             engine.dispose()
             raise RuntimeError("В NOTES.mbs_kanban_cards требуется колонка repeat_rule.")
+        missing_columns = []
+        for table in metadata.sorted_tables:
+            if table.name not in required_kanban_tables:
+                continue
+            actual = {column["name"] for column in inspector.get_columns(table.name)}
+            missing_columns.extend(
+                f"{table.name}.{column.name}" for column in table.columns if column.name not in actual
+            )
+        if missing_columns:
+            engine.dispose()
+            raise RuntimeError("В таблицах NOTES отсутствуют колонки Kanban: " + ", ".join(missing_columns))
 
     # Остальные служебные таблицы Ncode создаются в NOTES; 13 Kanban-таблиц
     # должны быть подготовлены заранее.
