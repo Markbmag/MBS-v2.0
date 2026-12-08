@@ -1,8 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import {
-  BarChart, Bar, XAxis, YAxis, CartesianGrid,
-  ReferenceLine, Label, ResponsiveContainer, Cell, LabelList
-} from 'recharts';
+import { QualityBars } from './QualityChart';
 import * as XLSX from 'xlsx';
 import { saveAs } from 'file-saver';
 
@@ -373,22 +370,7 @@ export default function DrrCp7HistoryPage() {
           <p style={{ textAlign: 'center', color: '#DC2626', padding: 20 }}>❌ {error}</p>
         ) : (
           <>
-            <ResponsiveContainer width="100%" height={350}>
-              <BarChart data={chartData} margin={{ top: 20, right: 60, left: 20, bottom: 5 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#E5E7EB" />
-                <XAxis dataKey="label" tick={{ fontSize: 11 }} />
-                <YAxis domain={[0, 100]} tick={{ fontSize: 12 }} />
-                <ReferenceLine y={80} stroke="#EF4444" strokeDasharray="5 5">
-                  <Label value="80%" position="right" style={{ fill: '#EF4444', fontSize: 14, fontWeight: 700 }} />
-                </ReferenceLine>
-                <Bar dataKey="drr" barSize={25} radius={[6, 6, 0, 0]}>
-                  {chartData.map((entry, index) => (
-                    <Cell key={`cell-${index}`} fill={typeColors[entry.type] || '#10B981'} />
-                  ))}
-                  <LabelList dataKey="drr" position="top" formatter={(v) => `${v}%`} style={{ fill: '#1F2937', fontSize: 11, fontWeight: 600 }} />
-                </Bar>
-              </BarChart>
-            </ResponsiveContainer>
+            <QualityBars data={chartData} height={350} category="label" series={[{key: 'drr', color: entry => typeColors[entry.type] || '#10B981', width: 25}]} max={100} target={80} unit="%" />
 
             <div style={{ overflowX: 'auto', marginTop: 12, paddingRight: 60 }}>
               <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 12, tableLayout: 'fixed' }}>

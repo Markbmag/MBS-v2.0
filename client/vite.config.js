@@ -5,7 +5,7 @@ import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 
 const root = path.dirname(fileURLToPath(import.meta.url));
-const ncodeDist = path.resolve(root, '../services/ncode/frontend/dist');
+const ncodeDist = path.resolve(root, '../.mbs-build/frontend/dist');
 
 const mime = {
   '.html': 'text/html; charset=utf-8',

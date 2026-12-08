@@ -5,7 +5,6 @@ const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
 const readline = require('readline');
-const ensureNcodeSubmodule = require(path.join(path.resolve(__dirname, '../../../'), 'scripts', 'ensure-ncode-submodule'));
 
 const ROOT = path.resolve(__dirname, '../../../');
 const NCODE_ROOT = path.join(ROOT, 'services', 'ncode');
@@ -26,24 +25,14 @@ let nextId = 1;
 const pending = new Map();
 
 function runChecked(command, args, options = {}) {
-  const result = spawnSync(command, args, {
-    cwd: options.cwd || ROOT,
-    env: process.env,
-    encoding: 'utf8',
-    windowsHide: true,
-    timeout: 30 * 60 * 1000,
-    maxBuffer: 20 * 1024 * 1024,
+  return new Promise((resolve, reject) => {
+    const proc = spawn(command, args, {cwd: options.cwd || ROOT, stdio: 'inherit', windowsHide:true});
+    proc.once('error', reject);
+    proc.once('exit', code => code === 0 ? resolve() : reject(new Error(command + ' exit ' + code)));
   });
-  if (result.error) throw result.error;
-  if (result.status !== 0) {
-    throw new Error(
-      `Команда завершилась с кодом ${result.status}: ${command} ${args.join(' ')}\n${result.stdout || ''}\n${result.stderr || ''}`
-    );
-  }
 }
 
-function ensurePythonEnvironment() {
-  ensureNcodeSubmodule(ROOT);
+async function ensurePythonEnvironment() {
   if (!fs.existsSync(REQUIREMENTS)) {
     throw new Error('Не найден services/ncode/backend/requirements.txt после инициализации git submodule.');
   }
@@ -51,18 +40,18 @@ function ensurePythonEnvironment() {
   if (!fs.existsSync(PYTHON)) {
     if (process.platform === 'win32') {
       try {
-        runChecked('py', ['-3', '-m', 'venv', VENV]);
+        await runChecked('py', ['-3', '-m', 'venv', VENV]);
       } catch (error) {
-        runChecked('python', ['-m', 'venv', VENV]);
+        await runChecked('python', ['-m', 'venv', VENV]);
       }
     } else {
-      runChecked(process.env.PYTHON || 'python3', ['-m', 'venv', VENV]);
+      await runChecked(process.env.PYTHON || 'python3', ['-m', 'venv', VENV]);
     }
   }
   const digest = crypto.createHash('sha256').update(fs.readFileSync(REQUIREMENTS)).digest('hex');
   const installed = fs.existsSync(MARKER) ? fs.readFileSync(MARKER, 'utf8').trim() : '';
   if (digest !== installed) {
-    runChecked(PYTHON, ['-m', 'pip', 'install', '-r', REQUIREMENTS], { cwd: PYTHON_ROOT });
+    await runChecked(PYTHON, ['-m', 'pip', 'install', '-r', REQUIREMENTS], { cwd: PYTHON_ROOT });
     fs.writeFileSync(MARKER, digest, 'utf8');
   }
   fs.mkdirSync(path.join(ROOT, 'server', 'data', 'ncode'), { recursive: true });
@@ -141,13 +130,11 @@ function onProcessExit(code, signal) {
 
 async function start() {
   if (child) return readyPromise;
-  ensurePythonEnvironment();
-  const appDb = path.join(ROOT, 'server', 'data', 'ncode', 'ncode.sqlite');
+  await ensurePythonEnvironment();
   child = spawn(PYTHON, [path.join(ROOT, 'server', 'ncode_bridge.py')], {
     cwd: PYTHON_ROOT,
     env: {
       ...process.env,
-      NCODE_APP_DB: appDb,
       PYTHONUNBUFFERED: '1',
       PYTHONIOENCODING: 'utf-8',
       PYTHONPATH: [PYTHON_ROOT, process.env.PYTHONPATH || ''].filter(Boolean).join(path.delimiter),

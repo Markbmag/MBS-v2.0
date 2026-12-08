@@ -1,4 +1,4 @@
-require('dotenv').config();
+require('./src/config/workspace-env');
 
 // Модули загружаются строго в том порядке, в котором код шёл в прежнем
 // едином server.js: от этого зависят порядок маршрутов Express и порядок

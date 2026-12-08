@@ -16,7 +16,7 @@ const zlib = require('zlib');
 const PORT = 30000;
 const API = new URL('http://127.0.0.1:40000');
 const DIST = path.join(__dirname, 'dist');
-const NCODE_DIST = path.resolve(__dirname, '..', 'services', 'ncode', 'frontend', 'dist');
+const NCODE_DIST = path.resolve(__dirname, '..', '.mbs-build', 'frontend', 'dist');
 
 const TYPES = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8',

@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { PieChart, Pie, Cell, Tooltip, ResponsiveContainer } from 'recharts';
+import { QualityPie } from './QualityChart';
 
 const API_BASE = '';
 const PIE_COLORS = ['#10B981', '#EF4444'];
@@ -345,24 +345,7 @@ function PieBlock({ drrPercent, okVins, totalVins }) {
   ];
   return (
     <div style={{ position: 'relative', width: 220, height: 220, flexShrink: 0 }}>
-      <ResponsiveContainer width="100%" height="100%">
-        <PieChart>
-          <Pie
-            data={data}
-            dataKey="value"
-            cx="50%"
-            cy="50%"
-            innerRadius="72%"
-            outerRadius="98%"
-            paddingAngle={3}
-            stroke="#FFFFFF"
-            strokeWidth={3}
-          >
-            {data.map((_, i) => <Cell key={i} fill={PIE_COLORS[i % PIE_COLORS.length]} />)}
-          </Pie>
-          <Tooltip formatter={(v) => `${v.toFixed(1)}%`} contentStyle={{ fontSize: '1rem' }} />
-        </PieChart>
-      </ResponsiveContainer>
+      <QualityPie data={data} colors={PIE_COLORS} height="100%" outer="98%" inner="72%" format={(v) => `${v.toFixed(1)}%`} />
       <div style={{
         position: 'absolute', inset: 0, display: 'flex',
         flexDirection: 'column', alignItems: 'center', justifyContent: 'center',
