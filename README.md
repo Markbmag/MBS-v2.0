@@ -10,8 +10,8 @@ SGP, warranty, brigades, VRT, voltage SPC, line defect capture, and more).
 | `client/` | React app (Vite). Pages are listed in `client/src/App.jsx`.    | 30000 |
 | `server/` | Node.js + Express API, all routes under `/api`.                | 40000 |
 
-The Vite dev server forwards `/api` requests to `http://localhost:40000`
-(`client/vite.config.js`).
+The Vite dev server forwards `/api` and `/ncode-api` requests to `http://localhost:40000`.
+Ncode is embedded at `/ncode`; its Python ASGI app runs as an IPC child process of MBS and opens no additional TCP listener. Ncode HTTP and WebSocket traffic shares the MBS backend listener.
 
 Server layout:
 
@@ -63,6 +63,8 @@ cd client
 npm install
 npm run dev
 ```
+
+Ncode is prepared automatically by the same two commands. The client command builds its frontend under `/ncode/` and serves it from port `30000`; the server command prepares the Python environment and serves Ncode API plus search/Kanban WebSockets through port `40000`. No listener is opened on ports `5174` or `4082`. For a clean clone, initialize submodules with `git clone --recurse-submodules` (the startup scripts also initialize them when missing).
 
 ## Monitoring and backup
 
