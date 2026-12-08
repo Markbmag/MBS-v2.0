@@ -39,32 +39,36 @@ from a PLC over OPC UA, and sends e-mail through Exchange/SMTP.
 
 ## Running
 
-For normal use, run only `start-mbs.bat` from the project root.
+Запуск MBS и встроенного Ncode выполняется только в двух терминалах.
 
-Requirements:
-- Node.js **20.19+** or **22.12+**.
-- Python **3.11+** available in PATH.
-- Fill `server/.env`; for Kanban, `NOTES_HOST`, `NOTES_NAME`, `NOTES_USER` and
-  `NOTES_PASSWORD` must point to the `NOTES` database.
-- Set `MBS_WORKSPACE_PASSWORD` (or use the existing `IMPORT_PASSWORD`) for the
-  shared MBS gate.
+Терминал 1 — сервер:
+```bash
+cd server
+npm install
+npm run dev
+```
 
-On first start, `start-mbs.bat` installs missing Node dependencies, builds both
-MBS and embedded Ncode frontends, then starts the MBS API and client under the
-existing watchdog. The only application ports are **30000** (pages) and **40000**
-(API). Ncode's Python ASGI logic is launched automatically as an internal
-stdin/stdout child process; it does not run Uvicorn, Docker, or a separate HTTP
-server.
+Терминал 2 — клиент:
+```bash
+cd client
+npm install
+npm run dev
+```
 
-Open `/kanban` or `/search-engine` from the MBS client. Both use the shared
-MBS password and the common system identity `MBS`; there are no Ncode user
-accounts. Kanban requires all 13 `mbs_kanban_*` tables in `NOTES`, including
-`mbs_kanban_cards.repeat_rule`. MBS checks the tables and columns at startup.
-Other Ncode support tables are created automatically in `NOTES`; `mbs_users` holds
-only the technical `MBS` identity, and Ncode login/accounts are disabled.
+Используются только порты **30000** (клиент) и **40000** (API).
+Ncode запускается внутри процесса MBS как дочерний Python-процесс через
+stdin/stdout IPC; отдельного HTTP-сервера и дополнительных портов нет.
+Для Kanban нужен Python **3.11+** в PATH и заполненные параметры `NOTES_HOST`,
+`NOTES_NAME`, `NOTES_USER`, `NOTES_PASSWORD` в `server/.env`.
 
-After pulling frontend source changes, run `build-pages.bat` to rebuild both
-frontends, then start MBS with `start-mbs.bat`.
+Открывайте Kanban по `/kanban`, поиск — по `/search-engine`.
+Обе страницы используют общий пароль MBS (`MBS_WORKSPACE_PASSWORD` или
+существующий `IMPORT_PASSWORD`) и единую техническую запись `MBS`;
+отдельных аккаунтов Ncode нет.
+
+В базе `NOTES` должны существовать 13 таблиц `mbs_kanban_*`, включая
+`mbs_kanban_cards.repeat_rule`. При старте MBS проверяет их наличие и структуру;
+остальные служебные таблицы Ncode создаются автоматически.
 
 ## Monitoring and backup
 
