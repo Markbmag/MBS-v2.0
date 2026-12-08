@@ -30,6 +30,7 @@ export const SHELL: Record<string, string> = {
   'Your account: add your email address for subscriptions': 'Ваш аккаунт: добавьте адрес почты для подписок',
   'Your account': 'Ваш аккаунт',
   'Sign out': 'Выйти',
+  'Close MBS session': 'Закрыть сеанс MBS',
   'Wrong username or password.': 'Неверное имя пользователя или пароль.',
   'Too many attempts. Try again in {n} seconds.': 'Слишком много попыток. Повторите через {n} с.',
   'Too many attempts. Try again in a few seconds.': 'Слишком много попыток. Повторите через несколько секунд.',
