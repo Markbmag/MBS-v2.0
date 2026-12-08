@@ -143,6 +143,7 @@ async def main() -> None:
     _queues = {}
     app = build_default_app()
     async with app.router.lifespan_context(app):
+        await emit({"type": "ready"})
         while True:
             line = await asyncio.to_thread(sys.stdin.readline)
             if not line:
