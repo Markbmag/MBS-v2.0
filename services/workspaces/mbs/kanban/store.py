@@ -1,10 +1,10 @@
 """Kanban data and permission rules (roadmap §8c, K1).
 
 Who may do what:
-    read    every signed-in user, every board that is not archived (archived boards: members, admins)
-    write   members of the board (a person, or through a group; role "editor" or "owner") and admins:
+    read    every caller authenticated by the MBS service key; all callers share the MBS identity
+    write   the shared MBS identity on boards where it is a member:
             columns, labels, cards, the action plan, comments, attachments
-    manage  owners (role "owner", also through a group) and admins: rename / describe / colour,
+    manage  board owners (the shared identity is the board owner): rename / describe / colour,
             members, archive / restore, delete (archived boards only)
     comments: the author edits; the author, an owner or an admin deletes
 
@@ -13,9 +13,7 @@ transaction and, after the commit, pushes {"type": "board_changed", ...} to the 
 (app/kanban/events.py). Positions are floats: the client sends one between the neighbours, and a
 column (or an action plan) is renumbered when two of them get too close.
 
-Deleted users: their cards, comments, files and history stay and keep showing their name. Ids can
-be reused by a later user, so these rows are moved to a negative id with a "user_deleted"
-tombstone (in kanban_activity, board 0) that keeps the name; assignments and memberships go.
+MBS uses one shared workspace identity; there is no per-user account or group lifecycle.
 """
 
 from __future__ import annotations
