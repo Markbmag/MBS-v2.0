@@ -20,6 +20,7 @@ let child = null;
 let readyPromise = null;
 let readyResolve = null;
 let readyReject = null;
+let readyTimer = null;
 let nextId = 1;
 const pending = new Map();
 
@@ -77,13 +78,15 @@ function responseHeaders(headers) {
   for (const [name, encoded] of headers || []) {
     const lower = String(name).toLowerCase();
     if (['connection', 'transfer-encoding', 'keep-alive', 'upgrade'].includes(lower)) continue;
-    result.push(name, Buffer.from(encoded, 'base64'));
+    result.push(name, Buffer.from(encoded, 'base64').toString('latin1'));
   }
   return result;
 }
 
 function handleMessage(message) {
   if (message.type === 'ready') {
+    if (readyTimer) clearTimeout(readyTimer);
+    readyTimer = null;
     if (readyResolve) readyResolve();
     readyResolve = null;
     readyReject = null;
@@ -116,6 +119,8 @@ function handleMessage(message) {
 
 function onProcessExit(code, signal) {
   const error = new Error(`Ncode IPC process stopped (code=${code}, signal=${signal || ''})`);
+  if (readyTimer) clearTimeout(readyTimer);
+  readyTimer = null;
   if (readyReject) readyReject(error);
   readyResolve = null;
   readyReject = null;
@@ -142,6 +147,7 @@ async function start() {
       ...process.env,
       NCODE_APP_DB: appDb,
       PYTHONUNBUFFERED: '1',
+      PYTHONPATH: [PYTHON_ROOT, process.env.PYTHONPATH || ''].filter(Boolean).join(path.delimiter),
     },
     stdio: ['pipe', 'pipe', 'inherit'],
     windowsHide: true,
@@ -160,15 +166,15 @@ async function start() {
   readyPromise = new Promise((resolve, reject) => {
     readyResolve = resolve;
     readyReject = reject;
-    const timer = setTimeout(() => {
+    readyTimer = setTimeout(() => {
       if (readyReject) {
         readyReject(new Error('Ncode did not become ready within 120 seconds'));
         readyResolve = null;
         readyReject = null;
+        readyTimer = null;
       }
     }, 120000);
-    timer.unref();
-    readyPromise.finally(() => clearTimeout(timer)).catch(() => {});
+    readyTimer.unref();
   });
   return readyPromise;
 }
