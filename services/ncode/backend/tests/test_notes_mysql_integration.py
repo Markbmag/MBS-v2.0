@@ -68,6 +68,7 @@ def test_embedded_kanban_persists_in_notes_mysql():
         board_response = client.post("/api/kanban/boards", json={"name": "NOTES integration"})
         assert board_response.status_code == 200, board_response.text
         board_id = board_response.json()["id"]
+        assert board_response.json()["owner"] == "MBS"
 
         detail_response = client.get(f"/api/kanban/boards/{board_id}")
         assert detail_response.status_code == 200, detail_response.text
