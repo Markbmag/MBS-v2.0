@@ -32,6 +32,7 @@ const args = Object.fromEntries(
   process.argv.slice(2).reduce((acc, a, i, all) => (a.startsWith('--') ? [...acc, [a.slice(2), all[i + 1]]] : acc), [])
 );
 process.env.TZ = args.tz || 'Europe/Moscow';
+process.env.MBS_HARNESS = '1';
 const path = require('path');
 const fs = require('fs');
 const crypto = require('crypto');
