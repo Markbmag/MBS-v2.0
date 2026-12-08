@@ -10,7 +10,7 @@ import logging
 import time
 from dataclasses import dataclass, field, replace
 from pathlib import Path
-from typing import Any, Callable
+from typing import Any
 
 from sqlalchemy import (
     Boolean, Column, Float, Index, Integer, MetaData, String, Table, Text,
@@ -198,9 +198,6 @@ class AppDB:
         path.parent.mkdir(parents=True, exist_ok=True)
         self.path = path
         self.cipher = cipher
-        # Set by register_kanban_routes: callbacks write to NOTES only after AppDB commits.
-        self.kanban_forget_user: Callable[[int, str], None] | None = None
-        self.kanban_forget_group: Callable[[int], None] | None = None
         # Connections everyone may use whatever their own or their groups' list says (the demo, M11)
         self.open_connections: set[str] = set()
         self.engine = create_engine(
@@ -304,19 +301,13 @@ class AppDB:
             conn.execute(delete(sessions_table).where(sessions_table.c.user_id == uid))
             conn.execute(delete(group_members_table).where(group_members_table.c.user_id == uid))
             conn.execute(delete(users_table).where(users_table.c.id == uid))
-            from .automation.store import forget_recipient
+            from .automation.store import forget_recipient  # both import this module
             from .content.store import forget_user
+            from .kanban.store import forget_user as forget_kanban_user
 
             forget_user(conn, uid, username)
             forget_recipient(conn, username)
-
-        # Kanban lives in NOTES: its cleanup is intentionally a separate transaction/connection.
-        # If NOTES is temporarily unavailable, account deletion remains committed and the failure is logged.
-        if self.kanban_forget_user is not None:
-            try:
-                self.kanban_forget_user(uid, username)
-            except Exception:
-                logger.exception("Could not clean Kanban references for deleted user id=%s", uid)
+            forget_kanban_user(conn, uid, username)  # cards and comments stay with the name; assignments go
         return True
 
     # -- groups (M9) ---------------------------------------------------------
@@ -366,13 +357,9 @@ class AppDB:
             conn.execute(delete(group_members_table).where(group_members_table.c.group_id == gid))
             conn.execute(delete(row_rules_table).where(row_rules_table.c.group_id == gid))
             conn.execute(delete(permissions_table).where(permissions_table.c.group_id == gid))
+            from .kanban.store import forget_group
 
-        # Group memberships in Kanban are stored in NOTES, not in this SQLite transaction.
-        if self.kanban_forget_group is not None:
-            try:
-                self.kanban_forget_group(gid)
-            except Exception:
-                logger.exception("Could not clean Kanban memberships for deleted group id=%s", gid)
+            forget_group(conn, gid)  # board memberships of the group
         return True
 
     def set_group_members(self, gid: int, user_ids: list[int]) -> None:
