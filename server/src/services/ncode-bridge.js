@@ -190,18 +190,23 @@ function makeScope(req, pathname) {
   const rawPath = url.pathname;
   const forwarded = String(req.headers['x-forwarded-for'] || '').split(',')[0].trim();
   const remote = forwarded || (req.socket && req.socket.remoteAddress) || '127.0.0.1';
-  const serverName = req.headers.host || 'localhost';
+  const serverName = req.headers['x-forwarded-host'] || req.headers.host || 'localhost';
   const host = serverName.startsWith('[') ? serverName.slice(1, serverName.indexOf(']')) : serverName.split(':')[0];
   const portPart = serverName.match(/:(\d+)$/);
+  const forwardedProto = String(req.headers['x-forwarded-proto'] || (req.socket && req.socket.encrypted ? 'https' : 'http')).split(',')[0].trim();
+  const isWebSocket = String(req.headers.upgrade || '').toLowerCase() === 'websocket';
+  const scheme = isWebSocket ? (forwardedProto === 'https' || forwardedProto === 'wss' ? 'wss' : 'ws') : (forwardedProto === 'https' ? 'https' : 'http');
+  const forwardedPort = Number(String(req.headers['x-forwarded-port'] || '').split(',')[0]) || null;
   return {
     method: req.method || 'GET',
-    scheme: req.headers['x-forwarded-proto'] || (req.socket && req.socket.encrypted ? 'https' : 'http'),
+    scheme,
     path: decodeURIComponent(url.pathname),
     raw_path: Buffer.from(rawPath).toString('base64'),
     query_string: Buffer.from(url.search.slice(1)).toString('base64'),
     headers,
     http_version: req.httpVersion || '1.1',
-    server: [host, portPart ? Number(portPart[1]) : 40000],
+    server: [host, forwardedPort || (portPart ? Number(portPart[1]) : 40000)],
+    subprotocols: String(req.headers['sec-websocket-protocol'] || '').split(',').map((value) => value.trim()).filter(Boolean),
     client: [remote, req.socket && req.socket.remotePort || 0],
   };
 }
