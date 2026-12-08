@@ -9,6 +9,9 @@ function run(command, args, cwd, env = process.env) {
   if (result.status !== 0) process.exit(result.status || 1);
 }
 if (!fs.existsSync(path.join(frontend, 'package.json'))) {
+  run('git', ['submodule', 'update', '--init', '--recursive'], root);
+}
+if (!fs.existsSync(path.join(frontend, 'package.json'))) {
   console.error('Ncode frontend missing. Initialize git submodules first.');
   process.exit(1);
 }
