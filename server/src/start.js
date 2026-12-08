@@ -40,7 +40,7 @@ async function startServer() {
     console.log('Ncode API and WebSockets are served through this same listener.');
   });
   ncodeBridge.attachWebSocket(server);
-  const shutdown = () => { ncodeBridge.stopWorker(); server.close(() => process.exit(0)); };
+  const shutdown = async () => { await ncodeBridge.stopWorker(); server.close(() => process.exit(0)); };
   process.once('SIGINT', shutdown);
   process.once('SIGTERM', shutdown);
 }
