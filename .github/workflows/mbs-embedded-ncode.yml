@@ -27,6 +27,8 @@ jobs:
         run: |
           node --check server/server.js
           node --check server/src/start.js
+          node --check server/src/app.js
+          node --check server/src/jobs/backup.js
           node --check server/src/services/ncode-bridge.js
           node --check server/src/middleware/workspace-access.js
           node --check client/serve.js
