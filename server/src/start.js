@@ -37,14 +37,20 @@ async function startServer() {
   }
 
   // Python Ncode запускается как дочерний процесс через stdin/stdout IPC, без TCP-порта.
-  await ncodeBridge.start();
+  let stopping = false;
+  async function watchWorkspace() {
+    try { await ncodeBridge.start(); }
+    catch (error) { console.error('[MBS Workspaces]', error.message); }
+    if (!stopping) setTimeout(watchWorkspace, 30000).unref();
+  }
+  if (process.env.MBS_WORKSPACE_AUTOSTART !== '0') watchWorkspace();
 
   const server = http.createServer(app);
   const ncodeSockets = new WebSocketServer({ noServer: true, maxPayload: 16 * 1024 * 1024, perMessageDeflate: false });
   server.on('upgrade', (req, socket, head) => {
     let pathname = '/';
     try { pathname = new URL(req.url, 'http://localhost').pathname; } catch (_) {}
-    if (!pathname.startsWith('/ncode-api/ws/')) {
+    if (!require('./middleware/workspace-access').authorized(req) || !pathname.startsWith('/ncode-api/ws/')) {
       socket.destroy();
       return;
     }
@@ -53,6 +59,11 @@ async function startServer() {
     });
   });
   process.once('exit', ncodeBridge.stop);
+  for (const signal of ['SIGINT','SIGTERM']) process.once(signal, () => {
+    stopping = true;
+    ncodeBridge.stop();
+    process.exit(0);
+  });
   server.listen(PORT, '0.0.0.0', () => {
     console.log(`Server running on http://0.0.0.0:${PORT}`);
     console.log('Ncode API and WebSocket are attached to this server through IPC (no extra TCP ports).');

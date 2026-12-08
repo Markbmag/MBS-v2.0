@@ -12,7 +12,8 @@ app.use(cors({
   credentials: true
 }));
 // Ncode API проходит через IPC в Python и должен получить исходное тело запроса.
-app.use('/ncode-api', express.raw({ type: () => true, limit: '100mb' }), ncodeBridge.httpMiddleware);
+app.use('/ncode-api', (req, res, next) => require('./middleware/workspace-access').authorized(req)
+  ? next() : res.status(401).json({detail:'Введите пароль сервиса MBS'}), express.raw({ type: () => true, limit: '100mb' }), ncodeBridge.httpMiddleware);
 app.use(express.json({ limit: '256mb' }));
 app.use(express.urlencoded({ limit: '100mb', extended: true }));
 

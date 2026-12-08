@@ -11,3 +11,7 @@
 /client/dist
 /logs
 /server/data
+
+/.mbs-build/
+/services/ncode/.venv/
+__pycache__/

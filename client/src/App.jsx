@@ -58,8 +58,12 @@ const InspectionPage = lazy(() => import('./InspectionPage'));
 
 
 function NcodeRedirect({ to }) {
-  React.useEffect(() => { window.location.replace(to); }, [to]);
-  return <p role="status">Открываем Ncode…</p>;
+  React.useEffect(() => {
+    const {pathname, search, hash} = window.location;
+    const target = pathname.startsWith('/kanban/') ? '/ncode' + pathname : to;
+    window.location.replace(target + search + hash);
+  }, [to]);
+  return <p role="status">Открываем MBS…</p>;
 }
 
 export default function App() {
@@ -68,8 +72,8 @@ export default function App() {
       <Route element={<Layout />}>
         <Route path="/" element={<HomePage />} />
         <Route path="/services" element={<ServiceHub />} />
-        <Route path="/kanban/*" element={<NcodeRedirect to="/ncode/kanban" />} />
-        <Route path="/search-engine" element={<NcodeRedirect to="/ncode/search" />} />
+        <Route path="/kanban/*" element={<WorkspaceGate title="MBS"><NcodeRedirect to="/ncode/kanban" /></WorkspaceGate>} />
+        <Route path="/search-engine" element={<WorkspaceGate title="MBS"><NcodeRedirect to="/ncode/search" /></WorkspaceGate>} />
         <Route path="/cpa" element={<DevelopmentPage name="MBS CPA" />} />
         <Route path="/home-new" element={<Navigate to="/" replace />} /> {/* старый адрес предпросмотра */}
         <Route path="/butterfly-report" element={

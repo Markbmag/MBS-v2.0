@@ -1,8 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import {
-  BarChart, Bar, XAxis, YAxis, CartesianGrid,
-  ResponsiveContainer, Cell, LabelList,
-} from 'recharts';
+import { QualityBars } from './QualityChart';
 
 const API_BASE = '';
 
@@ -329,28 +326,7 @@ function SpotRepaintReport() {
     });
 
     return (
-      <ResponsiveContainer width="100%" height={H_CHART_2}>
-        <BarChart data={displayData} margin={{ top: 20, right: 8, left: -18, bottom: 0 }}>
-          <CartesianGrid strokeDasharray="3 3" stroke="#E5E7EB" />
-          <XAxis dataKey="displayLabel" tick={{ fontSize: 10 }} interval={0} height={28} />
-          <YAxis domain={[0, 'auto']} tick={{ fontSize: 10 }} allowDecimals={false} width={30} />
-          <Bar dataKey={stackKeySpot} stackId="s" fill={SPOT_COLOR} barSize={22} />
-          <Bar
-            dataKey={stackKeyRepaint}
-            stackId="s"
-            fill={REPAINT_COLOR}
-            barSize={22}
-            radius={[4, 4, 0, 0]}
-          >
-            <LabelList
-              dataKey="total"
-              position="top"
-              style={{ fontSize: 10, fontWeight: 700, fill: '#111827' }}
-              formatter={(v) => (v !== null && v !== undefined && v > 0 ? v : '')}
-            />
-          </Bar>
-        </BarChart>
-      </ResponsiveContainer>
+      <QualityBars data={displayData} height={H_CHART_2} category="displayLabel" series={[{key: stackKeySpot, color: SPOT_COLOR, width: 22}, {key: stackKeyRepaint, color: REPAINT_COLOR, width: 22}]} stacked unit="%" />
     );
   };
 
@@ -820,29 +796,7 @@ export default function ReppsReportPage() {
     });
 
     return (
-      <ResponsiveContainer width="100%" height={H_CHART_2}>
-        <BarChart data={displayData} margin={{ top: 20, right: 8, left: -18, bottom: 0 }}>
-          <CartesianGrid strokeDasharray="3 3" stroke="#E5E7EB" />
-          <XAxis dataKey="displayLabel" tick={{ fontSize: 10 }} interval={0} height={28} />
-          <YAxis domain={[0, 'auto']} tick={{ fontSize: 10 }} allowDecimals={false} width={30} />
-          <Bar dataKey={stackKeyNoPaint} stackId="split" fill={stackColors.no_paint} barSize={22} />
-          <Bar dataKey={stackKeyClosed}  stackId="split" fill={stackColors.paint_closed_only} barSize={22} />
-          <Bar
-            dataKey={stackKeyOpen}
-            stackId="split"
-            fill={stackColors.paint_open}
-            barSize={22}
-            radius={[4, 4, 0, 0]}
-          >
-            <LabelList
-              dataKey="total"
-              position="top"
-              style={{ fontSize: 10, fontWeight: 700, fill: '#111827' }}
-              formatter={(v) => (v !== null && v !== undefined && v > 0 ? v : '')}
-            />
-          </Bar>
-        </BarChart>
-      </ResponsiveContainer>
+      <QualityBars data={displayData} height={H_CHART_2} category="displayLabel" series={[{key: stackKeyNoPaint, color: stackColors.no_paint, width: 22}, {key: stackKeyClosed, color: stackColors.paint_closed_only, width: 22}, {key: stackKeyOpen, color: stackColors.paint_open, width: 22}]} stacked unit="%" />
     );
   };
 

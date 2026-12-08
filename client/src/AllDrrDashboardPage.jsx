@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { PieChart, Pie, Cell, Tooltip, ResponsiveContainer } from 'recharts';
+import { QualityPie } from './QualityChart';
 
 const API_BASE = '';
 
@@ -337,29 +337,10 @@ function DrrCard({ title, dashboardUrl, topDefectsUrl, extra = {}, timeRange, re
           <div style={{ ...emptyStyle, paddingTop: 80, color: '#DC2626' }}>Ошибка</div>
         ) : (
           <>
-            <ResponsiveContainer width="100%" height="100%">
-              <PieChart>
-                <Pie
-                  data={pieData}
-                  dataKey="value"
-                  nameKey="name"
-                  cx="50%" cy="50%"
-                  innerRadius="70%" outerRadius="95%"
-                  paddingAngle={3}
-                  stroke="#FFFFFF" strokeWidth={3}
-                >
-                  <Cell fill="#10B981" />
-                  <Cell fill="#EF4444" />
-                </Pie>
-                <Tooltip
-                  formatter={(value, name) => {
+            <QualityPie data={pieData} colors={['#10B981', '#EF4444']} height="100%" outer="95%" inner="70%" format={(value, name) => {
                     const count = name === 'DRR' ? data.ok : data.nok;
                     return [`${value.toFixed(1)}% (${count} VIN)`, name];
-                  }}
-                  contentStyle={{ fontSize: '0.85rem', borderRadius: 10 }}
-                />
-              </PieChart>
-            </ResponsiveContainer>
+                  }} />
 
             <div style={centerLabelStyle}>
               <div style={{ fontSize: '2.2rem', fontWeight: 900, color: '#1E293B', lineHeight: 1 }}>

@@ -29,7 +29,9 @@
     "react-scripts": "5.0.1",
     "recharts": "^3.10.1",
     "vite": "^5.1.0",
-    "xlsx": "^0.18.5"
+    "xlsx": "^0.18.5",
+    "echarts": "^6.1.0",
+    "echarts-for-react": "^3.0.2"
   },
   "scripts": {
     "start": "react-scripts start",

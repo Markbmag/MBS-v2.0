@@ -11,7 +11,7 @@ from typing import Any
 NCODE_BACKEND = Path(__file__).resolve().parents[1] / 'services' / 'ncode' / 'backend'
 sys.path.insert(0, str(NCODE_BACKEND))
 
-from app.main import build_default_app
+from workspace_app import build_default_app
 
 
 def _b64(value: str | None) -> bytes:

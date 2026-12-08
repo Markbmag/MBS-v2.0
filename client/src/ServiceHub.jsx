@@ -15,8 +15,8 @@ const services = [
     icon: 'claims',
     description: 'Рекламации, результаты согласования, вложения и история сбора.',
   },
-  { name: 'MBS KANBAN', path: '/ncode/kanban', icon: 'kanban', description: 'Доски команды, этапы работ и задачи.' },
-  { name: 'MBS SEARCH ENGINE', path: '/ncode/search', icon: 'search', description: 'Поиск по значениям в производственных базах.' },
+  { name: 'MBS KANBAN', path: '/kanban', icon: 'kanban', description: 'Доски команды, этапы работ и задачи.' },
+  { name: 'MBS SEARCH ENGINE', path: '/search-engine', icon: 'search', description: 'Поиск по значениям в производственных базах.' },
   { name: 'MBS CPA', path: '/cpa', icon: 'cpa', description: 'В разработке' },
 ];
 

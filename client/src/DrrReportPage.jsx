@@ -1,9 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import {
-  BarChart, Bar, XAxis, YAxis, CartesianGrid,
-  ReferenceLine, Label, ResponsiveContainer, Cell,
-  PieChart, Pie, Tooltip, LabelList
-} from 'recharts';
+import { QualityBars, QualityPie } from './QualityChart';
 import * as XLSX from 'xlsx';
 import { saveAs } from 'file-saver';
 
@@ -762,29 +758,7 @@ export default function DrrReportPage() {
               <LoadingDots label="Загрузка данных" padding={20} />
             ) : (
               <>
-                <ResponsiveContainer width="100%" height={350}>
-                  <BarChart data={chartData} margin={{ top: 20, right: 48, left: 20, bottom: 5 }}>
-                    <CartesianGrid strokeDasharray="3 3" stroke="#E5E7EB" />
-                    <XAxis dataKey="label" tick={{ fontSize: 12 }} />
-                    <YAxis domain={[0, 100]} tick={{ fontSize: 12 }} />
-                    <ReferenceLine y={80} stroke="#EF4444" strokeDasharray="5 5">
-                      <Label value="80%" position="right" style={{ fill: '#EF4444', fontSize: 14, fontWeight: 700 }} />
-                    </ReferenceLine>
-                    <Bar
-                      dataKey={barDataKey}
-                      barSize={28}
-                      radius={[6, 6, 0, 0]}
-                      label={{
-                        fill: '#DC2626', fontSize: 12, fontWeight: 600, position: 'top',
-                        formatter: (v) => v !== null && v !== undefined ? `${v}%` : '',
-                      }}
-                    >
-                      {chartData.map((entry, index) => (
-                        <Cell key={`cell-${index}`} fill={barTypeColors[entry.type]} />
-                      ))}
-                    </Bar>
-                  </BarChart>
-                </ResponsiveContainer>
+                <QualityBars data={chartData} height={350} category="label" series={[{key: barDataKey, color: entry => barTypeColors[entry.type], width: 28}]} max={100} target={80} unit="%" />
 
                 <div style={{ overflowX: 'auto', marginTop: 12, paddingRight: 45 }}>
                   <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13, tableLayout: 'fixed' }}>
@@ -836,29 +810,7 @@ export default function DrrReportPage() {
               <LoadingDots label="Загрузка данных" padding={20} />
             ) : (
               <>
-                <ResponsiveContainer width="100%" height={350}>
-                  <BarChart data={dpuOffChartData} margin={{ top: 20, right: 48, left: 20, bottom: 5 }}>
-                    <CartesianGrid strokeDasharray="3 3" stroke="#E5E7EB" />
-                    <XAxis dataKey="label" tick={{ fontSize: 12 }} />
-                    <YAxis domain={[0, 'auto']} tick={{ fontSize: 12 }} />
-                    <ReferenceLine y={2} stroke="#EF4444" strokeDasharray="5 5">
-                      <Label value="2" position="right" style={{ fill: '#EF4444', fontSize: 14, fontWeight: 700 }} />
-                    </ReferenceLine>
-                    <Bar
-                      dataKey={dpuOffBarDataKey}
-                      barSize={28}
-                      radius={[6, 6, 0, 0]}
-                      label={{
-                        fill: '#DC2626', fontSize: 12, fontWeight: 600, position: 'top',
-                        formatter: (v) => v !== null && v !== undefined ? `${v}` : '',
-                      }}
-                    >
-                      {dpuOffChartData.map((entry, index) => (
-                        <Cell key={`cell-${index}`} fill={barTypeColors[entry.type]} />
-                      ))}
-                    </Bar>
-                  </BarChart>
-                </ResponsiveContainer>
+                <QualityBars data={dpuOffChartData} height={350} category="label" series={[{key: dpuOffBarDataKey, color: entry => barTypeColors[entry.type], width: 28}]} target={2} />
 
                 <div style={{ overflowX: 'auto', marginTop: 12, paddingRight: 45 }}>
                   <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13, tableLayout: 'fixed' }}>
@@ -1116,63 +1068,23 @@ export default function DrrReportPage() {
                 <>
                   <div style={cardStyle}>
                     <h2 style={{ fontSize: 20, fontWeight: 700, color: '#F59E0B', marginBottom: 20 }}>🔧 Цех сборки (AS) — % дефектов</h2>
-                    <ResponsiveContainer width="100%" height={250}>
-                      <BarChart data={shopChartData} margin={{ top: 20, right: 20, left: 20, bottom: 5 }}>
-                        <CartesianGrid strokeDasharray="3 3" stroke="#F0F0F5" />
-                        <XAxis dataKey="week" />
-                        <YAxis domain={[0, 100]} />
-                        <Tooltip formatter={(v) => `${v}%`} />
-                        <Bar dataKey="AS" fill="#F59E0B" barSize={40} radius={[8, 8, 0, 0]}>
-                          <LabelList dataKey="AS" position="top" formatter={(v) => `${parseFloat(v).toFixed(2)}%`} style={{ fill: '#1F2937', fontSize: 11, fontWeight: 600 }} />
-                        </Bar>
-                      </BarChart>
-                    </ResponsiveContainer>
+                    <QualityBars data={shopChartData} height={250} category="week" series={[{key: 'AS', color: "#F59E0B", width: 40}]} max={100} unit="%" digits={2} />
                   </div>
 
                   <div style={cardStyle}>
                     <h2 style={{ fontSize: 20, fontWeight: 700, color: '#3B82F6', marginBottom: 20 }}>🔩 Цех сварки (BS) — DRR %</h2>
-                    <ResponsiveContainer width="100%" height={250}>
-                      <BarChart data={shopChartData} margin={{ top: 20, right: 20, left: 20, bottom: 5 }}>
-                        <CartesianGrid strokeDasharray="3 3" stroke="#F0F0F5" />
-                        <XAxis dataKey="week" />
-                        <YAxis domain={['dataMin - 3', 'dataMax + 3']} />
-                        <Tooltip formatter={(v) => `${v}%`} />
-                        <Bar dataKey="BS" fill="#3B82F6" barSize={40} radius={[8, 8, 0, 0]}>
-                          <LabelList dataKey="BS" position="top" formatter={(v) => `${parseFloat(v).toFixed(2)}%`} style={{ fill: '#1F2937', fontSize: 11, fontWeight: 600 }} />
-                        </Bar>
-                      </BarChart>
-                    </ResponsiveContainer>
+                    <QualityBars data={shopChartData} height={250} category="week" series={[{key: 'BS', color: "#3B82F6", width: 40}]} min={({min}) => min - 3} max={({max}) => max + 3} unit="%" digits={2} />
                   </div>
 
                   <div style={cardStyle}>
                     <h2 style={{ fontSize: 20, fontWeight: 700, color: '#10B981', marginBottom: 20 }}>🎨 Цех окраски (PS) — DRR %</h2>
-                    <ResponsiveContainer width="100%" height={250}>
-                      <BarChart data={shopChartData} margin={{ top: 20, right: 20, left: 20, bottom: 5 }}>
-                        <CartesianGrid strokeDasharray="3 3" stroke="#F0F0F5" />
-                        <XAxis dataKey="week" />
-                        <YAxis domain={['dataMin - 3', 'dataMax + 3']} />
-                        <Tooltip formatter={(v) => `${v}%`} />
-                        <Bar dataKey="PS" fill="#10B981" barSize={40} radius={[8, 8, 0, 0]}>
-                          <LabelList dataKey="PS" position="top" formatter={(v) => `${parseFloat(v).toFixed(2)}%`} style={{ fill: '#1F2937', fontSize: 11, fontWeight: 600 }} />
-                        </Bar>
-                      </BarChart>
-                    </ResponsiveContainer>
+                    <QualityBars data={shopChartData} height={250} category="week" series={[{key: 'PS', color: "#10B981", width: 40}]} min={({min}) => min - 3} max={({max}) => max + 3} unit="%" digits={2} />
                   </div>
 
                   {/* НОВЫЙ ГРАФИК ЛОГИСТИКИ */}
                   <div style={cardStyle}>
                     <h2 style={{ fontSize: 20, fontWeight: 700, color: '#8B5CF6', marginBottom: 20 }}>🚚 Логистика (LS) — DRR %</h2>
-                    <ResponsiveContainer width="100%" height={250}>
-                      <BarChart data={shopChartData} margin={{ top: 20, right: 20, left: 20, bottom: 5 }}>
-                        <CartesianGrid strokeDasharray="3 3" stroke="#F0F0F5" />
-                        <XAxis dataKey="week" />
-                        <YAxis domain={['dataMin - 3', 'dataMax + 3']} />
-                        <Tooltip formatter={(v) => `${v}%`} />
-                        <Bar dataKey="LS" fill="#8B5CF6" barSize={40} radius={[8, 8, 0, 0]}>
-                          <LabelList dataKey="LS" position="top" formatter={(v) => `${parseFloat(v).toFixed(2)}%`} style={{ fill: '#1F2937', fontSize: 11, fontWeight: 600 }} />
-                        </Bar>
-                      </BarChart>
-                    </ResponsiveContainer>
+                    <QualityBars data={shopChartData} height={250} category="week" series={[{key: 'LS', color: "#8B5CF6", width: 40}]} min={({min}) => min - 3} max={({max}) => max + 3} unit="%" digits={2} />
                   </div>
 
                 </>
@@ -1209,25 +1121,7 @@ export default function DrrReportPage() {
                     <h3 style={{ fontWeight: 600, color: '#1F2937', marginBottom: 16, fontSize: 18 }}>
                       Доля дефектов {shopTab}
                     </h3>
-                    <ResponsiveContainer width="100%" height={300}>
-                      <PieChart>
-                        <Pie
-                          data={pieData}
-                          dataKey="value"
-                          nameKey="name"
-                          cx="50%"
-                          cy="50%"
-                          outerRadius={120}
-                          label={{ fill: '#1F2937', fontSize: 12, formatter: (value) => `${value}` }}
-                          labelLine={{ stroke: '#6B7280', strokeWidth: 1 }}
-                        >
-                          {pieData.map((_, index) => (
-                            <Cell key={`cell-${index}`} fill={PIE_COLORS[index % PIE_COLORS.length]} />
-                          ))}
-                        </Pie>
-                        <Tooltip />
-                      </PieChart>
-                    </ResponsiveContainer>
+                    <QualityPie data={pieData} colors={PIE_COLORS} height={300} outer={120} labels />
                     <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginTop: 16, alignItems: 'flex-start' }}>
                       {pieData.map((d, i) => (
                         <div key={i} style={{ display: 'flex', alignItems: 'flex-start', gap: 8, fontSize: 14, color: '#1F2937', textAlign: 'left' }}>

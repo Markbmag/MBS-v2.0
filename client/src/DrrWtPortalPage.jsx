@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { PieChart, Pie, Cell, Tooltip, ResponsiveContainer } from 'recharts';
+import { QualityPie } from './QualityChart';
 
 const API_BASE = '';
 
@@ -360,33 +360,10 @@ export default function DrrWtPortalPage() {
         <div style={dashboardGridStyle}>
           <div style={chartColumnStyle}>
             <div style={{ position: 'relative', width: '100%', height: '600px' }}>
-              <ResponsiveContainer width="100%" height="100%">
-                <PieChart>
-                  <Pie
-                    data={pieData}
-                    dataKey="value"
-                    nameKey="name"
-                    cx="50%"
-                    cy="50%"
-                    innerRadius="75%"
-                    outerRadius="98%"
-                    paddingAngle={4}
-                    stroke="#FFFFFF"
-                    strokeWidth={4}
-                  >
-                    {pieData.map((entry, index) => (
-                      <Cell key={`cell-${index}`} fill={PIE_COLORS[index % PIE_COLORS.length]} />
-                    ))}
-                  </Pie>
-                  <Tooltip
-                    formatter={(value, name) => {
+              <QualityPie data={pieData} colors={PIE_COLORS} height="100%" outer="98%" inner="75%" format={(value, name) => {
                       const count = name === 'Ушли на TLTT' ? data.tlttVins : data.repVins;
                       return [`${value.toFixed(1)}% (${count} VIN)`, name];
-                    }}
-                    contentStyle={{ fontSize: '1.8rem', borderRadius: '16px' }}
-                  />
-                </PieChart>
-              </ResponsiveContainer>
+                    }} />
 
               <div style={{
                 position: 'absolute', top: '50%', left: '50%',
