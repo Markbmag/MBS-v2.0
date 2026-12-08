@@ -53,14 +53,14 @@ function sendFile(req, res, file) {
 }
 
 function proxyNcodeApi(req, res) {
-  const targetPath = req.url.replace(/^\/ncode-api/, '') || '/';
-  const headers = { ...req.headers, host: '127.0.0.1:4082' };
-  const upstream = http.request({ hostname: '127.0.0.1', port: 4082, method: req.method, path: targetPath, headers }, (up) => {
+  const targetPath = req.url || '/';
+  const headers = { ...req.headers, host: '127.0.0.1:40000' };
+  const upstream = http.request({ hostname: '127.0.0.1', port: 40000, method: req.method, path: targetPath, headers }, (up) => {
     res.writeHead(up.statusCode, up.headers);
     up.pipe(res);
   });
   upstream.on('error', (err) => {
-    if (!res.headersSent) { res.writeHead(502, { 'Content-Type': 'application/json; charset=utf-8' }); res.end(JSON.stringify({ detail: 'Ncode API недоступен', error: err.code || err.message })); }
+    if (!res.headersSent) { res.writeHead(502, { 'Content-Type': 'application/json; charset=utf-8' }); res.end(JSON.stringify({ detail: 'Ncode API недоступен на MBS :40000', error: err.code || err.message })); }
     else res.destroy();
   });
   req.pipe(upstream);
@@ -113,8 +113,8 @@ const server = http.createServer((req, res) => {
 
 server.on('upgrade', (req, socket, head) => {
   if (!req.url.startsWith('/ncode-api/ws/')) { socket.destroy(); return; }
-  const targetPath = req.url.replace(/^\/ncode-api/, '');
-  const upstream = http.request({ hostname: '127.0.0.1', port: 4082, method: 'GET', path: targetPath, headers: req.headers });
+  const targetPath = req.url;
+  const upstream = http.request({ hostname: '127.0.0.1', port: 40000, method: 'GET', path: targetPath, headers: req.headers });
   upstream.on('upgrade', (response, upstreamSocket, upstreamHead) => {
     const status = `HTTP/${response.httpVersion} ${response.statusCode} ${response.statusMessage}\r\n`;
     const headers = response.rawHeaders.reduce((out, value, index, all) => index % 2 === 0 ? out + `${value}: ${all[index + 1]}\r\n` : out, '');
