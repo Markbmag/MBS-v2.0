@@ -95,7 +95,7 @@ function startWorker() {
     readyReject = reject;
     child = spawn(PYTHON, [WORKER], {
       cwd: BACKEND,
-      env: { ...process.env, PYTHONPATH: BACKEND },
+      env: { ...process.env, PYTHONPATH: BACKEND, PYTHONIOENCODING: 'utf-8' },
       stdio: ['pipe', 'pipe', 'inherit'],
       windowsHide: true,
     });
