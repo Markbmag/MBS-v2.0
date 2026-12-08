@@ -1,9 +1,9 @@
 # API reference
 
 Everything the web app does goes through this HTTP API. In MBS all Ncode API
-requests are mounted under `/ncode-api` on the existing MBS server; the interactive
-reference is `/ncode-api/docs` (for example `http://localhost:40000/ncode-api/docs`).
-Access is protected by the shared MBS workspace session. Individual Ncode login is disabled.
+requests are mounted under `/ncode-api` on the existing MBS server. Access is
+protected by the shared MBS workspace session; individual Ncode login is disabled.
+The standalone Swagger server is not part of the MBS deployment.
 
     GET    /api/engines
     GET    /api/connections
@@ -30,7 +30,7 @@ Access is protected by the shared MBS workspace session. Individual Ncode login 
     DELETE /api/search/{task_id}  (cancel)
     WS     /ws/{task_id}
 
-Interactive docs: `/ncode-api/docs` on the MBS API server (`40000`)
+Interactive Swagger docs are not exposed in the MBS deployment.
 
 ### Questions (query engine)
 
