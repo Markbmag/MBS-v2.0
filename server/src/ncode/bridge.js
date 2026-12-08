@@ -89,6 +89,7 @@ function startWorker() {
   if (!fs.existsSync(WORKER)) return Promise.reject(new Error(`Ncode IPC worker not found: ${WORKER}`));
   if (!fs.existsSync(PYTHON)) return Promise.reject(new Error(`Ncode Python environment not found: ${PYTHON}`));
 
+  stdoutBuffer = '';
   readyPromise = new Promise((resolve, reject) => {
     readyResolve = resolve;
     readyReject = reject;
