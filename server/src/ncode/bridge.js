@@ -220,10 +220,14 @@ function attachWebSocket(server) {
 }
 
 function stopWorker() {
-  if (!child || child.killed) return;
-  try { write({ type: 'shutdown' }); } catch { child.kill(); return; }
-  const timer = setTimeout(() => { if (child && !child.killed) child.kill(); }, 5000);
-  timer.unref();
+  const current = child;
+  if (!current || current.killed) return Promise.resolve();
+  return new Promise((resolve) => {
+    const timer = setTimeout(() => { if (!current.killed) current.kill(); }, 5000);
+    current.once('exit', () => { clearTimeout(timer); resolve(); });
+    try { current.stdin.write(JSON.stringify({ type: 'shutdown' }) + '\\n'); }
+    catch { current.kill(); }
+  });
 }
 
 module.exports = { httpHandler, startWorker, attachWebSocket, stopWorker };
