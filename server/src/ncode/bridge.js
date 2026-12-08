@@ -220,7 +220,10 @@ function attachWebSocket(server) {
 }
 
 function stopWorker() {
-  if (child && !child.killed) child.kill();
+  if (!child || child.killed) return;
+  try { write({ type: 'shutdown' }); } catch { child.kill(); return; }
+  const timer = setTimeout(() => { if (child && !child.killed) child.kill(); }, 5000);
+  timer.unref();
 }
 
 module.exports = { httpHandler, startWorker, attachWebSocket, stopWorker };
