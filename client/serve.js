@@ -54,7 +54,9 @@ function sendFile(req, res, file) {
 
 function proxyNcodeApi(req, res) {
   const targetPath = req.url || '/';
+  const remote = req.socket.remoteAddress || '';
   const headers = { ...req.headers, host: '127.0.0.1:40000' };
+  headers['x-forwarded-for'] = req.headers['x-forwarded-for'] ? `${req.headers['x-forwarded-for']},${remote}` : remote;
   const upstream = http.request({ hostname: '127.0.0.1', port: 40000, method: req.method, path: targetPath, headers }, (up) => {
     res.writeHead(up.statusCode, up.headers);
     up.pipe(res);
