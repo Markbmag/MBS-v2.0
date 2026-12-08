@@ -1,4 +1,4 @@
-"""Kanban tables (migrations 0010, 0012, 0013, 0014). In the app's one MetaData so the migration test compares them."""
+"""SQLAlchemy mappings for the pre-created mbs_kanban_* tables in the NOTES database."""
 
 from __future__ import annotations
 
@@ -22,7 +22,7 @@ boards_table = Table(
     Column("done_keep_days", Integer),               # K4: finished tasks leave the board after N days; 0 never, null 14
 )
 
-board_members_table = Table(  # everyone signed in sees every board; members (people or groups) edit
+board_members_table = Table(  # board membership for the shared MBS identity; no account/group tables
     "mbs_kanban_board_members",
     metadata,
     Column("id", Integer, primary_key=True),
