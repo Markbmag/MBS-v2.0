@@ -5,9 +5,7 @@
 //   1) собрать:   npm run prod:build      (создаёт client/dist; повторять после обновления кода)
 //   2) запустить: npm run prod:serve      (или node serve.js)
 //
-// Настройки (переменные окружения, необязательные):
-//   CLIENT_PORT=30000                 — порт страниц (как у Vite)
-//   API_URL=http://127.0.0.1:40000    — адрес сервера API
+// Фиксированная схема MBS: frontend на 30000, backend API на 40000.
 // Внешних пакетов не требует.
 
 const http = require('http');
