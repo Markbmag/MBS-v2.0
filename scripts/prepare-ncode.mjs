@@ -11,6 +11,10 @@ const patch = (relative, transform) => {
 };
 
 patch('frontend/src/main.tsx', (s) => s.includes('basename="/ncode"') ? s : s.replace('<BrowserRouter>', '<BrowserRouter basename="/ncode">'));
+patch('frontend/src/api.ts', (s) => s.replace(
+  "export const WS_URL: string = API_URL\\n  ? API_URL.replace(/^http/, 'ws')\\n  : typeof window !== 'undefined'\\n    ? \`${window.location.protocol === 'https:' ? 'wss' : 'ws'}://${window.location.host}\`\\n    : '';",
+  "export const WS_URL: string = typeof window !== 'undefined'\\n  ? \`${window.location.protocol === 'https:' ? 'wss' : 'ws'}://${window.location.host}${API_URL.startsWith('/') ? API_URL : API_URL.replace(/^http/, 'ws')}\`\\n  : '';"
+));
 patch('frontend/src/pwa/register.ts', (s) => s.replace("register('/sw.js')", "register('/ncode/sw.js', { scope: '/ncode/' })"));
 patch('frontend/src/pwa/identity.ts', (s) => s.replaceAll("'/manifest.webmanifest'", "'/ncode/manifest.webmanifest'").replaceAll("'/kanban.webmanifest'", "'/ncode/kanban.webmanifest'").replaceAll("'/icons/", "'/ncode/icons/"));
 patch('frontend/public/sw.js', (s) => s
