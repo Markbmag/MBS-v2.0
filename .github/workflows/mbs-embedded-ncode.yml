@@ -17,12 +17,10 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-          cache: npm
-          cache-dependency-path: client/package-lock.json
       - name: Install MBS client dependencies
-        run: npm ci --prefix client
+        run: npm install --prefix client --no-audit --no-fund
       - name: Build embedded Ncode and MBS client
-        run: npm run prod:build --prefix client
+        run: npm --prefix client run prod:build
 
   kanban-tests:
     runs-on: ubuntu-latest
