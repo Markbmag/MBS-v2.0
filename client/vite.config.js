@@ -17,6 +17,10 @@ const mime = {
   '.jpg': 'image/jpeg',
   '.jpeg': 'image/jpeg',
   '.webp': 'image/webp',
+  '.ico': 'image/x-icon',
+  '.webmanifest': 'application/manifest+json',
+  '.ttf': 'font/ttf',
+  '.map': 'application/json',
   '.woff': 'font/woff',
   '.woff2': 'font/woff2',
 };
