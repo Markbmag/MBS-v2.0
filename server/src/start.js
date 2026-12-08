@@ -7,7 +7,7 @@ const { app } = require('./app');
 const ncodeBridge = require('./services/ncode-bridge');
 const { checkHunterwaDatabaseConnection, checkBmsDatabaseConnection, checkDatabaseConnection, checkLesDatabaseConnection, checkNotesDatabaseConnection } = require('./db');
 
-const PORT = process.env.PORT || 40000;
+const PORT = 40000;
 
 async function startServer() {
   console.log('--- Проверка подключений к БД ---');
