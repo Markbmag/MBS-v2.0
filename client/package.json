@@ -36,11 +36,9 @@
     "build": "react-scripts build",
     "test": "react-scripts test",
     "eject": "react-scripts eject",
-    "dev": "vite",
-    "prod:build": "vite build",
-    "prod:serve": "node serve.js",
-    "predev": "node build-ncode.js",
-    "preprod:build": "node build-ncode.js"
+    "dev": "node build-ncode.js && vite",
+    "prod:build": "node build-ncode.js && vite build",
+    "prod:serve": "node serve.js"
   },
   "eslintConfig": {
     "extends": [
