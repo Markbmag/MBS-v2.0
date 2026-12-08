@@ -317,7 +317,7 @@ class KanbanStore:
             counts[(r[0], bool(r[1]))] = r[2]
         # who is on each board, in words on the boards page ("carol, alice and 2 others")
         member_rows = conn.execute(select(m.c.board_id, m.c.user_id, m.c.group_id).where(m.c.board_id.in_(ids))).all()
-        names = self.self._names(conn, [r.owner_id for r in rows] + [r.user_id for r in member_rows if r.user_id is not None])
+        names = self._names(conn, [r.owner_id for r in rows] + [r.user_id for r in member_rows if r.user_id is not None])
         group_names = self._group_names(r.group_id for r in member_rows if r.group_id is not None)
         member_names: dict[int, list[str]] = {}
         for r in member_rows:
@@ -1087,7 +1087,7 @@ class KanbanStore:
             )).inserted_primary_key[0])
             tx.log(c.board_id, "attachment_added", card_id, attachment_id=aid, filename=filename)
             row = tx.conn.execute(select(attachments_table).where(attachments_table.c.id == aid)).one()
-            return {**attachment_json(row, _names(tx.conn, [user.id])), "card": self._card_full(tx.conn, user, card_id)}
+            return {**attachment_json(row, self._names(tx.conn, [user.id])), "card": self._card_full(tx.conn, user, card_id)}
 
     def attachment_for_thumb(self, user: User, att_id: int) -> int:
         """The board id when the user may give this attachment a preview."""
@@ -1105,7 +1105,7 @@ class KanbanStore:
                 tx.files.append((c.board_id, [row.thumb]))
             tx.event(c.board_id, "attachment_preview", c.id)  # not a change worth a history row
             new = tx.conn.execute(select(attachments_table).where(attachments_table.c.id == att_id)).one()
-            return attachment_json(new, _names(tx.conn, [new.uploaded_by]))
+            return attachment_json(new, self._names(tx.conn, [new.uploaded_by]))
 
     def delete_attachment(self, user: User, att_id: int) -> dict[str, Any]:
         with self._write(user) as tx:
@@ -1121,10 +1121,6 @@ class KanbanStore:
             if thumb and not row.thumb:
                 raise HTTPException(status_code=404, detail="This attachment has no preview")
             return row, int(card.board_id)
-
-
-def _column_json(c: Any) -> dict[str, Any]:
-    return {"id": c.id, "name": c.name, "color": c.color, "position": c.position, "is_done": bool(c.is_done)}
 
 
     # ------------------------------------------------------------------ user/group cleanup
@@ -1152,6 +1148,11 @@ def _column_json(c: Any) -> dict[str, Any]:
         """Remove group board memberships in a separate NOTES transaction."""
         with self.engine.begin() as conn:
             conn.execute(delete(board_members_table).where(board_members_table.c.group_id == group_id))
+
+def _column_json(c: Any) -> dict[str, Any]:
+    return {"id": c.id, "name": c.name, "color": c.color, "position": c.position, "is_done": bool(c.is_done)}
+
+
 
 def _history_json(h: Any, names: dict[int, str]) -> dict[str, Any]:
     try:
