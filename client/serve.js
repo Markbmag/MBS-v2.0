@@ -54,7 +54,15 @@ function sendFile(req, res, file) {
 
 function proxyNcodeApi(req, res) {
   const remote = req.socket.remoteAddress || '';
-  const headers = { ...req.headers, host: API.host };
+  const publicHost = req.headers['x-forwarded-host'] || req.headers.host || 'localhost:30000';
+  const publicPort = String(publicHost).match(/:(\\d+)$/);
+  const headers = {
+    ...req.headers,
+    host: API.host,
+    'x-forwarded-host': publicHost,
+    'x-forwarded-proto': req.headers['x-forwarded-proto'] || (req.socket.encrypted ? 'https' : 'http'),
+    'x-forwarded-port': req.headers['x-forwarded-port'] || (publicPort ? publicPort[1] : '30000'),
+  };
   headers['x-forwarded-for'] = req.headers['x-forwarded-for'] ? `${req.headers['x-forwarded-for']},${remote}` : remote;
   const upstream = http.request({
     hostname: API.hostname,
@@ -126,6 +134,9 @@ server.on('upgrade', (req, socket, head) => {
   const headers = {
     ...req.headers,
     host: API.host,
+    'x-forwarded-host': req.headers['x-forwarded-host'] || req.headers.host || 'localhost:30000',
+    'x-forwarded-proto': req.headers['x-forwarded-proto'] || (socket.encrypted ? 'https' : 'http'),
+    'x-forwarded-port': req.headers['x-forwarded-port'] || ((String(req.headers.host || '').match(/:(\\d+)$/) || [])[1] || '30000'),
     'x-forwarded-for': req.headers['x-forwarded-for'] ? `${req.headers['x-forwarded-for']},${remote}` : remote,
   };
   const upstream = http.request({
