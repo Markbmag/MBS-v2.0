@@ -120,6 +120,13 @@ server.on('upgrade', (req, socket, head) => {
   const headers = { ...req.headers };
   headers['x-forwarded-for'] = req.headers['x-forwarded-for'] ? `${req.headers['x-forwarded-for']},${remote}` : remote;
   const upstream = http.request({ hostname: '127.0.0.1', port: 40000, method: 'GET', path: targetPath, headers });
+  upstream.on('response', (response) => {
+    const status = `HTTP/${response.httpVersion} ${response.statusCode} ${response.statusMessage}\r\n`;
+    const headers = Object.entries(response.headers).map(([key, value]) =>
+      `${key}: ${Array.isArray(value) ? value.join(', ') : value}\r\n`).join('');
+    socket.write(status + headers + '\r\n');
+    response.pipe(socket);
+  });
   upstream.on('upgrade', (response, upstreamSocket, upstreamHead) => {
     const status = `HTTP/${response.httpVersion} ${response.statusCode} ${response.statusMessage}\r\n`;
     const headers = response.rawHeaders.reduce((out, value, index, all) => index % 2 === 0 ? out + `${value}: ${all[index + 1]}\r\n` : out, '');
