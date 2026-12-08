@@ -42,7 +42,6 @@ from typing import Any
 from pathlib import Path
 
 from fastapi import Depends, FastAPI, HTTPException, Query, Request, WebSocket, WebSocketDisconnect
-from sqlalchemy import inspect
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import StreamingResponse
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
@@ -51,7 +50,7 @@ from pydantic import BaseModel, Field
 from .appdb import ANONYMOUS, AppDB, User
 from .config import ENGINES, ConnectionConfig, Settings, driver_available, normalize_engine
 from .crypto import CipherError
-from .db import ConnectionRegistry, build_engine, probe
+from .db import ConnectionRegistry, probe
 from .dberrors import db_http_error, explain
 from .errors import install_error_handling
 from .i18n import localize, parse_language
@@ -107,40 +106,6 @@ def create_app(settings: Settings, connections: dict[str, ConnectionConfig], app
             logger.warning("UI connection %r ignored: the same key is defined in .env", stored.key)
             continue
         registry.set_config(stored)
-
-    # Kanban writes to the dedicated NOTES database. The regular query registry may be
-    # read-only by design, so create a separate writable pool for this service.
-    try:
-        kanban_cfg = registry.get_config("notes")
-    except KeyError as exc:
-        raise RuntimeError(
-            "Kanban requires the NCODE_CONN_NOTES_* connection to the NOTES database."
-        ) from exc
-    kanban_engine = build_engine(kanban_cfg, replace(settings, read_only_sessions=False))
-    if kanban_cfg.engine not in ("mysql", "mariadb"):
-        kanban_engine.dispose()
-        raise RuntimeError("The NOTES connection used by Kanban must be MySQL or MariaDB.")
-    required_kanban_tables = {
-        "mbs_kanban_activity", "mbs_kanban_attachments", "mbs_kanban_board_members",
-        "mbs_kanban_boards", "mbs_kanban_card_assignees", "mbs_kanban_card_labels",
-        "mbs_kanban_card_links", "mbs_kanban_card_names", "mbs_kanban_cards",
-        "mbs_kanban_checklist_items", "mbs_kanban_columns", "mbs_kanban_comments",
-        "mbs_kanban_labels",
-    }
-    try:
-        with kanban_engine.connect() as conn:
-            existing_kanban_tables = set(inspect(conn).get_table_names())
-            missing_kanban_tables = sorted(required_kanban_tables - existing_kanban_tables)
-            card_columns = {c["name"] for c in inspect(conn).get_columns("mbs_kanban_cards")}
-            if missing_kanban_tables:
-                raise RuntimeError(
-                    "Missing Kanban tables in NOTES: " + ", ".join(missing_kanban_tables)
-                )
-            if "repeat_rule" not in card_columns:
-                raise RuntimeError("NOTES.mbs_kanban_cards must contain the repeat_rule column.")
-    except Exception:
-        kanban_engine.dispose()
-        raise
     store = TaskStore(ttl_sec=settings.task_ttl_sec)
     runner = QueryRunner(
         workers=settings.query_workers,
@@ -179,7 +144,6 @@ def create_app(settings: Settings, connections: dict[str, ConnectionConfig], app
         yield
         scheduler.stop()
         runner.shutdown()
-        kanban_engine.dispose()
         registry.dispose_all()
         app_db.dispose()
 
@@ -867,8 +831,8 @@ def create_app(settings: Settings, connections: dict[str, ConnectionConfig], app
         return out
 
     register_kanban_routes(  # Ncode - Kanban (§8c): /api/kanban/*, WS /ws/kanban/{board_id}
-        app, app_db=app_db, engine=kanban_engine, settings=settings,
-        current_user=current_user, user_from_token=user_from_token, link_names=kanban_link_names,
+        app, app_db=app_db, settings=settings, current_user=current_user, user_from_token=user_from_token,
+        link_names=kanban_link_names,
     )
     if demo.registered():
         # M11: the demo's examples (a collection with questions and a dashboard), made once
