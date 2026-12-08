@@ -34,12 +34,13 @@ async function startServer() {
     console.log('    Snapshot DRR, метки/фото смен и справочники включатся автоматически при восстановлении связи.');
   }
 
-  await ncodeBridge.startWorker();
+  const harnessMode = process.env.MBS_HARNESS === '1';
+  if (!harnessMode) await ncodeBridge.startWorker();
   const server = app.listen(PORT, '0.0.0.0', () => {
     console.log(`Server running on http://0.0.0.0:${PORT}`);
     console.log('Ncode API and WebSockets are served through this same listener.');
   });
-  ncodeBridge.attachWebSocket(server);
+  if (!harnessMode) ncodeBridge.attachWebSocket(server);
   const shutdown = async () => { await ncodeBridge.stopWorker(); server.close(() => process.exit(0)); };
   process.once('SIGINT', shutdown);
   process.once('SIGTERM', shutdown);
