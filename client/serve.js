@@ -116,7 +116,10 @@ const server = http.createServer((req, res) => {
 server.on('upgrade', (req, socket, head) => {
   if (!req.url.startsWith('/ncode-api/ws/')) { socket.destroy(); return; }
   const targetPath = req.url;
-  const upstream = http.request({ hostname: '127.0.0.1', port: 40000, method: 'GET', path: targetPath, headers: req.headers });
+  const remote = req.socket.remoteAddress || '';
+  const headers = { ...req.headers };
+  headers['x-forwarded-for'] = req.headers['x-forwarded-for'] ? `${req.headers['x-forwarded-for']},${remote}` : remote;
+  const upstream = http.request({ hostname: '127.0.0.1', port: 40000, method: 'GET', path: targetPath, headers });
   upstream.on('upgrade', (response, upstreamSocket, upstreamHead) => {
     const status = `HTTP/${response.httpVersion} ${response.statusCode} ${response.statusMessage}\r\n`;
     const headers = response.rawHeaders.reduce((out, value, index, all) => index % 2 === 0 ? out + `${value}: ${all[index + 1]}\r\n` : out, '');
