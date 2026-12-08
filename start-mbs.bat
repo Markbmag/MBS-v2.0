@@ -3,6 +3,13 @@ rem One MBS startup: API server on 40000, client pages on 30000.
 rem Ncode starts inside the MBS API process tree; it does not open another port.
 cd /d "%~dp0"
 
+node -e "const [major,minor]=process.versions.node.split('.').map(Number);process.exit((major===20&&minor>=19)||(major>=22&&(major>22||minor>=12))?0:1)"
+if errorlevel 1 (
+  echo MBS requires Node.js 20.19+ or 22.12+. Update Node.js and run this file again.
+  pause
+  exit /b 1
+)
+
 if not exist "node_modules\xlsx-js-style\package.json" (
   echo Installing shared MBS Node dependencies...
   call npm install --no-audit --no-fund
