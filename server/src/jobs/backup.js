@@ -1,4 +1,4 @@
-// Ночная резервная копия своей БД (notes / mbs) и папки uploads/.
+// Ночная резервная копия БД NOTES, папки uploads/ и файлов вложений Kanban.
 //
 // Включается только если в .env задан BACKUP_DIR (папка на этом сервере или сетевая
 // папка, например \\server\share\mbs-backup). Без него ничего не делается и не пишется.
@@ -6,13 +6,15 @@
 //   BACKUP_DIR=D:\mbs-backup     — куда сохранять (обязательно для включения)
 //   BACKUP_TIME=03:30            — время запуска (по часам сервера)
 //   BACKUP_KEEP_DAYS=14          — сколько дней хранить копии БД
-//   BACKUP_UPLOADS=true          — копировать ли фото (uploads/); false — не копировать
+//   BACKUP_UPLOADS=true          — копировать ли server/uploads; false — не копировать
+//   BACKUP_KANBAN=true           — копировать ли server/data/workspaces/kanban; false — не копировать
 //
 // Что получается в BACKUP_DIR:
 //   mbs_2026-11-07_0330.sql   — все таблицы БД notes: структура и данные (обычный SQL,
 //                               открывается/восстанавливается любым клиентом MySQL, напр. HeidiSQL)
-//   uploads/                  — зеркало server/uploads (новые фото докопируются каждую ночь;
-//                               фото, удалённые программой, удаляются из копии через BACKUP_KEEP_DAYS дней)
+//   uploads/                  — зеркало server/uploads
+//   workspaces/kanban/         — вложения карточек из server/data/workspaces/kanban
+//                               Удалённые исходники удаляются из копии через BACKUP_KEEP_DAYS дней
 //
 // БД только читается. Ошибки пишутся в лог и в /api/health, работу сервера они не прерывают.
 
@@ -25,7 +27,9 @@ const DIR = process.env.BACKUP_DIR ? path.resolve(process.env.BACKUP_DIR) : null
 const TIME = /^\d{1,2}:\d{2}$/.test(process.env.BACKUP_TIME || '') ? process.env.BACKUP_TIME : '03:30';
 const KEEP_DAYS = Number(process.env.BACKUP_KEEP_DAYS) > 0 ? Number(process.env.BACKUP_KEEP_DAYS) : 14;
 const WITH_UPLOADS = process.env.BACKUP_UPLOADS !== 'false';
+const WITH_KANBAN_FILES = process.env.BACKUP_KANBAN !== 'false';
 const UPLOADS_DIR = path.join(SERVER_DIR, 'uploads');
+const KANBAN_FILES_DIR = path.join(SERVER_DIR, 'data', 'workspaces', 'kanban');
 const ROWS_PER_INSERT = 200;
 
 const state = { running: false, lastRun: null, lastRunDate: null };
@@ -35,7 +39,7 @@ const localDate = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.ge
 
 function status() {
   if (!DIR) return { enabled: false, note: 'BACKUP_DIR не задан в .env' };
-  return { enabled: true, dir: DIR, time: TIME, keepDays: KEEP_DAYS, uploads: WITH_UPLOADS, running: state.running, lastRun: state.lastRun };
+  return { enabled: true, dir: DIR, time: TIME, keepDays: KEEP_DAYS, uploads: WITH_UPLOADS, kanbanFiles: WITH_KANBAN_FILES, running: state.running, lastRun: state.lastRun };
 }
 
 // Значение для INSERT. JSON-столбцы mysql2 отдаёт объектами — их нужно сохранить как текст JSON.
@@ -119,35 +123,50 @@ function removeOldDumps() {
   return removed;
 }
 
-// Зеркало uploads/: копирует новые и изменённые файлы. Копии файлов, которых больше нет
-// в uploads/ (их удалила программа по сроку хранения), удаляются спустя KEEP_DAYS дней.
-function mirrorUploads() {
-  const target = path.join(DIR, 'uploads');
+// Зеркалирование файловых каталогов. Удалённые исходники остаются в резервной копии
+// KEEP_DAYS дней, затем удаляются; новые и изменённые файлы копируются сразу.
+function mirrorDirectory(sourceRoot, targetRoot) {
   let copied = 0;
   let removed = 0;
   const limit = Date.now() - KEEP_DAYS * 86400000;
   (function walk(rel) {
-    const src = path.join(UPLOADS_DIR, rel);
-    const dst = path.join(target, rel);
+    const src = path.join(sourceRoot, rel);
+    const dst = path.join(targetRoot, rel);
     const srcNames = fs.existsSync(src) ? fs.readdirSync(src, { withFileTypes: true }) : [];
     if (srcNames.length) fs.mkdirSync(dst, { recursive: true });
     for (const e of srcNames) {
       const r = path.join(rel, e.name);
       if (e.isDirectory()) { walk(r); continue; }
-      const s = path.join(UPLOADS_DIR, r);
-      const d = path.join(target, r);
-      const ss = fs.statSync(s);
-      if (!fs.existsSync(d) || fs.statSync(d).size !== ss.size) { fs.copyFileSync(s, d); copied++; }
+      const sourceFile = path.join(sourceRoot, r);
+      const targetFile = path.join(targetRoot, r);
+      const sourceStat = fs.statSync(sourceFile);
+      const targetStat = fs.existsSync(targetFile) ? fs.statSync(targetFile) : null;
+      if (!targetStat || targetStat.size !== sourceStat.size || targetStat.mtimeMs < sourceStat.mtimeMs) {
+        fs.mkdirSync(path.dirname(targetFile), { recursive: true });
+        fs.copyFileSync(sourceFile, targetFile);
+        copied++;
+      }
     }
     if (fs.existsSync(dst)) {
       for (const e of fs.readdirSync(dst, { withFileTypes: true })) {
-        if (e.isDirectory()) { if (!fs.existsSync(path.join(src, e.name))) walk(path.join(rel, e.name)); continue; }
-        const d = path.join(dst, e.name);
-        if (!fs.existsSync(path.join(src, e.name)) && fs.statSync(d).mtimeMs < limit) { fs.unlinkSync(d); removed++; }
+        if (e.isDirectory()) { walk(path.join(rel, e.name)); continue; }
+        const targetFile = path.join(dst, e.name);
+        if (!fs.existsSync(path.join(src, e.name)) && fs.statSync(targetFile).mtimeMs < limit) {
+          fs.unlinkSync(targetFile);
+          removed++;
+        }
       }
     }
   })('');
   return { copied, removed };
+}
+
+function mirrorUploads() {
+  return mirrorDirectory(UPLOADS_DIR, path.join(DIR, 'uploads'));
+}
+
+function mirrorKanbanFiles() {
+  return mirrorDirectory(KANBAN_FILES_DIR, path.join(DIR, 'workspaces', 'kanban'));
 }
 
 async function runBackup() {
@@ -160,9 +179,14 @@ async function runBackup() {
     Object.assign(result, await dumpDatabase(started));
     result.oldDumpsRemoved = removeOldDumps();
     if (WITH_UPLOADS) result.uploads = mirrorUploads();
+    if (WITH_KANBAN_FILES) result.kanbanFiles = mirrorKanbanFiles();
     result.ok = true;
+    const fileCopies = [
+      result.uploads && `uploads: ${result.uploads.copied} скопировано, ${result.uploads.removed} удалено`,
+      result.kanbanFiles && `Kanban: ${result.kanbanFiles.copied} скопировано, ${result.kanbanFiles.removed} удалено`,
+    ].filter(Boolean).join('; ');
     console.log(`[BACKUP] Готово: ${result.file} (${result.tables} таблиц, ${result.rows} строк, ${(result.sizeBytes / 1048576).toFixed(1)} МБ)` +
-      (result.uploads ? `; фото: скопировано ${result.uploads.copied}, удалено старых ${result.uploads.removed}` : ''));
+      (fileCopies ? `; ${fileCopies}` : ''));
   } catch (err) {
     result.error = err.code || err.message;
     console.error('[BACKUP] Ошибка резервного копирования:', err.message);
