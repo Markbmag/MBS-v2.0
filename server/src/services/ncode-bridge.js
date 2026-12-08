@@ -17,6 +17,7 @@ const REQUIREMENTS = path.join(ROOT, 'server', 'workspace-requirements.txt');
 const MARKER = path.join(VENV, '.mbs-requirements.sha256');
 
 let child = null;
+let startingPromise = null;
 let readyPromise = null;
 let readyResolve = null;
 let readyReject = null;
@@ -130,44 +131,55 @@ function onProcessExit(code, signal) {
 
 async function start() {
   if (child) return readyPromise;
-  await ensurePythonEnvironment();
-  child = spawn(PYTHON, [path.join(ROOT, 'server', 'ncode_bridge.py')], {
-    cwd: PYTHON_ROOT,
-    env: {
-      ...process.env,
-      PYTHONUNBUFFERED: '1',
-      PYTHONIOENCODING: 'utf-8',
-      PYTHONPATH: [PYTHON_ROOT, process.env.PYTHONPATH || ''].filter(Boolean).join(path.delimiter),
-    },
-    stdio: ['pipe', 'pipe', 'inherit'],
-    windowsHide: true,
-  });
-  const current = child;
-  const lines = readline.createInterface({ input: current.stdout });
-  lines.on('line', (line) => {
-    try { handleMessage(JSON.parse(line)); }
-    catch (error) { console.error('[Ncode IPC] Invalid message:', error.message); }
-  });
-  current.on('error', (error) => {
-    if (readyReject) readyReject(error);
-    onProcessExit(null, error.message);
-  });
-  current.on('exit', onProcessExit);
-  readyPromise = new Promise((resolve, reject) => {
-    readyResolve = resolve;
-    readyReject = reject;
-    readyTimer = setTimeout(() => {
-      if (readyReject) {
-        readyReject(new Error('Ncode did not become ready within 120 seconds'));
-        readyResolve = null;
-        readyReject = null;
-        readyTimer = null;
-        if (child) child.kill();
-      }
-    }, 120000);
-    readyTimer.unref();
-  });
-  return readyPromise;
+  if (startingPromise) return startingPromise;
+
+  startingPromise = (async () => {
+    await ensurePythonEnvironment();
+    if (child) return readyPromise;
+    child = spawn(PYTHON, [path.join(ROOT, 'server', 'ncode_bridge.py')], {
+      cwd: PYTHON_ROOT,
+      env: {
+        ...process.env,
+        PYTHONUNBUFFERED: '1',
+        PYTHONIOENCODING: 'utf-8',
+        PYTHONPATH: [PYTHON_ROOT, process.env.PYTHONPATH || ''].filter(Boolean).join(path.delimiter),
+      },
+      stdio: ['pipe', 'pipe', 'inherit'],
+      windowsHide: true,
+    });
+    const current = child;
+    const lines = readline.createInterface({ input: current.stdout });
+    lines.on('line', (line) => {
+      try { handleMessage(JSON.parse(line)); }
+      catch (error) { console.error('[Ncode IPC] Invalid message:', error.message); }
+    });
+    current.on('error', (error) => {
+      if (readyReject) readyReject(error);
+      onProcessExit(null, error.message);
+    });
+    current.on('exit', onProcessExit);
+    readyPromise = new Promise((resolve, reject) => {
+      readyResolve = resolve;
+      readyReject = reject;
+      readyTimer = setTimeout(() => {
+        if (readyReject) {
+          readyReject(new Error('Ncode did not become ready within 120 seconds'));
+          readyResolve = null;
+          readyReject = null;
+          readyTimer = null;
+          if (child) child.kill();
+        }
+      }, 120000);
+      readyTimer.unref();
+    });
+    return readyPromise;
+  })();
+
+  try {
+    return await startingPromise;
+  } finally {
+    startingPromise = null;
+  }
 }
 
 function makeScope(req, pathname) {
@@ -205,7 +217,16 @@ function makeScope(req, pathname) {
   };
 }
 
-function httpMiddleware(req, res, next) {
+async function httpMiddleware(req, res, next) {
+  // The MBS HTTP listener may start before Python's first-run venv setup finishes.
+  // Wait for the shared startup promise so the first Kanban request does not fail
+  // with a transient 503 while dependencies are being installed.
+  try {
+    if (!child) await start();
+  } catch (error) {
+    res.status(503).json({ detail: 'Ncode backend could not start', error: error.message });
+    return;
+  }
   if (!child) {
     res.status(503).json({ detail: 'Ncode IPC is not running. Restart the MBS backend.' });
     return;
