@@ -7,11 +7,11 @@ const path = require('path');
 const root = path.resolve(__dirname, '..');
 const ncode = path.join(root, 'services', 'ncode');
 const frontend = path.join(ncode, 'frontend');
-const npm = process.platform === 'win32' ? 'npm.cmd' : 'npm';
+const npm = 'npm';
 
 function run(command, args, cwd, env = process.env) {
   const result = spawnSync(command, args, {
-    cwd, env, stdio: 'inherit', windowsHide: true,
+    cwd, env, stdio: 'inherit', windowsHide: true, shell: process.platform === 'win32',
   });
   if (result.error) throw result.error;
   if (result.status !== 0) process.exit(result.status || 1);
