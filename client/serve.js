@@ -53,15 +53,24 @@ function sendFile(req, res, file) {
 }
 
 function proxyNcodeApi(req, res) {
-  const targetPath = req.url.replace(/^\/ncode-api/, '') || '/';
-  const headers = { ...req.headers, host: '127.0.0.1:4082' };
-  const upstream = http.request({ hostname: '127.0.0.1', port: 4082, method: req.method, path: targetPath, headers }, (up) => {
+  const remote = req.socket.remoteAddress || '';
+  const headers = { ...req.headers, host: API.host };
+  headers['x-forwarded-for'] = req.headers['x-forwarded-for'] ? `${req.headers['x-forwarded-for']},${remote}` : remote;
+  const upstream = http.request({
+    hostname: API.hostname,
+    port: API.port || 80,
+    method: req.method,
+    path: req.url,
+    headers,
+  }, (up) => {
     res.writeHead(up.statusCode, up.headers);
     up.pipe(res);
   });
   upstream.on('error', (err) => {
-    if (!res.headersSent) { res.writeHead(502, { 'Content-Type': 'application/json; charset=utf-8' }); res.end(JSON.stringify({ detail: 'Ncode API недоступен', error: err.code || err.message })); }
-    else res.destroy();
+    if (!res.headersSent) {
+      res.writeHead(502, { 'Content-Type': 'application/json; charset=utf-8' });
+      res.end(JSON.stringify({ detail: 'Ncode API недоступен', error: err.code || err.message }));
+    } else res.destroy();
   });
   req.pipe(upstream);
 }
@@ -113,20 +122,35 @@ const server = http.createServer((req, res) => {
 
 server.on('upgrade', (req, socket, head) => {
   if (!req.url.startsWith('/ncode-api/ws/')) { socket.destroy(); return; }
-  const targetPath = req.url.replace(/^\/ncode-api/, '');
-  const upstream = http.request({ hostname: '127.0.0.1', port: 4082, method: 'GET', path: targetPath, headers: req.headers });
+  const remote = socket.remoteAddress || '';
+  const headers = {
+    ...req.headers,
+    host: API.host,
+    'x-forwarded-for': req.headers['x-forwarded-for'] ? `${req.headers['x-forwarded-for']},${remote}` : remote,
+  };
+  const upstream = http.request({
+    hostname: API.hostname,
+    port: API.port || 80,
+    method: 'GET',
+    path: req.url,
+    headers,
+  });
   upstream.on('upgrade', (response, upstreamSocket, upstreamHead) => {
-    const status = `HTTP/${response.httpVersion} ${response.statusCode} ${response.statusMessage}\r\n`;
-    const headers = response.rawHeaders.reduce((out, value, index, all) => index % 2 === 0 ? out + `${value}: ${all[index + 1]}\r\n` : out, '');
-    socket.write(status + headers + '\r\n');
+    const status = `HTTP/${response.httpVersion} ${response.statusCode} ${response.statusMessage}\\r\\n`;
+    const responseHeaders = response.rawHeaders.reduce(
+      (out, value, index, all) => index % 2 === 0 ? out + `${value}: ${all[index + 1]}\\r\\n` : out,
+      '',
+    );
+    socket.write(status + responseHeaders + '\\r\\n');
     if (upstreamHead.length) socket.write(upstreamHead);
     if (head.length) upstreamSocket.write(head);
     upstreamSocket.pipe(socket).pipe(upstreamSocket);
   });
+  upstream.on('response', () => socket.destroy());
   upstream.on('error', () => socket.destroy());
   upstream.end();
 });
 
 server.listen(PORT, '0.0.0.0', () => {
-  console.log(`[client] Страницы: http://0.0.0.0:${PORT}  (API: ${API.origin})`);
+  console.log(`[client] Страницы: http://0.0.0.0:${PORT}  (MBS/Ncode API: ${API.origin})`);
 });
