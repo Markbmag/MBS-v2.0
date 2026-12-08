@@ -32,7 +32,7 @@ from fastapi import HTTPException
 from sqlalchemy import case, delete, func, insert, or_, select, update
 from sqlalchemy.engine import Connection, Engine
 
-from ..appdb import AppDB, User
+from ..appdb import User, groups_table, users_table
 from .attachments import INLINE, FileStore, is_image
 from .events import BoardEvents
 from .tables import (
@@ -169,6 +169,25 @@ def _roles(conn: Connection, user: User, board_ids: Iterable[int] | None = None)
     return out
 
 
+def _names(conn: Connection, ids: Iterable[int | None]) -> dict[int, str]:
+    """user id -> username, deleted users (negative ids) included."""
+    wanted = {i for i in ids if i is not None}
+    out: dict[int, str] = {0: "anonymous"} if 0 in wanted else {}
+    pos = [i for i in wanted if i > 0]
+    neg = [i for i in wanted if i < 0]
+    if pos:
+        out.update({r.id: r.username for r in conn.execute(
+            select(users_table.c.id, users_table.c.username).where(users_table.c.id.in_(pos)))})
+    if neg:
+        for r in conn.execute(select(activity_table.c.user_id, activity_table.c.details).where(
+                activity_table.c.action == TOMBSTONE, activity_table.c.user_id.in_(neg))):
+            try:
+                out[r.user_id] = json.loads(r.details or "{}").get("username") or "?"
+            except ValueError:
+                out[r.user_id] = "?"
+    return out
+
+
 def _renumber_if_needed(conn: Connection, table: Any, cond: Any) -> bool:
     rows = conn.execute(select(table.c.id, table.c.position).where(cond).order_by(table.c.position, table.c.id)).all()
     pos = [r.position for r in rows]
@@ -202,35 +221,9 @@ def attachment_json(a: Any, names: dict[int, str]) -> dict[str, Any]:
 
 
 class KanbanStore:
-    def __init__(self, engine: Engine, files: FileStore, events: BoardEvents, app_db: AppDB,
-                 link_names: LinkNames | None = None):
+    def __init__(self, engine: Engine, files: FileStore, events: BoardEvents, link_names: LinkNames | None = None):
         self.engine, self.files, self.events = engine, files, events
-        self.app_db = app_db
         self.link_names = link_names
-
-    def _names(self, conn: Connection, ids: Iterable[int | None]) -> dict[int, str]:
-        """Resolve account names through AppDB; deleted-account tombstones stay in NOTES."""
-        wanted = {i for i in ids if i is not None}
-        out: dict[int, str] = {0: "anonymous"} if 0 in wanted else {}
-        for uid in (i for i in wanted if i > 0):
-            person = self.app_db.get_user(uid)
-            if person is not None:
-                out[uid] = person.username
-        neg = [i for i in wanted if i < 0]
-        if neg:
-            for r in conn.execute(select(activity_table.c.user_id, activity_table.c.details).where(
-                    activity_table.c.action == TOMBSTONE, activity_table.c.user_id.in_(neg))):
-                try:
-                    out[r.user_id] = json.loads(r.details or "{}").get("username") or "?"
-                except ValueError:
-                    out[r.user_id] = "?"
-        return out
-
-    def _group_names(self, ids: Iterable[int | None]) -> dict[int, str]:
-        wanted = {i for i in ids if i is not None}
-        if not wanted:
-            return {}
-        return {g["id"]: g["name"] for g in self.app_db.list_groups() if g["id"] in wanted}
 
     @contextmanager
     def _write(self, user: User) -> Iterator[_Tx]:
@@ -317,8 +310,9 @@ class KanbanStore:
             counts[(r[0], bool(r[1]))] = r[2]
         # who is on each board, in words on the boards page ("carol, alice and 2 others")
         member_rows = conn.execute(select(m.c.board_id, m.c.user_id, m.c.group_id).where(m.c.board_id.in_(ids))).all()
-        names = self._names(conn, [r.owner_id for r in rows] + [r.user_id for r in member_rows if r.user_id is not None])
-        group_names = self._group_names(r.group_id for r in member_rows if r.group_id is not None)
+        names = _names(conn, [r.owner_id for r in rows] + [r.user_id for r in member_rows if r.user_id is not None])
+        group_names = {g.id: g.name for g in conn.execute(select(groups_table.c.id, groups_table.c.name).where(
+            groups_table.c.id.in_({r.group_id for r in member_rows if r.group_id is not None})))}
         member_names: dict[int, list[str]] = {}
         for r in member_rows:
             label = names.get(r.user_id) if r.user_id is not None else group_names.get(r.group_id)
@@ -390,8 +384,10 @@ class KanbanStore:
             summaries = self._summaries(conn, cards, board_id=board_id)
             assigned = {uid for c in summaries for uid in c["assignees"]}
             # everyone who can be assigned (active users), plus disabled ones still assigned here
-            people = [p for p in self.app_db.list_users() if p.is_active or p.id in assigned]
-            groups = self.app_db.list_groups()
+            people = conn.execute(select(users_table.c.id, users_table.c.username, users_table.c.is_active).where(
+                or_(users_table.c.is_active.is_(True), users_table.c.id.in_(sorted(assigned))),
+            ).order_by(users_table.c.username)).all()
+            groups = conn.execute(select(groups_table.c.id, groups_table.c.name).order_by(groups_table.c.name)).all()
             return {
                 "board": {**self._board_summaries(conn, user, [acc.board])[0], "finished_earlier": earlier},
                 "columns": [_column_json(c) for c in columns],
@@ -400,7 +396,7 @@ class KanbanStore:
                 "cards": summaries,
                 "people": [{"id": p.id, "username": p.username, **({} if p.is_active else {"active": False})}
                            for p in people],
-                "groups": [{"id": g["id"], "name": g["name"]} for g in groups],
+                "groups": [{"id": g.id, "name": g.name} for g in groups],
             }
 
     def update_board(self, user: User, board_id: int, changes: dict[str, Any]) -> dict[str, Any]:
@@ -440,9 +436,10 @@ class KanbanStore:
     def _members(self, conn: Connection, board_id: int) -> list[dict[str, Any]]:
         m = board_members_table
         rows = conn.execute(select(m).where(m.c.board_id == board_id).order_by(m.c.id)).all()
-        names = self._names(conn, [r.user_id for r in rows if r.user_id is not None])
+        names = _names(conn, [r.user_id for r in rows if r.user_id is not None])
         gids = [r.group_id for r in rows if r.group_id is not None]
-        groups = self._group_names(gids)
+        groups = {g.id: g.name for g in conn.execute(
+            select(groups_table.c.id, groups_table.c.name).where(groups_table.c.id.in_(gids)))} if gids else {}
         out = [{
             "id": r.id, "user": r.user_id, "group": r.group_id, "role": r.role,
             "name": names.get(r.user_id) if r.user_id is not None else groups.get(r.group_id),
@@ -462,11 +459,11 @@ class KanbanStore:
                     wanted[key] = role
             uids = [k[1] for k in wanted if k[0] == "user"]
             gids = [k[1] for k in wanted if k[0] == "group"]
-            known_users = {uid for uid in uids if self.app_db.get_user(uid) is not None}
+            known_users = {r.id for r in conn.execute(select(users_table.c.id).where(users_table.c.id.in_(uids)))}
             for uid in uids:
                 if uid not in known_users:
                     raise HTTPException(status_code=400, detail=f"Unknown user id {uid}")
-            known_groups = {g["id"] for g in self.app_db.list_groups()}
+            known_groups = {r.id for r in conn.execute(select(groups_table.c.id).where(groups_table.c.id.in_(gids)))}
             for gid in gids:
                 if gid not in known_groups:
                     raise HTTPException(status_code=400, detail=f"Unknown group id {gid}")
@@ -623,7 +620,7 @@ class KanbanStore:
                 "checklist": {"done": done, "total": total}, "comments": comments.get(c.id, 0),
                 "attachments": files.get(c.id, 0), "cover": covers.get(c.id),
                 "completed_at": c.completed_at, "updated_at": c.updated_at, "updated_by": c.updated_by,
-                "repeat": c.repeat_rule,
+                "repeat": c.repeat,
             })
         return out
 
@@ -639,7 +636,7 @@ class KanbanStore:
         history = conn.execute(select(activity_table).where(activity_table.c.card_id == card_id)
                                .order_by(activity_table.c.created_at.desc(), activity_table.c.id.desc())
                                .limit(HISTORY_LIMIT)).all()
-        names = self._names(conn, [c.created_by, *(x.user_id for x in comments), *(f.uploaded_by for f in files),
+        names = _names(conn, [c.created_by, *(x.user_id for x in comments), *(f.uploaded_by for f in files),
                               *(h.user_id for h in history)])
         out.update({
             "description": c.description,
@@ -727,7 +724,7 @@ class KanbanStore:
             # a task in a "done" stage without a finish time counts as done long ago
             cards = [s for s in self._summaries(conn, rows) if not (s["column_id"] in done_cols and s["completed_at"] is None)]
             people = sorted({uid for s in cards for uid in s["assignees"]})
-            names = self._names(conn, people)
+            names = _names(conn, people)
             by_board: dict[int, list[dict[str, Any]]] = {}
             for col in columns:
                 by_board.setdefault(col.board_id, []).append(_column_json(col))
@@ -768,11 +765,12 @@ class KanbanStore:
             rows = conn.execute(select(activity_table).where(activity_table.c.board_id == board_id)
                                 .order_by(activity_table.c.created_at.desc(), activity_table.c.id.desc())
                                 .limit(limit)).all()
-            names = self._names(conn, [h.user_id for h in rows])
+            names = _names(conn, [h.user_id for h in rows])
             return [_history_json(h, names) for h in rows]
 
     def _check_people(self, conn: Connection, ids: list[int]) -> None:
-        active = {uid for uid in ids if (person := self.app_db.get_user(uid)) is not None and person.is_active}
+        active = {r.id for r in conn.execute(select(users_table.c.id).where(
+            users_table.c.id.in_(ids), users_table.c.is_active.is_(True)))}
         for uid in ids:
             if uid not in active:
                 raise HTTPException(status_code=400, detail=f"Unknown user id {uid}")
@@ -808,7 +806,7 @@ class KanbanStore:
                 board_id=board_id, column_id=column_id, title=title, description=description, priority=priority,
                 start_date=start, due_date=due, position=self._top(conn, column_id) if position is None else position,
                 archived=False, completed_at=tx.now if col.is_done else None, created_by=user.id,
-                repeat_rule=repeat if repeat in REPEATS else None,
+                repeat=repeat if repeat in REPEATS else None,
                 created_at=tx.now, updated_at=tx.now, updated_by=user.username,
             )).inserted_primary_key[0])
             for uid in people:
@@ -843,7 +841,7 @@ class KanbanStore:
                 new_repeat = changes["repeat"] if changes["repeat"] in REPEATS else None
                 if new_repeat != c.repeat:
                     diff["repeat"] = [c.repeat, new_repeat]
-                    values["repeat_rule"] = new_repeat
+                    values["repeat"] = new_repeat
             _check_dates(values.get("start_date", c.start_date), values.get("due_date", c.due_date))
             if values:
                 conn.execute(update(cards_table).where(cards_table.c.id == card_id).values(**values))
@@ -858,7 +856,7 @@ class KanbanStore:
                                                                     card_assignees_table.c.user_id.in_(removed)))
                     for uid in added:
                         conn.execute(insert(card_assignees_table).values(card_id=card_id, user_id=uid))
-                    names = self._names(conn, added + removed)
+                    names = _names(conn, added + removed)
                     diff["assignees"] = {"added": [names.get(u) for u in added], "removed": [names.get(u) for u in removed]}
             if changes.get("assignee_names") is not None:
                 new_names = clean_names(changes["assignee_names"])
@@ -935,7 +933,7 @@ class KanbanStore:
         nid = int(conn.execute(insert(cards_table).values(
             board_id=c.board_id, column_id=first.id, title=c.title, description=c.description, priority=c.priority,
             start_date=start, due_date=due.isoformat(), position=self._top(conn, first.id), archived=False,
-            completed_at=None, repeat_rule=c.repeat_rule, created_by=tx.user.id, created_at=tx.now, updated_at=tx.now,
+            completed_at=None, repeat=c.repeat, created_by=tx.user.id, created_at=tx.now, updated_at=tx.now,
             updated_by=tx.user.username,
         )).inserted_primary_key[0])
         for r in conn.execute(select(card_assignees_table.c.user_id).where(card_assignees_table.c.card_id == c.id)):
@@ -951,7 +949,7 @@ class KanbanStore:
         for r in conn.execute(select(card_links_table).where(card_links_table.c.card_id == c.id)):
             conn.execute(insert(card_links_table).values(card_id=nid, kind=r.kind, target_id=r.target_id,
                                                          added_by=r.added_by, created_at=tx.now))
-        conn.execute(update(cards_table).where(cards_table.c.id == c.id).values(repeat_rule=None))
+        conn.execute(update(cards_table).where(cards_table.c.id == c.id).values(repeat=None))
         tx.log(c.board_id, "card_repeated", nid, title=c.title, due=due.isoformat(), column=first.name)
         return {"id": nid, "due_date": due.isoformat(), "column": first.name}
 
@@ -1087,7 +1085,7 @@ class KanbanStore:
             )).inserted_primary_key[0])
             tx.log(c.board_id, "attachment_added", card_id, attachment_id=aid, filename=filename)
             row = tx.conn.execute(select(attachments_table).where(attachments_table.c.id == aid)).one()
-            return {**attachment_json(row, self._names(tx.conn, [user.id])), "card": self._card_full(tx.conn, user, card_id)}
+            return {**attachment_json(row, _names(tx.conn, [user.id])), "card": self._card_full(tx.conn, user, card_id)}
 
     def attachment_for_thumb(self, user: User, att_id: int) -> int:
         """The board id when the user may give this attachment a preview."""
@@ -1105,7 +1103,7 @@ class KanbanStore:
                 tx.files.append((c.board_id, [row.thumb]))
             tx.event(c.board_id, "attachment_preview", c.id)  # not a change worth a history row
             new = tx.conn.execute(select(attachments_table).where(attachments_table.c.id == att_id)).one()
-            return attachment_json(new, self._names(tx.conn, [new.uploaded_by]))
+            return attachment_json(new, _names(tx.conn, [new.uploaded_by]))
 
     def delete_attachment(self, user: User, att_id: int) -> dict[str, Any]:
         with self._write(user) as tx:
@@ -1123,35 +1121,8 @@ class KanbanStore:
             return row, int(card.board_id)
 
 
-    # ------------------------------------------------------------------ user/group cleanup
-    def forget_user(self, user_id: int, username: str) -> None:
-        """Clean Kanban references in a NOTES transaction after AppDB commits user deletion."""
-        with self.engine.begin() as conn:
-            conn.execute(delete(card_assignees_table).where(card_assignees_table.c.user_id == user_id))
-            conn.execute(delete(board_members_table).where(board_members_table.c.user_id == user_id))
-            refs = [(comments_table, comments_table.c.user_id), (cards_table, cards_table.c.created_by),
-                    (attachments_table, attachments_table.c.uploaded_by), (activity_table, activity_table.c.user_id),
-                    (boards_table, boards_table.c.owner_id)]
-            if not any(conn.execute(select(col).where(col == user_id).limit(1)).first() for _table, col in refs):
-                return
-            lowest = conn.execute(select(func.min(activity_table.c.user_id)).where(
-                activity_table.c.action == TOMBSTONE)).scalar()
-            tomb = min(lowest or 0, 0) - 1
-            conn.execute(insert(activity_table).values(
-                board_id=0, user_id=tomb, action=TOMBSTONE, created_at=time.time(),
-                details=json.dumps({"username": username}, ensure_ascii=False),
-            ))
-            for table, col in refs:
-                conn.execute(update(table).where(col == user_id).values({col.name: tomb}))
-
-    def forget_group(self, group_id: int) -> None:
-        """Remove group board memberships in a separate NOTES transaction."""
-        with self.engine.begin() as conn:
-            conn.execute(delete(board_members_table).where(board_members_table.c.group_id == group_id))
-
 def _column_json(c: Any) -> dict[str, Any]:
     return {"id": c.id, "name": c.name, "color": c.color, "position": c.position, "is_done": bool(c.is_done)}
-
 
 
 def _history_json(h: Any, names: dict[int, str]) -> dict[str, Any]:
@@ -1163,3 +1134,27 @@ def _history_json(h: Any, names: dict[int, str]) -> dict[str, Any]:
             "action": h.action, "details": details, "created_at": h.created_at}
 
 
+# ---------------------------------------------------------------------- users and groups going away
+def forget_user(conn: Connection, user_id: int, username: str) -> None:
+    """Inside the transaction that deletes a user (AppDB.delete_user): their cards, comments, files
+    and history stay under a tombstone id that keeps the name; assignments and memberships go."""
+    conn.execute(delete(card_assignees_table).where(card_assignees_table.c.user_id == user_id))
+    conn.execute(delete(board_members_table).where(board_members_table.c.user_id == user_id))
+    refs = [(comments_table, comments_table.c.user_id), (cards_table, cards_table.c.created_by),
+            (attachments_table, attachments_table.c.uploaded_by), (activity_table, activity_table.c.user_id),
+            (boards_table, boards_table.c.owner_id)]
+    if not any(conn.execute(select(col).where(col == user_id).limit(1)).first() for _t, col in refs):
+        return
+    lowest = conn.execute(select(func.min(activity_table.c.user_id)).where(activity_table.c.action == TOMBSTONE)).scalar()
+    tomb = min(lowest or 0, 0) - 1
+    conn.execute(insert(activity_table).values(
+        board_id=0, user_id=tomb, action=TOMBSTONE, created_at=time.time(),
+        details=json.dumps({"username": username}, ensure_ascii=False),
+    ))
+    for table, col in refs:
+        conn.execute(update(table).where(col == user_id).values({col.name: tomb}))
+
+
+def forget_group(conn: Connection, group_id: int) -> None:
+    """Inside the transaction that deletes a group: its board memberships go."""
+    conn.execute(delete(board_members_table).where(board_members_table.c.group_id == group_id))
