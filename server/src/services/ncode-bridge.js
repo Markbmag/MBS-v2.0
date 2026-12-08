@@ -150,6 +150,7 @@ async function start() {
       ...process.env,
       NCODE_APP_DB: appDb,
       PYTHONUNBUFFERED: '1',
+      PYTHONIOENCODING: 'utf-8',
       PYTHONPATH: [PYTHON_ROOT, process.env.PYTHONPATH || ''].filter(Boolean).join(path.delimiter),
     },
     stdio: ['pipe', 'pipe', 'inherit'],
