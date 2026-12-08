@@ -1,7 +1,27 @@
 @echo off
-rem Starts MBS Quality: API server (port 40000) and pages (port 30000).
-rem Each runs under a watchdog that restarts it if it stops. Logs: logs\
+rem One MBS startup: API server on 40000, client pages on 30000.
+rem Ncode starts inside the MBS API process tree; it does not open another port.
 cd /d "%~dp0"
+
+if not exist "node_modules\xlsx-js-style\package.json" (
+  echo Installing shared MBS Node dependencies...
+  call npm install --no-audit --no-fund
+  if errorlevel 1 (
+    echo Shared MBS dependency installation failed.
+    pause
+    exit /b 1
+  )
+)
+
+if not exist "server\node_modules\express\package.json" if not exist "node_modules\express\package.json" (
+  echo Installing MBS API dependencies...
+  call npm install --prefix server --no-audit --no-fund
+  if errorlevel 1 (
+    echo MBS API dependency installation failed.
+    pause
+    exit /b 1
+  )
+)
 
 if exist "client\dist\index.html" if exist ".mbs-build\frontend\dist\index.html" goto START
 
@@ -9,7 +29,7 @@ if not exist "client\node_modules\.bin\vite.cmd" (
   echo Installing MBS client dependencies...
   call npm install --prefix client --no-audit --no-fund
   if errorlevel 1 (
-    echo Dependency installation failed. See the messages above.
+    echo MBS client dependency installation failed.
     pause
     exit /b 1
   )
