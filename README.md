@@ -60,6 +60,8 @@ Open `/kanban` or `/search-engine` from the MBS client. Both use the shared
 MBS password and the common system identity `MBS`; there are no Ncode user
 accounts. Kanban requires all 13 `mbs_kanban_*` tables in `NOTES`, including
 `mbs_kanban_cards.repeat_rule`. MBS checks the tables and columns at startup.
+Other Ncode support tables are created automatically in `NOTES`; `mbs_users` holds
+only the technical `MBS` identity, and Ncode login/accounts are disabled.
 
 After pulling frontend source changes, run `build-pages.bat` to rebuild both
 frontends, then start MBS with `start-mbs.bat`.
