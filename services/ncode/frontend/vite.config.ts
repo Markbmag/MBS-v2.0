@@ -1,9 +1,7 @@
 import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vite'
 
-// https://vite.dev/config/
+// This frontend is built into MBS; it has no standalone dev or preview server.
 export default defineConfig({
   plugins: [react()],
-  server: { host: '127.0.0.1', port: 30000, strictPort: true },
-  preview: { host: '127.0.0.1', port: 30000, strictPort: true },
 })
