@@ -1,4 +1,5 @@
 const { spawn, spawnSync } = require('node:child_process');
+const fs = require('node:fs');
 const path = require('node:path');
 
 const root = path.resolve(__dirname, '..');
@@ -12,12 +13,16 @@ function run(command, args, cwd, env = process.env) {
   if (result.status !== 0) process.exit(result.status || 1);
 }
 
-if (!require('node:fs').existsSync(ncodePackage)) {
+if (!fs.existsSync(ncodePackage)) {
+  console.log('[Ncode] Initializing source submodule...');
+  run('git', ['submodule', 'update', '--init', '--recursive'], root);
+}
+if (!fs.existsSync(ncodePackage)) {
   console.error('[Ncode] Frontend source missing. Clone MBS with --recurse-submodules.');
   process.exit(1);
 }
 run(process.execPath, [prepare], root);
-if (!require('node:fs').existsSync(ncodeModules)) {
+if (!fs.existsSync(ncodeModules)) {
   console.log('[Ncode] Installing frontend dependencies...');
   run('npm', ['install'], ncodeFrontend);
 }
