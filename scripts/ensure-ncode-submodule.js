@@ -31,7 +31,13 @@ function ensureNcodeSubmodule(root) {
     }
   }
 
-  if (ready()) return;
+  if (ready()) {
+    if (lockFd !== null) {
+      try { fs.closeSync(lockFd); } catch (_) {}
+      try { fs.unlinkSync(lockPath); } catch (_) {}
+    }
+    return;
+  }
   if (lockFd === null) {
     throw new Error('Timed out waiting for Ncode submodule initialization.');
   }
