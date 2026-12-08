@@ -22,7 +22,7 @@ function ncodeStatic() {
         let pathname;
         try { pathname = decodeURIComponent(req.url.split('?')[0].replace(/^\/ncode/, '')); }
         catch { res.statusCode = 400; return res.end('Bad URL'); }
-        const target = path.resolve(ncodeDist, `.${pathname || '/'}`);
+        const target = path.resolve(ncodeDist, pathname === '/' || !pathname ? './index.html' : `.${pathname}`);
         if (!target.startsWith(ncodeDist + path.sep) && target !== path.join(ncodeDist, 'index.html')) {
           res.statusCode = 403; return res.end('Forbidden');
         }
