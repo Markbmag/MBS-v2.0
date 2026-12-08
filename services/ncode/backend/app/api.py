@@ -50,7 +50,7 @@ from pydantic import BaseModel, Field
 from .appdb import ANONYMOUS, AppDB, User
 from .config import ENGINES, ConnectionConfig, Settings, driver_available, normalize_engine
 from .crypto import CipherError
-from .db import ConnectionRegistry, probe
+from .db import ConnectionRegistry, build_engine, probe
 from .dberrors import db_http_error, explain
 from .errors import install_error_handling
 from .i18n import localize, parse_language
@@ -106,6 +106,16 @@ def create_app(settings: Settings, connections: dict[str, ConnectionConfig], app
             logger.warning("UI connection %r ignored: the same key is defined in .env", stored.key)
             continue
         registry.set_config(stored)
+
+    # Kanban writes to the dedicated NOTES database. The regular query registry may be
+    # read-only by design, so create a separate writable pool for this service.
+    try:
+        kanban_cfg = registry.get_config("notes")
+    except KeyError as exc:
+        raise RuntimeError(
+            "Kanban requires the NCODE_CONN_NOTES_* connection to the NOTES database."
+        ) from exc
+    kanban_engine = build_engine(kanban_cfg, replace(settings, read_only_sessions=False))
     store = TaskStore(ttl_sec=settings.task_ttl_sec)
     runner = QueryRunner(
         workers=settings.query_workers,
@@ -144,6 +154,7 @@ def create_app(settings: Settings, connections: dict[str, ConnectionConfig], app
         yield
         scheduler.stop()
         runner.shutdown()
+        kanban_engine.dispose()
         registry.dispose_all()
         app_db.dispose()
 
@@ -831,8 +842,8 @@ def create_app(settings: Settings, connections: dict[str, ConnectionConfig], app
         return out
 
     register_kanban_routes(  # Ncode - Kanban (§8c): /api/kanban/*, WS /ws/kanban/{board_id}
-        app, app_db=app_db, settings=settings, current_user=current_user, user_from_token=user_from_token,
-        link_names=kanban_link_names,
+        app, app_db=app_db, engine=kanban_engine, settings=settings,
+        current_user=current_user, user_from_token=user_from_token, link_names=kanban_link_names,
     )
     if demo.registered():
         # M11: the demo's examples (a collection with questions and a dashboard), made once
