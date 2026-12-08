@@ -43,7 +43,10 @@ function runChecked(command, args, options = {}) {
 
 function ensurePythonEnvironment() {
   if (!fs.existsSync(REQUIREMENTS)) {
-    throw new Error('Не найден services/ncode/backend/requirements.txt. Проверьте git submodule update --init --recursive.');
+    runChecked('git', ['submodule', 'update', '--init', '--recursive'], ROOT);
+  }
+  if (!fs.existsSync(REQUIREMENTS)) {
+    throw new Error('Не найден services/ncode/backend/requirements.txt после инициализации git submodule.');
   }
   fs.mkdirSync(path.dirname(VENV), { recursive: true });
   if (!fs.existsSync(PYTHON)) {
