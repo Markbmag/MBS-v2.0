@@ -98,7 +98,11 @@ function startWorker() {
       stdio: ['pipe', 'pipe', 'inherit'],
       windowsHide: true,
     });
-    const timer = setTimeout(() => reject(new Error('Ncode worker startup timed out after 60 seconds')), 60000);
+    const timer = setTimeout(() => {
+      const error = new Error('Ncode worker startup timed out after 60 seconds');
+      reject(error);
+      if (child && !child.killed) child.kill();
+    }, 60000);
     child.stdout.setEncoding('utf8');
     child.stdout.on('data', (chunk) => {
       stdoutBuffer += chunk;
@@ -160,7 +164,7 @@ async function httpHandler(req, res) {
     const query = queryAt >= 0 ? withoutPrefix.slice(queryAt + 1) : '';
     write({
       type: 'http.start', id, method: req.method, path: pathname, query,
-      scheme: req.secure ? 'https' : 'http',
+      scheme: (req.headers['x-forwarded-proto'] || (req.secure ? 'https' : 'http')).toString().split(',')[0],
       http_version: req.httpVersion,
       headers: Object.entries(req.headers).flatMap(([key, value]) =>
         (Array.isArray(value) ? value : [value]).filter(v => v !== undefined).map(v => [key, String(v)])),
