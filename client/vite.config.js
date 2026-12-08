@@ -11,7 +11,7 @@ export default defineConfig({
         target: 'http://127.0.0.1:4082',
         changeOrigin: true,
         ws: true,
-        rewrite: (path) => path.replace(/^\\/ncode-api/, ''),
+        rewrite: (path) => path.replace(/^\/ncode-api/, ''),
       },
       '/ncode': {
         target: 'http://127.0.0.1:5174',

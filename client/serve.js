@@ -53,7 +53,7 @@ function sendFile(req, res, file) {
 }
 
 function proxyNcodeApi(req, res) {
-  const targetPath = req.url.replace(/^\\/ncode-api/, '') || '/';
+  const targetPath = req.url.replace(/^\/ncode-api/, '') || '/';
   const headers = { ...req.headers, host: '127.0.0.1:4082' };
   const upstream = http.request({ hostname: '127.0.0.1', port: 4082, method: req.method, path: targetPath, headers }, (up) => {
     res.writeHead(up.statusCode, up.headers);
@@ -113,7 +113,7 @@ const server = http.createServer((req, res) => {
 
 server.on('upgrade', (req, socket, head) => {
   if (!req.url.startsWith('/ncode-api/ws/')) { socket.destroy(); return; }
-  const targetPath = req.url.replace(/^\\/ncode-api/, '');
+  const targetPath = req.url.replace(/^\/ncode-api/, '');
   const upstream = http.request({ hostname: '127.0.0.1', port: 4082, method: 'GET', path: targetPath, headers: req.headers });
   upstream.on('upgrade', (response, upstreamSocket, upstreamHead) => {
     const status = `HTTP/${response.httpVersion} ${response.statusCode} ${response.statusMessage}\\r\\n`;
