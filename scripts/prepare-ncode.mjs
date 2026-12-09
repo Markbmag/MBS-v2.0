@@ -36,7 +36,7 @@ patch('frontend/public/sw.js', (s) => s
   .replace("url.pathname.startsWith('/icons/')", "url.pathname.startsWith('/ncode/icons/')"));
 console.log('Ncode prepared for /ncode with isolated API and PWA scope.');
 patch('frontend/src/shell/nav.ts', s => s.replace('BellIcon, ', '').replace('FolderIcon, ', '').replace('ShieldIcon, ', '').split('\n').filter(line => !/to: '\/(library|subscriptions|admin)'/.test(line)).join('\n'));
-patch('frontend/src/routes.tsx', s => s.split('\n').filter(line => !/path="(library|subscriptions|admin)|const (LibraryPage|SubscriptionsPage|AdminPage|ChartGalleryPage) =/.test(line)).join('\n'));
+patch('frontend/src/routes.tsx', s => s.split('\n').filter(line => !/path="(library|subscriptions|admin)|const (LibraryPage|SubscriptionsPage) =/.test(line)).join('\n'));
 for (const name of ['manifest', 'kanban']) patch('frontend/public/' + name + '.webmanifest', text => {
   const manifest = JSON.parse(text);
   manifest.name = manifest.name.replace('Ncode', 'MBS');
