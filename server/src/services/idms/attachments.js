@@ -202,7 +202,10 @@ async function trigger() {
       });
       console.error('[IDMS] Вложения:', error.code || error.name);
     } finally {
-      conn.destroy();
+      try {
+        await conn.query("SELECT RELEASE_LOCK(SHA2(CONCAT(DATABASE(),'.idms.collect'),256))");
+      } catch (_) { /* соединение могло потеряться */ }
+      conn.release();
       active = false;
       if (progress) progress.current = null;
     }
