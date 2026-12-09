@@ -110,7 +110,6 @@ async function fetchDetail(page, claim, renew) {
           laborHourPrice: Math.round(detailPrice * 100) / 100,
           laborHourPriceList: Number(claim.laborHourPrice) || 0,
           hourDetails,
-          detailJson: JSON.stringify(detail),
         };
       }
       if (attempt || ![401, 403].includes(response.status())) {
