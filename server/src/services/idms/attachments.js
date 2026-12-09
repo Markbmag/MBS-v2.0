@@ -113,12 +113,12 @@ async function storeFile(page, renew, claim, item) {
     const size = await downloadOriginal(page, item.id, renew, temp);
     await fs.rename(temp, target);
     await rows(
-      \`INSERT INTO kd_claim_attachments_idms
+      `INSERT INTO kd_claim_attachments_idms
         (file_id,claim_id,application_no,applicant,file_name,kind,relative_path,size_bytes,downloaded_at)
        VALUES (?,?,?,?,?,?,?,?,UTC_TIMESTAMP())
        ON DUPLICATE KEY UPDATE relative_path=VALUES(relative_path),size_bytes=VALUES(size_bytes),
         file_name=VALUES(file_name),application_no=VALUES(application_no),
-        applicant=VALUES(applicant),kind=VALUES(kind),downloaded_at=UTC_TIMESTAMP()\`,
+        applicant=VALUES(applicant),kind=VALUES(kind),downloaded_at=UTC_TIMESTAMP()`,
       [item.id, claim.claim_id, claim.application_no, claim.applicant, item.name, item.kind, hash, size]
     );
   } finally {
@@ -128,13 +128,13 @@ async function storeFile(page, renew, claim, item) {
 }
 
 async function sync(conn) {
-  const queue = await rows(\`SELECT c.claim_id,c.application_no,c.applicant,c.last_seen
+  const queue = await rows(`SELECT c.claim_id,c.application_no,c.applicant,c.last_seen
     FROM kd_claims_idms c
     JOIN analysts_idms p ON p.idms_name=c.applicant AND p.enabled=1
     LEFT JOIN analytics_settings_idms s
       ON s.k=CONCAT('attachment_scan:',c.claim_id)
     WHERE s.k IS NULL OR s.v < DATE_FORMAT(c.last_seen,'%Y-%m-%d %H:%i:%s')
-    ORDER BY c.claim_id\`);
+    ORDER BY c.claim_id`);
   progress.totalClaims = queue.length;
   await fs.mkdir(baseDir(), { recursive: true });
   if (queue.length) {
@@ -191,7 +191,7 @@ async function trigger() {
       await saveSettings({
         attachments_last_status: progress.errors ? 'error' : 'ok',
         attachments_last_run_at: Date.now(),
-        attachments_last_message: \`Проверено заявок: \${progress.scannedClaims}. Скачано файлов: \${progress.filesDownloaded}. Ошибок: \${progress.errors}.\`,
+        attachments_last_message: `Проверено заявок: \${progress.scannedClaims}. Скачано файлов: \${progress.filesDownloaded}. Ошибок: \${progress.errors}.`,
       });
     } catch (error) {
       await saveSettings({
