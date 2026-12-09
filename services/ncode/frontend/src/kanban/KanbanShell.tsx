@@ -142,7 +142,6 @@ function TopSearch() {
   );
 }
 
-const EMBEDDED_MBS = import.meta.env.VITE_MBS_EMBEDDED === '1';
 
 function AccountMenu() {
   const ws = useWorkspace();
