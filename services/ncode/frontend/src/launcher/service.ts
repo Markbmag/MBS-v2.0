@@ -24,8 +24,8 @@ export function saveService(service: Service): void {
 
 /**
  * Where the home page sends someone who has just opened the app (the first page of this tab's
- * history): Kanban when that was the last choice; otherwise the Search home. Coming back to "/"
- * from inside the app never redirects.
+ * history): in standalone mode, the legacy chooser when nothing was selected; in embedded MBS,
+ * the Search home. If Kanban was last used, open it directly. Returning to "/" never redirects.
  */
 export function entryTarget(historyIndex: number | null | undefined, last: Service | null): string | null {
   if (historyIndex !== null && historyIndex !== undefined && historyIndex > 0) return null;
