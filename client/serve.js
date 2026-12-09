@@ -159,5 +159,5 @@ server.on('upgrade', (req, socket, head) => {
 });
 
 server.listen(PORT, '0.0.0.0', () => {
-  console.log(`[client] Страницы: http://0.0.0.0:${PORT}  (MBS/Ncode API: ${API.origin})`);
+  console.log(`[client] Страницы: http://0.0.0.0:${PORT}  (MBS API: ${API.origin})`);
 });
