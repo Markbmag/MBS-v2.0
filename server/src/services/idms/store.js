@@ -8,15 +8,15 @@ const fields = [
   'labor_hour_price_list','hour_details_json','model_code','part_no','part_name',
   'application_dep','claim_part_type','business_type','brand_code','description','raw_json',
 ];
-const upsert = \`INSERT INTO kd_claims_idms (\${fields.join(', ')}, first_seen, last_seen)
+const upsert = `INSERT INTO kd_claims_idms (\${fields.join(', ')}, first_seen, last_seen)
   VALUES (\${fields.map(() => '?').join(', ')}, UTC_TIMESTAMP(), UTC_TIMESTAMP())
-  ON DUPLICATE KEY UPDATE \${fields.slice(1).map(f => \`\${f}=VALUES(\${f})\`).join(', ')},
-    last_seen=UTC_TIMESTAMP()\`;
+  ON DUPLICATE KEY UPDATE \${fields.slice(1).map(f => `\${f}=VALUES(\${f})`).join(', ')},
+    last_seen=UTC_TIMESTAMP()`;
 
 function utcTimestamp(value) {
   if (!value) return null;
   let iso = String(value).trim().replace(' ', 'T');
-  if (!/(Z|[+-]\\d{2}:?\\d{2})$/i.test(iso)) iso += 'Z';
+  if (!/(Z|[+-]\d{2}:?\d{2})$/i.test(iso)) iso += 'Z';
   const date = new Date(iso);
   if (!Number.isFinite(date.getTime())) throw new Error('Некорректная дата заявки IDMS');
   return date.toISOString().slice(0, 19).replace('T', ' ');
@@ -39,7 +39,7 @@ function claimValues(c) {
 
 function errorMessage(error) {
   return error.sqlState || error.errno
-    ? \`MySQL: \${error.code || error.errno}\`
+    ? `MySQL: \${error.code || error.errno}`
     : error.message;
 }
 
@@ -75,8 +75,8 @@ async function collect(trigger = 'manual', read = fetchClaims) {
     }
     const result = { total: claims.length, added: claims.length - updated, updated };
     await conn.execute(
-      \`UPDATE collect_runs_idms SET status='ok', finished_at=UTC_TIMESTAMP(), message=NULL,
-        total_fetched=?, new_claims=?, updated_claims=?, duration_ms=? WHERE id=?\`,
+      `UPDATE collect_runs_idms SET status='ok', finished_at=UTC_TIMESTAMP(), message=NULL,
+        total_fetched=?, new_claims=?, updated_claims=?, duration_ms=? WHERE id=?`,
       [result.total, result.added, updated, Date.now() - started, runId]
     );
     await conn.commit();
@@ -85,8 +85,8 @@ async function collect(trigger = 'manual', read = fetchClaims) {
     if (runId) {
       await conn.rollback();
       await conn.execute(
-        \`UPDATE collect_runs_idms SET status='error', finished_at=UTC_TIMESTAMP(),
-          duration_ms=?, message=? WHERE id=? AND status='running'\`,
+        `UPDATE collect_runs_idms SET status='error', finished_at=UTC_TIMESTAMP(),
+          duration_ms=?, message=? WHERE id=? AND status='running'`,
         [Date.now() - started, errorMessage(error), runId]
       );
     }
