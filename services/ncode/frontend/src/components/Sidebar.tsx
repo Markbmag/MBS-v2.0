@@ -134,7 +134,7 @@ function NavEntry({ item, compact, collapsed }: { item: NavItem; compact: boolea
     >
       <Box
         as={NavLink}
-        to={item.to}
+        to={EMBEDDED_MBS && item.to.startsWith("/admin") ? item.to.replace("/admin", "/search-admin") : item.to}
         end={item.end}
         display="flex"
         alignItems="center"
