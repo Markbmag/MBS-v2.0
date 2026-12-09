@@ -5,7 +5,6 @@ import { HomeEntry } from './launcher/HomeEntry';
 import { PageSpinner } from './launcher/PageSpinner';
 import { LAUNCHER_PATH } from './launcher/service';
 
-// Each section is its own chunk: heavy editors and charts (M2, M3) only load when opened.
 const HomePage = lazy(() => import('./pages/HomePage'));
 const SearchPage = lazy(() => import('./pages/SearchPage'));
 const BrowsePage = lazy(() => import('./pages/BrowsePage'));
@@ -22,7 +21,6 @@ const SubscriptionsPage = lazy(() => import('./pages/SubscriptionsPage'));
 const AdminPage = lazy(() => import('./pages/AdminPage'));
 const ChartGalleryPage = lazy(() => import('./pages/ChartGalleryPage'));
 const GlossaryPage = lazy(() => import('./pages/GlossaryPage'));
-// MBS Kanban is a separate service with its own frame.
 const KanbanApp = lazy(() => import('./kanban/KanbanApp'));
 const LauncherPage = lazy(() => import('./launcher/LauncherPage'));
 const EMBEDDED_MBS = import.meta.env.VITE_MBS_EMBEDDED === '1';
@@ -38,7 +36,8 @@ export function AppRoutes() {
       <Route path={LAUNCHER_PATH} element={EMBEDDED_MBS ? <LegacyStartRedirect /> : <Suspense fallback={<PageSpinner />}><LauncherPage /></Suspense>} />
       <Route path="kanban/*" element={<Suspense fallback={<PageSpinner />}><KanbanApp /></Suspense>} />
       <Route element={<HomeEntry><AppShell /></HomeEntry>}>
-        <Route index element={<HomePage />} />
+        <Route index element={<Navigate to="/search-engine" replace />} />
+        <Route path="search-engine" element={<HomePage />} />
         <Route path="search" element={<SearchPage />} />
         <Route path="browse" element={<BrowsePage />} />
         <Route path="library" element={<LibraryPage />} />
@@ -56,7 +55,7 @@ export function AppRoutes() {
         <Route path="glossary" element={<GlossaryPage />} />
         <Route path="admin" element={<AdminPage />} />
         <Route path="admin/charts" element={<ChartGalleryPage />} />
-        <Route path="*" element={<Navigate to="/" replace />} />
+        <Route path="*" element={<Navigate to="/search-engine" replace />} />
       </Route>
     </Routes>
   );
