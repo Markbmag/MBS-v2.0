@@ -34,7 +34,7 @@ interface SidebarProps {
 
 export function Logo({ markOnly = false }: { markOnly?: boolean }) {
   return (
-    <HStack as="a" href="/services" spacing={3} title={markOnly ? 'MBS Search' : undefined} textDecoration="none" _hover={{ textDecoration: 'none' }}>
+    <HStack as="a" href={EMBEDDED_MBS ? '/services' : '/'} spacing={3} title={markOnly ? (EMBEDDED_MBS ? 'MBS Search' : 'Ncode') : undefined} textDecoration="none" _hover={{ textDecoration: 'none' }}>
       <Flex
         w="36px"
         h="36px"
@@ -52,7 +52,7 @@ export function Logo({ markOnly = false }: { markOnly?: boolean }) {
       {!markOnly && (
         <Box lineHeight="1.15">
           <Text fontWeight={700} fontSize="lg" letterSpacing="-0.02em">
-            MBS Search
+            {EMBEDDED_MBS ? 'MBS Search' : 'Ncode'}
           </Text>
           <Text fontSize="xs" color="mutedText">
             {t('Data workspace')}
