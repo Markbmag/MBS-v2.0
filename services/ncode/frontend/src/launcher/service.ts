@@ -3,6 +3,8 @@ import { loadJson, saveJson } from '../lib/storage.ts';
 
 export type Service = 'bi' | 'kanban';
 export const SERVICE_KEY = 'ncode_service';
+export const LAUNCHER_PATH = '/start';
+const EMBEDDED_MBS = import.meta.env.VITE_MBS_EMBEDDED === '1';
 
 export const SERVICE_HOME: Record<Service, string> = { bi: '/', kanban: '/kanban' };
 
@@ -27,6 +29,7 @@ export function saveService(service: Service): void {
  */
 export function entryTarget(historyIndex: number | null | undefined, last: Service | null): string | null {
   if (historyIndex !== null && historyIndex !== undefined && historyIndex > 0) return null;
+  if (last === null && !EMBEDDED_MBS) return LAUNCHER_PATH;
   return last === 'kanban' ? SERVICE_HOME.kanban : null;
 }
 
