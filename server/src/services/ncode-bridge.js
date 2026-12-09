@@ -142,6 +142,9 @@ async function start() {
         ...process.env,
         PYTHONUNBUFFERED: '1',
         PYTHONIOENCODING: 'utf-8',
+        // MBS workspace cookie is the single authentication boundary for the embedded API.
+        // Ncode's standalone user/session database must not prompt for a second account.
+        NCODE_AUTH_ENABLED: '0',
         PYTHONPATH: [PYTHON_ROOT, process.env.PYTHONPATH || ''].filter(Boolean).join(path.delimiter),
       },
       stdio: ['pipe', 'pipe', 'inherit'],

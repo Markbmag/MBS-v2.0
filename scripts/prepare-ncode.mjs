@@ -43,8 +43,14 @@ for (const name of ['manifest', 'kanban']) patch('frontend/public/' + name + '.w
   const manifest = JSON.parse(text);
   manifest.name = manifest.name.replace('Ncode', 'MBS');
   manifest.short_name = manifest.short_name.replace('Ncode', 'MBS');
-  for (const key of ['scope','id','start_url']) manifest[key] = '/ncode' + manifest[key];
-  for (const icon of manifest.icons) icon.src = '/ncode' + icon.src;
+  manifest.scope = '/';
+  // User-facing pages stay on clean MBS routes; only static assets live under /ncode.
+  for (const key of ['id', 'start_url']) {
+    manifest[key] = manifest[key].replace(/^\/ncode(?=\/)/, '');
+  }
+  for (const icon of manifest.icons) {
+    icon.src = icon.src.replace(/^\/(?:ncode\/)?/, '/ncode/');
+  }
   return JSON.stringify(manifest);
 });
 function brand(dir) {
@@ -55,6 +61,6 @@ function brand(dir) {
   }
 }
 brand(path.join(root,'frontend/src'));
-patch('frontend/src/App.tsx', s => s.replace("await http.post('/api/auth/logout');", "await fetch('/api/workspace/session', {method:'DELETE'}); window.location.replace('/services');"));
-patch('frontend/src/api.ts', s => s.replace('&& getToken()) {', ") { window.location.replace(window.location.pathname.startsWith('/ncode/kanban') ? '/kanban' : '/search-engine');"));
+// Embedded logout and 401 handling are implemented in the source files against the MBS session.
+patch('frontend/src/App.tsx', s => s);
 patch('frontend/index.html', s => s.replace(/\bNcode\b/g, 'MBS'));
