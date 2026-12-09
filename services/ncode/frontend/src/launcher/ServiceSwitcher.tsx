@@ -6,8 +6,10 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { CheckIcon } from '../icons';
 import { AppsIcon, BarChartIcon, KanbanIcon } from '../kanban/icons';
 import { t } from '../i18n/index.ts';
-import { SERVICE_GRADIENT, SERVICE_HOME, saveService, serviceOf } from './service';
+import { LAUNCHER_PATH, SERVICE_GRADIENT, SERVICE_HOME, saveService, serviceOf } from './service';
 import type { Service } from './service';
+
+const EMBEDDED_MBS = import.meta.env.VITE_MBS_EMBEDDED === '1';
 
 export function ServiceMark({ service, size = 28 }: { service: Service; size?: number }) {
   const Icon = service === 'bi' ? BarChartIcon : KanbanIcon;
@@ -53,7 +55,7 @@ export function ServiceSwitcher({ placement = 'bottom-start' }: { placement?: 'b
           </MenuItem>
         ))}
         <MenuDivider />
-        <MenuItem icon={<AppsIcon boxSize={4} />} onClick={() => window.location.assign('/services')} fontSize="sm" data-testid="service-launcher">
+        <MenuItem icon={<AppsIcon boxSize={4} />} onClick={() => EMBEDDED_MBS ? window.location.assign('/services') : navigate(LAUNCHER_PATH)} fontSize="sm" data-testid="service-launcher">
           {t('All MBS services')}
         </MenuItem>
       </MenuList>
