@@ -63,7 +63,7 @@ async function poll(cronTick) {
   }
   if (cronTick || s.schedule_enabled !== '1' || Number(s.next_run_at) > Date.now()) return;
   const next = nextTime(Number(s.interval_value) || 1, s.interval_unit || 'days');
-  const result = await rows('UPDATE settings SET v=? WHERE k=? AND v=?', [
+  const result = await rows('UPDATE analytics_settings_idms SET v=? WHERE k=? AND v=?', [
     String(next),
     'next_run_at',
     s.next_run_at || '',
