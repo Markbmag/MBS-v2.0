@@ -6,7 +6,7 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { CheckIcon } from '../icons';
 import { AppsIcon, BarChartIcon, KanbanIcon } from '../kanban/icons';
 import { t } from '../i18n/index.ts';
-import { LAUNCHER_PATH, SERVICE_GRADIENT, SERVICE_HOME, saveService, serviceOf } from './service';
+import { SERVICE_GRADIENT, SERVICE_HOME, saveService, serviceOf } from './service';
 import type { Service } from './service';
 
 export function ServiceMark({ service, size = 28 }: { service: Service; size?: number }) {
