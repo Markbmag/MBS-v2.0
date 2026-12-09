@@ -1,15 +1,6 @@
 'use strict';
-const mysql = require('mysql2/promise');
-let pool;
 function database() {
-  return (pool ||= mysql.createPool({
-    ...require('../../config/notes-db'),
-    connectionLimit: 4,
-    queueLimit: 32,
-    connectTimeout: 3000,
-    maxIdle: 2,
-    idleTimeout: 30000,
-  }));
+  return require('../../db').notesPool;
 }
 async function rows(sql, params = []) {
   return (await database().query({ sql, timeout: 8000 }, params))[0];
