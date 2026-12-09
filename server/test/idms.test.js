@@ -51,3 +51,22 @@ test('stores UTC timestamps and dates, IDMS approval codes and the original JSON
   assert.equal(claimValues({ id: 'b' })[3], null);
   assert.throws(() => claimValues({ id: 'c', createTime: 'invalid' }));
 });
+
+test('stores detail-card labor prices separately from the list value', () => {
+  const claim = {
+    id: 'detail-claim',
+    createTime: '2026-12-01T10:00:00Z',
+    laborHourPrice: 94651.2,
+    laborHourPriceList: 54086.4,
+    hourDetails: [{ workingHourPrice: 54086.4 }, { workingHourPrice: 40564.8 }],
+  };
+  const row = claimValues(claim);
+  assert.equal(row[10], 94651.2);
+  assert.equal(row[11], 54086.4);
+  assert.deepEqual(JSON.parse(row[12]), claim.hourDetails);
+  const raw = { ...claim };
+  delete raw.laborHourPrice;
+  delete raw.laborHourPriceList;
+  delete raw.hourDetails;
+  assert.deepEqual(JSON.parse(row.at(-1)), raw);
+});
