@@ -73,7 +73,7 @@ function proxyNcodeApi(req, res) {
   upstream.on('error', (err) => {
     if (!res.headersSent) {
       res.writeHead(502, { 'Content-Type': 'application/json; charset=utf-8' });
-      res.end(JSON.stringify({ detail: 'Ncode API недоступен', error: err.code || err.message }));
+      res.end(JSON.stringify({ detail: 'MBS Search API недоступен', error: err.code || err.message }));
     } else res.destroy();
   });
   req.pipe(upstream);
@@ -103,7 +103,10 @@ const server = http.createServer((req, res) => {
     if (req.url.startsWith('/api/') || req.url === '/api') return proxyApi(req, res);
     if (req.method !== 'GET' && req.method !== 'HEAD') { res.writeHead(405); return res.end(); }
     const urlPath = decodeURIComponent(req.url.split('?')[0]);
-    if (urlPath === '/ncode') { res.writeHead(302, { Location: '/ncode/' }); return res.end(); }
+    if (urlPath === '/ncode/start' || urlPath === '/ncode/start/') { res.writeHead(302, { Location: '/services' }); return res.end(); }
+    if (urlPath === '/ncode/kanban' || urlPath.startsWith('/ncode/kanban/')) { res.writeHead(302, { Location: urlPath.slice('/ncode'.length) }); return res.end(); }
+    if (urlPath === '/ncode/search' || urlPath.startsWith('/ncode/search/')) { res.writeHead(302, { Location: '/search-engine' }); return res.end(); }
+    if (urlPath === '/ncode' || urlPath === '/ncode/') { res.writeHead(302, { Location: '/search-engine' }); return res.end(); }
     if (urlPath.startsWith('/ncode/')) {
       const ncodePath = urlPath.slice('/ncode'.length);
       const ncodeFile = path.resolve(NCODE_DIST, `.${ncodePath}`);
@@ -112,7 +115,14 @@ const server = http.createServer((req, res) => {
       const ncodeIndex = path.join(NCODE_DIST, 'index.html');
       if (fs.existsSync(ncodeIndex)) return sendFile(req, res, ncodeIndex);
       res.writeHead(503, { 'Content-Type': 'text/plain; charset=utf-8' });
-      return res.end('Ncode frontend is not built. Start the MBS client with npm run dev in the client folder.');
+      return res.end('MBS Search frontend is not built. Start the MBS client with npm run dev in the client folder.');
+    }
+    const appRoute = /^\/(?:kanban(?:\/.*)?|search-engine|search|browse|library(?:\/.*)?|questions(?:\/.*)?|sql|combine|datasets|xray|dashboards(?:\/.*)?|subscriptions|glossary|search-admin(?:\/.*)?)$/;
+    if (appRoute.test(urlPath)) {
+      const ncodeIndex = path.join(NCODE_DIST, 'index.html');
+      if (fs.existsSync(ncodeIndex)) return sendFile(req, res, ncodeIndex);
+      res.writeHead(503, { 'Content-Type': 'text/plain; charset=utf-8' });
+      return res.end('MBS Search frontend is not built. Start the MBS client with npm run dev in the client folder.');
     }
     const file = path.resolve(DIST, `.${urlPath}`);
     if (file.startsWith(DIST + path.sep) && fs.existsSync(file) && fs.statSync(file).isFile()) return sendFile(req, res, file);
@@ -159,5 +169,5 @@ server.on('upgrade', (req, socket, head) => {
 });
 
 server.listen(PORT, '0.0.0.0', () => {
-  console.log(`[client] Страницы: http://0.0.0.0:${PORT}  (MBS/Ncode API: ${API.origin})`);
+  console.log(`[client] Страницы: http://0.0.0.0:${PORT}  (MBS API: ${API.origin})`);
 });

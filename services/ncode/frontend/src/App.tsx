@@ -32,7 +32,7 @@ function App() {
 
 const EMBEDDED_MBS = import.meta.env.VITE_MBS_EMBEDDED === '1';
 
-// Who was signed in last (K2): a phone that opens Ncode without a connection stays signed in and
+// Who was signed in last (K2): a phone that opens the app without a connection stays signed in and
 // says it is offline, instead of showing the sign-in page. Forgotten on sign-out and expiry.
 const LAST_USER_KEY = 'ncode_last_user';
 
@@ -74,7 +74,7 @@ function SignedInApp() {
         }
         if (EMBEDDED_MBS) {
           setUser(null);
-          setNotice(t('Ncode is starting or unavailable. Try again in a moment.'));
+          setNotice(t('MBS Search is starting or unavailable. Try again in a moment.'));
           return;
         }
         const unreachable = !(axios.isAxiosError(err) && err.response);
@@ -112,7 +112,7 @@ function SignedInApp() {
       rememberUser(null);
       queryClient.clear();
       await offline.forgetOfflineData();
-      window.location.replace('/');
+      window.location.replace('/services');
       return;
     }
     try {
@@ -144,7 +144,7 @@ function SignedInApp() {
     if (EMBEDDED_MBS) {
       return (
         <Flex minH="100vh" align="center" justify="center" direction="column" gap={4} px={6}>
-          <Text role="status" textAlign="center">{notice || t('Ncode is starting or unavailable. Try again in a moment.')}</Text>
+          <Text role="status" textAlign="center">{notice || t('MBS Search is starting or unavailable. Try again in a moment.')}</Text>
           <Button onClick={() => window.location.reload()}>{t('Retry')}</Button>
         </Flex>
       );

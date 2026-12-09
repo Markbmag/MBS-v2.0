@@ -1,11 +1,12 @@
-/** Which Ncode service the person used last (the launcher opens it straight away next time). */
+/** Which MBS service the person used last. */
 import { loadJson, saveJson } from '../lib/storage.ts';
 
 export type Service = 'bi' | 'kanban';
 export const SERVICE_KEY = 'ncode_service';
+export const LAUNCHER_PATH = '/start';
+const EMBEDDED_MBS = import.meta.env.VITE_MBS_EMBEDDED === '1';
 
 export const SERVICE_HOME: Record<Service, string> = { bi: '/', kanban: '/kanban' };
-export const LAUNCHER_PATH = '/start';
 
 export const SERVICE_GRADIENT: Record<Service, string> = {
   bi: 'linear(to-br, brand.400, brand.600)',
@@ -23,12 +24,12 @@ export function saveService(service: Service): void {
 
 /**
  * Where the home page sends someone who has just opened the app (the first page of this tab's
- * history): the launcher when nothing was chosen yet, Kanban when that was the last choice,
- * nowhere (the BI home itself) otherwise. Coming back to "/" from inside the app never redirects.
+ * history): in standalone mode, the legacy chooser when nothing was selected; in embedded MBS,
+ * the Search home. If Kanban was last used, open it directly. Returning to "/" never redirects.
  */
 export function entryTarget(historyIndex: number | null | undefined, last: Service | null): string | null {
   if (historyIndex !== null && historyIndex !== undefined && historyIndex > 0) return null;
-  if (last === null) return LAUNCHER_PATH;
+  if (last === null && !EMBEDDED_MBS) return LAUNCHER_PATH;
   return last === 'kanban' ? SERVICE_HOME.kanban : null;
 }
 

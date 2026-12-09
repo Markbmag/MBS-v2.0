@@ -12,6 +12,8 @@ import { t } from '../i18n/index.ts';
 import { loadService, saveService, SERVICE_GRADIENT, SERVICE_HOME } from './service';
 import type { Service } from './service';
 
+const EMBEDDED_MBS = import.meta.env.VITE_MBS_EMBEDDED === '1';
+
 interface Tile {
   service: Service;
   name: string;
@@ -19,7 +21,7 @@ interface Tile {
   glow: string;
 }
 
-/** After sign-in: choose between the two Ncode services (the choice is remembered). */
+/** Legacy service chooser; the MBS /services hub is now the only service hub. */
 export default function LauncherPage() {
   const ws = useWorkspace();
   const navigate = useNavigate();
@@ -29,8 +31,8 @@ export default function LauncherPage() {
     navigate(SERVICE_HOME[service]);
   };
   const tiles: Tile[] = [
-    { service: 'bi', name: t('Ncode Search & BI'), text: t('Find any value in your databases, ask questions and build dashboards.'), glow: 'rgba(99,102,241,0.55)' },
-    { service: 'kanban', name: t('Ncode - Kanban'), text: t('Boards, cards and action plans to give the team its work.'), glow: 'rgba(20,184,166,0.55)' },
+    { service: 'bi', name: EMBEDDED_MBS ? t('MBS Search') : t('Ncode Search & BI'), text: t('Find any value in your databases, ask questions and build dashboards.'), glow: 'rgba(99,102,241,0.55)' },
+    { service: 'kanban', name: EMBEDDED_MBS ? t('MBS Kanban') : t('Ncode - Kanban'), text: t('Boards, cards and action plans to give the team its work.'), glow: 'rgba(20,184,166,0.55)' },
   ];
   return (
     <Flex
@@ -42,10 +44,10 @@ export default function LauncherPage() {
       <Flex justify="space-between" align="center" px={{ base: 4, md: 8 }} py={4}>
         <HStack spacing={3}>
           <Flex w="36px" h="36px" align="center" justify="center" borderRadius="xl" bgGradient="linear(to-br, brand.400, brand.600)" color="white" fontWeight={800} fontSize="lg" boxShadow="0 6px 16px -4px rgba(79,70,229,0.6)">
-            N
+            M
           </Flex>
           <Text fontWeight={700} fontSize="lg" letterSpacing="-0.02em">
-            Ncode
+            {EMBEDDED_MBS ? 'MBS' : 'Ncode'}
           </Text>
         </HStack>
         <HStack spacing={1}>

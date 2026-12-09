@@ -1,6 +1,9 @@
 /** Registers public/sw.js (K2) in the built app. Not during development, and only where browsers
  * allow it: HTTPS or localhost. Without it Ncode works the same, it just needs the connection to open. */
 export function registerServiceWorker(): void {
+  // The embedded app is mounted on clean MBS routes; do not register an origin-wide worker
+  // that could intercept unrelated MBS pages. Kanban's offline queue remains app-managed.
+  if (import.meta.env.VITE_MBS_EMBEDDED === '1') return;
   if (!import.meta.env.PROD || typeof navigator === 'undefined' || !('serviceWorker' in navigator) || !window.isSecureContext) return;
   window.addEventListener('load', () => {
     void navigator.serviceWorker.getRegistrations().then(async (registrations) => {

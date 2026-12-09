@@ -9,6 +9,8 @@ import { t } from '../i18n/index.ts';
 import { LAUNCHER_PATH, SERVICE_GRADIENT, SERVICE_HOME, saveService, serviceOf } from './service';
 import type { Service } from './service';
 
+const EMBEDDED_MBS = import.meta.env.VITE_MBS_EMBEDDED === '1';
+
 export function ServiceMark({ service, size = 28 }: { service: Service; size?: number }) {
   const Icon = service === 'bi' ? BarChartIcon : KanbanIcon;
   return (
@@ -18,7 +20,7 @@ export function ServiceMark({ service, size = 28 }: { service: Service; size?: n
   );
 }
 
-/** A small menu for jumping between Ncode Search & BI and Ncode - Kanban (remembers the choice). */
+/** A small menu for switching between MBS Search and MBS Kanban. */
 export function ServiceSwitcher({ placement = 'bottom-start' }: { placement?: 'bottom-start' | 'bottom-end' | 'right-start' }) {
   const navigate = useNavigate();
   const current = serviceOf(useLocation().pathname);
@@ -27,12 +29,12 @@ export function ServiceSwitcher({ placement = 'bottom-start' }: { placement?: 'b
     navigate(SERVICE_HOME[service]);
   };
   const items: { service: Service; name: string; hint: string }[] = [
-    { service: 'bi', name: t('Ncode Search & BI'), hint: t('Search, questions and dashboards') },
-    { service: 'kanban', name: t('Ncode - Kanban'), hint: t('Boards and cards for the team') },
+    { service: 'bi', name: t('MBS Search'), hint: t('Search, questions and dashboards') },
+    { service: 'kanban', name: t('MBS Kanban'), hint: t('Boards and cards for the team') },
   ];
   return (
     <Menu placement={placement} isLazy>
-      <Tooltip label={t('Switch between Search & BI and Kanban')} hasArrow openDelay={300}>
+      <Tooltip label={t('Switch between MBS Search and MBS Kanban')} hasArrow openDelay={300}>
         <MenuButton as={IconButton} aria-label={t('Switch service')} size="sm" variant="ghost" icon={<AppsIcon boxSize={4} />} data-testid="service-switcher" />
       </Tooltip>
       <MenuList zIndex={1600} minW="270px">
@@ -53,8 +55,8 @@ export function ServiceSwitcher({ placement = 'bottom-start' }: { placement?: 'b
           </MenuItem>
         ))}
         <MenuDivider />
-        <MenuItem icon={<AppsIcon boxSize={4} />} onClick={() => navigate(LAUNCHER_PATH)} fontSize="sm" data-testid="service-launcher">
-          {t('All services')}
+        <MenuItem icon={<AppsIcon boxSize={4} />} onClick={() => EMBEDDED_MBS ? window.location.assign('/services') : navigate(LAUNCHER_PATH)} fontSize="sm" data-testid="service-launcher">
+          {t('All MBS services')}
         </MenuItem>
       </MenuList>
     </Menu>

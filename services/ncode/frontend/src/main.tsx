@@ -15,7 +15,7 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
     <ColorModeScript initialColorMode={theme.config.initialColorMode} />
     <ChakraProvider theme={theme}>
       <QueryClientProvider client={queryClient}>
-        <BrowserRouter basename="/ncode">
+        <BrowserRouter>
           <App />
         </BrowserRouter>
       </QueryClientProvider>

@@ -1,6 +1,5 @@
 /**
- * Which app the phone puts on its home screen (K2): on /kanban pages "Ncode - Kanban" with its own
- * icon and start page, elsewhere "Ncode". The tags are in index.html; this only changes them.
+ * Which MBS service the phone puts on its home screen: MBS Kanban on /kanban pages, MBS Search elsewhere.
  */
 export type AppService = 'bi' | 'kanban';
 
@@ -13,8 +12,8 @@ export interface AppIdentity {
 
 export function identityOf(service: AppService): AppIdentity {
   return service === 'kanban'
-    ? { manifest: '/ncode/kanban.webmanifest', icon: '/ncode/icons/kanban-180.png', title: 'Kanban', documentTitle: 'Ncode - Kanban' }
-    : { manifest: '/ncode/manifest.webmanifest', icon: '/ncode/icons/ncode-180.png', title: 'Ncode', documentTitle: '' };
+    ? { manifest: '/ncode/kanban.webmanifest', icon: '/ncode/icons/kanban-180.png', title: 'MBS Kanban', documentTitle: 'MBS Kanban' }
+    : { manifest: '/ncode/manifest.webmanifest', icon: '/ncode/icons/ncode-180.png', title: 'MBS Search', documentTitle: '' };
 }
 
 let originalTitle: string | null = null;

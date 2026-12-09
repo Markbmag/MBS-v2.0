@@ -162,3 +162,26 @@
 .mbs-service:not(.mbs-quality,.mbs-claims) h2 { font-size:18px; }
 .mbs-search .mbs-symbol { position:relative; }.mbs-search .mbs-symbol i:first-child { width:12px;height:12px;border:2px solid currentColor;background:none;border-radius:50%;position:absolute;top:11px;left:10px; }.mbs-search .mbs-symbol i:nth-child(2) {position:absolute;top:25px;left:25px;width:8px;height:2px;transform:rotate(45deg);}.mbs-search .mbs-symbol i:last-child{display:none}
 @media(max-width:700px){.mbs-hub{padding:32px 14px}.mbs-hub nav{grid-template-columns:1fr}.mbs-hub .mbs-service{grid-column:auto;padding:18px;min-height:0}.mbs-service:not(.mbs-quality,.mbs-claims){display:grid;grid-template-columns:46px 1fr;gap:0 14px}.mbs-service:not(.mbs-quality,.mbs-claims) .mbs-symbol{grid-row:span 2}.mbs-service:not(.mbs-quality,.mbs-claims) h2{margin:0}}
+
+/* Match the animated service tiles from the former welcome screen. */
+.mbs-service {
+  animation: mbs-service-enter 520ms cubic-bezier(.2,.75,.25,1) both;
+  transition: transform 180ms ease, box-shadow 180ms ease, border-color 180ms ease;
+}
+.mbs-service:nth-child(2) { animation-delay: 55ms; }
+.mbs-service:nth-child(3) { animation-delay: 110ms; }
+.mbs-service:nth-child(4) { animation-delay: 165ms; }
+.mbs-service:nth-child(5) { animation-delay: 220ms; }
+.mbs-service:hover,
+.mbs-service:focus-visible {
+  transform: translateY(-4px) scale(1.01);
+  box-shadow: 0 22px 42px -24px rgba(99, 102, 241, .55);
+}
+@keyframes mbs-service-enter {
+  from { opacity: 0; transform: translateY(14px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mbs-service { animation: none; transition: none; }
+  .mbs-service:hover, .mbs-service:focus-visible { transform: none; }
+}
