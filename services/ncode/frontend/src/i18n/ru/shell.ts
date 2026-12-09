@@ -12,6 +12,8 @@ export const SHELL: Record<string, string> = {
   'Subscriptions': 'Подписки',
   'Admin': 'Администрирование',
   'Data workspace': 'Рабочее пространство данных',
+  'All MBS services': 'Все сервисы MBS',
+  'Switch between MBS Search and MBS Kanban': 'Переключение между MBS Search и MBS Kanban',
   'Switch to light theme': 'Светлая тема',
   'Switch to dark theme': 'Тёмная тема',
   'Toggle color theme': 'Переключить тему',
