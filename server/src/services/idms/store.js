@@ -25,6 +25,7 @@ function utcTimestamp(value) {
 function claimValues(c) {
   const created = utcTimestamp(c.createTime);
   const hours = Array.isArray(c.hourDetails) ? c.hourDetails : [];
+  const { hourDetails, laborHourPrice, laborHourPriceList, ...rawClaim } = c;
   return [
     c.id, c.code, c.creatorName, created, created?.slice(0, 10),
     c.claimStatus, c.status, c.processResult,
@@ -33,7 +34,7 @@ function claimValues(c) {
     Number(c.laborHourPriceList) || 0, JSON.stringify(hours),
     c.productCategoryCode, c.partCodeAfter, c.partName, c.applicationDep,
     c.claimPartType, c.businessType, c.brandCode, c.description,
-    JSON.stringify(c),
+    JSON.stringify(rawClaim),
   ].map(value => value ?? null);
 }
 
