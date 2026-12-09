@@ -3,7 +3,7 @@ import {
   Box, Flex, HStack, IconButton, Input, InputGroup, InputLeftElement, InputRightElement, Menu, MenuButton, MenuDivider, MenuGroup, MenuItem, MenuList, Skeleton, Text, useBreakpointValue, useColorMode,
 } from '@chakra-ui/react';
 import { Tooltip } from '../components/Tooltip';
-import { Link as RouterLink, Outlet, useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { Outlet, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { AccountDialog } from '../account/AccountDialog';
 import { ChevronDownIcon, LogOutIcon, MailIcon, MoonIcon, SearchIcon, SunIcon, XIcon } from '../icons';
 import { LANGUAGES, lang, setLang, t } from '../i18n/index.ts';
@@ -18,10 +18,10 @@ import { setAppIdentity } from '../pwa/identity';
 
 export function KanbanLogo() {
   return (
-    <HStack as={RouterLink} to="/kanban" spacing={2.5} _hover={{ textDecoration: 'none' }} data-testid="kanban-logo" flexShrink={0}>
+    <HStack as="a" href="/services" spacing={2.5} textDecoration="none" _hover={{ textDecoration: 'none' }} data-testid="kanban-logo" flexShrink={0}>
       <ServiceMark service="kanban" size={34} />
       <Text fontWeight={750} fontSize="md" letterSpacing="-0.02em" whiteSpace="nowrap" display={{ base: 'none', sm: 'block' }}>
-        Ncode - Kanban
+        MBS Kanban
       </Text>
     </HStack>
   );
