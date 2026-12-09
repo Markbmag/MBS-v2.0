@@ -27,14 +27,14 @@ async function readAccount() {
   const dir = path.resolve(__dirname, '../../..', process.env.IDMS_ACCOUNT_DIR || 'data/idms/account');
   return Promise.all(ACCOUNT_FILES.map(async file => {
     const value = await fs.readFile(path.join(dir, file), 'utf8').catch(() => '');
-    if (!value.trim()) throw new Error(`Заполните файл IDMS «\${file}» в \${dir}`);
+    if (!value.trim()) throw new Error(`Заполните файл IDMS «${file}» в ${dir}`);
     return value.trim();
   }));
 }
 
 async function signIn(page, account) {
   const response = await page.goto(SITE, { waitUntil: 'domcontentloaded' });
-  if (response && !response.ok()) throw new Error(`Страница входа IDMS вернула HTTP \${response.status()}`);
+  if (response && !response.ok()) throw new Error(`Страница входа IDMS вернула HTTP ${response.status()}`);
   const form = page.locator('#enterpriseCode');
   await form.waitFor();
   if (new URL(page.url()).origin !== SITE) throw new Error('Неожиданный адрес формы входа IDMS');
@@ -61,7 +61,7 @@ async function fetchPage(page, index, size, renew) {
       return { status: result.status, payload: json?.payload };
     }, url).catch(() => null);
     if (Array.isArray(response?.payload?.content)) return response.payload;
-    if (attempt === 3) throw new Error(`Не удалось прочитать страницу \${index + 1} IDMS (HTTP \${response?.status ?? 'недоступен'})`);
+    if (attempt === 3) throw new Error(`Не удалось прочитать страницу ${index + 1} IDMS (HTTP ${response?.status ?? 'недоступен'})`);
     if ([200, 401, 403].includes(response?.status)) await renew();
     await delay(1000 * attempt);
   }
@@ -86,7 +86,7 @@ async function readAllPages(readPage) {
       claims.push(claim);
     }
   }
-  if (claims.length !== total) throw new Error(`Неполная выгрузка IDMS: \${claims.length} из \${total}`);
+  if (claims.length !== total) throw new Error(`Неполная выгрузка IDMS: ${claims.length} из ${total}`);
   return claims;
 }
 
