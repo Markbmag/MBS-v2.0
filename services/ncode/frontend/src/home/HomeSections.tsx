@@ -1,4 +1,4 @@
-/** The parts of the home page (pages/HomePage.tsx): first steps, "Start here", item lists, everything Ncode can do. */
+/** The parts of the home page (pages/HomePage.tsx): first steps, "Start here", item lists, everything MBS Search can do. */
 import { useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
 import {
@@ -119,7 +119,7 @@ export function FirstSteps({ state, dashboardTo, demo }: { state: ChecklistState
     <Box bg="panelBg" border="1px solid" borderColor="rgba(99,102,241,0.35)" borderRadius="2xl" p={{ base: 4, md: 5 }} data-testid="first-steps">
       <Flex align="flex-start" gap={3} mb={2}>
         <Flex align="center" columnGap={3} rowGap={1} wrap="wrap" flex={1} minW={0}>
-          <Text fontWeight={700}>{t('Your first steps in Ncode')}</Text>
+          <Text fontWeight={700}>{t('Your first steps in MBS Search')}</Text>
           <Badge bg="chipBg" color="mutedText" borderRadius="full" px={2} textTransform="none">
             {t('{done} of {total} done', { done: p.doneCount, total: p.total })}
           </Badge>
@@ -326,14 +326,14 @@ export function StartHereSection({ startHere, isAdmin }: { startHere: StartHere 
   );
 }
 
-// ---------------------------------------------------------------- everything Ncode can do
+// ---------------------------------------------------------------- everything MBS Search can do
 
 export function EverythingSection({ isAdmin, footer }: { isAdmin: boolean; footer?: ReactNode }) {
   const groups = visibleGroups(isAdmin).filter((g) => g.id !== 'home');
   return (
     <Box data-testid="everything">
       <Text fontSize="sm" fontWeight={700} mb={1}>
-        {t('Everything Ncode can do')}
+        {t('Everything MBS Search can do')}
       </Text>
       <Text fontSize="xs" color="mutedText" mb={3}>
         {t('The same sections as the menu, with a line on what each one is for.')}
