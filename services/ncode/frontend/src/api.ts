@@ -36,7 +36,7 @@ http.interceptors.response.use(
   (error: unknown) => {
     if (axios.isAxiosError(error) && error.response?.status === 401) {
       if (import.meta.env.VITE_MBS_EMBEDDED === '1') {
-        window.location.replace('/kanban');
+        window.dispatchEvent(new Event(UNAUTHORIZED_EVENT));
       } else if (getToken()) {
         setToken(null);
         window.dispatchEvent(new Event(UNAUTHORIZED_EVENT));
