@@ -191,7 +191,7 @@ async function trigger() {
       await saveSettings({
         attachments_last_status: progress.errors ? 'error' : 'ok',
         attachments_last_run_at: Date.now(),
-        attachments_last_message: `Проверено заявок: \${progress.scannedClaims}. Скачано файлов: \${progress.filesDownloaded}. Ошибок: \${progress.errors}.`,
+        attachments_last_message: `Проверено заявок: ${progress.scannedClaims}. Скачано файлов: ${progress.filesDownloaded}. Ошибок: ${progress.errors}.`,
       });
     } catch (error) {
       await saveSettings({
