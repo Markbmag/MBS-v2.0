@@ -1,7 +1,7 @@
 {
   "id": "/ncode/kanban",
-  "name": "Ncode - Kanban",
-  "short_name": "Kanban",
+  "name": "MBS Kanban",
+  "short_name": "MBS Kanban",
   "description": "Task boards for the team",
   "start_url": "/ncode/kanban",
   "scope": "/ncode/",
