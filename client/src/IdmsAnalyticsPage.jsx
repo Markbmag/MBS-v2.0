@@ -151,7 +151,7 @@ const buildRange = (analytics, period) => {
   return buildDaily(analytics && analytics.days, period.from, period.to, count || 14);
 };
 const buildRetroDates = (period, days) => {
-  const end = period.to || todayIso();
+  let end = period.to || todayIso();
   let start = period.from && daysBetween(period.from, end) <= (days || 14) ? period.from : addDays(end, -((days || 14) - 1));
   if (start > end) { const t = start; start = end; end = t; }
   const out = []; let d = start; let guard = 0;
