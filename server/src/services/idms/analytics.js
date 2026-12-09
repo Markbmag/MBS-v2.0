@@ -81,11 +81,11 @@ async function summary(q = {}) {
   const list = await rows(
     `SELECT c.applicant, COUNT(*) AS total,
       SUM(c.approved = 1) AS approved,
-      \${columns.join(', ')},
+      ${columns.join(', ')},
       COUNT(CASE WHEN c.process_result IS NULL THEN 1 END) AS noResult,
       COALESCE(SUM(c.labor_hour_price),0) AS totalPrice,
       COALESCE(SUM(CASE WHEN c.approved=1 THEN c.labor_hour_price ELSE 0 END),0) AS approvedPrice
-     FROM kd_claims_idms c \${where.length ? 'WHERE ' + where.join(' AND ') : ''}
+     FROM kd_claims_idms c ${where.length ? 'WHERE ' + where.join(' AND ') : ''}
      GROUP BY c.applicant ORDER BY total DESC, c.applicant`,
     params
   );
@@ -130,14 +130,14 @@ async function analytics(q = {}) {
     COALESCE(SUM(c.labor_hour_price),0) AS totalPrice,
     COALESCE(SUM(CASE WHEN c.approved=1 THEN c.labor_hour_price ELSE 0 END),0) AS approvedPrice`;
   const [totalsRows, employeeRows, processRows, modelRows, dayRows, monthRows, weekRows, dayProcessRows] = await Promise.all([
-    rows(`SELECT \${aggregate} FROM kd_claims_idms c\${clause}`, params),
-    rows(`SELECT c.applicant, \${aggregate} FROM kd_claims_idms c\${clause} GROUP BY c.applicant ORDER BY total DESC, c.applicant`, params),
-    rows(`SELECT c.process_result AS processResult, \${aggregate} FROM kd_claims_idms c\${clause} GROUP BY c.process_result`, params),
-    rows(`SELECT c.model_code AS modelCode, \${aggregate} FROM kd_claims_idms c\${clause} GROUP BY c.model_code ORDER BY total DESC`, params),
-    rows(`SELECT DATE_FORMAT(c.claim_date,'%Y-%m-%d') AS date, \${aggregate} FROM kd_claims_idms c\${clause} GROUP BY c.claim_date ORDER BY c.claim_date`, params),
-    rows(`SELECT DATE_FORMAT(c.claim_date,'%Y-%m') AS month, \${aggregate} FROM kd_claims_idms c\${clause} GROUP BY DATE_FORMAT(c.claim_date,'%Y-%m') ORDER BY month`, params),
-    rows(`SELECT DATE_FORMAT(DATE_SUB(c.claim_date, INTERVAL WEEKDAY(c.claim_date) DAY),'%Y-%m-%d') AS weekStart, \${aggregate} FROM kd_claims_idms c\${clause} GROUP BY weekStart ORDER BY weekStart`, params),
-    rows(`SELECT DATE_FORMAT(c.claim_date,'%Y-%m-%d') AS date, c.process_result AS processResult, COUNT(*) AS total FROM kd_claims_idms c\${clause} GROUP BY c.claim_date,c.process_result ORDER BY c.claim_date`, params),
+    rows(`SELECT ${aggregate} FROM kd_claims_idms c${clause}`, params),
+    rows(`SELECT c.applicant, ${aggregate} FROM kd_claims_idms c${clause} GROUP BY c.applicant ORDER BY total DESC, c.applicant`, params),
+    rows(`SELECT c.process_result AS processResult, ${aggregate} FROM kd_claims_idms c${clause} GROUP BY c.process_result`, params),
+    rows(`SELECT c.model_code AS modelCode, ${aggregate} FROM kd_claims_idms c${clause} GROUP BY c.model_code ORDER BY total DESC`, params),
+    rows(`SELECT DATE_FORMAT(c.claim_date,'%Y-%m-%d') AS date, ${aggregate} FROM kd_claims_idms c${clause} GROUP BY c.claim_date ORDER BY c.claim_date`, params),
+    rows(`SELECT DATE_FORMAT(c.claim_date,'%Y-%m') AS month, ${aggregate} FROM kd_claims_idms c${clause} GROUP BY DATE_FORMAT(c.claim_date,'%Y-%m') ORDER BY month`, params),
+    rows(`SELECT DATE_FORMAT(DATE_SUB(c.claim_date, INTERVAL WEEKDAY(c.claim_date) DAY),'%Y-%m-%d') AS weekStart, ${aggregate} FROM kd_claims_idms c${clause} GROUP BY weekStart ORDER BY weekStart`, params),
+    rows(`SELECT DATE_FORMAT(c.claim_date,'%Y-%m-%d') AS date, c.process_result AS processResult, COUNT(*) AS total FROM kd_claims_idms c${clause} GROUP BY c.claim_date,c.process_result ORDER BY c.claim_date`, params),
   ]);
   const totals = counts(totalsRows[0] || {});
   const enrich = r => ({
@@ -203,8 +203,8 @@ async function claims(q = {}) {
       c.status,c.process_result AS processResult,c.approved,c.quantity,c.model_code AS modelCode,
       c.part_no AS partNo,c.part_name AS partName,c.description,
       c.labor_hour_price AS laborHourPrice,c.labor_hour_price_list AS laborHourPriceList
-     FROM kd_claims_idms c\${clause}
-     ORDER BY c.\${sort} \${dir},c.application_no \${dir},c.claim_id \${dir} LIMIT ? OFFSET ?`,
+     FROM kd_claims_idms c${clause}
+     ORDER BY c.${sort} ${dir},c.application_no ${dir},c.claim_id ${dir} LIMIT ? OFFSET ?`,
     [...params, limit, offset]
   );
   const ids = list.map(r => r.claimId).filter(Boolean);
