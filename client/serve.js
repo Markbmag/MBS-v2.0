@@ -106,7 +106,7 @@ const server = http.createServer((req, res) => {
     if (urlPath === '/ncode/start' || urlPath === '/ncode/start/') { res.writeHead(302, { Location: '/services' }); return res.end(); }
     if (urlPath === '/ncode/kanban' || urlPath.startsWith('/ncode/kanban/')) { res.writeHead(302, { Location: urlPath.slice('/ncode'.length) }); return res.end(); }
     if (urlPath === '/ncode/search' || urlPath.startsWith('/ncode/search/')) { res.writeHead(302, { Location: '/search-engine' }); return res.end(); }
-    if (urlPath === '/ncode') { res.writeHead(302, { Location: '/ncode/' }); return res.end(); }
+    if (urlPath === '/ncode' || urlPath === '/ncode/') { res.writeHead(302, { Location: '/search-engine' }); return res.end(); }
     if (urlPath.startsWith('/ncode/')) {
       const ncodePath = urlPath.slice('/ncode'.length);
       const ncodeFile = path.resolve(NCODE_DIST, `.${ncodePath}`);
