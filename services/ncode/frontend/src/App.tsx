@@ -58,32 +58,73 @@ function SignedInApp() {
   const [user, setUser] = useState<User | null>(null);
   const [checking, setChecking] = useState(true);
   const [notice, setNotice] = useState('');
+  const [workspacePassword, setWorkspacePassword] = useState('');
+  const [workspaceError, setWorkspaceError] = useState('');
+  const [workspaceAuthorized, setWorkspaceAuthorized] = useState(!EMBEDDED_MBS);
 
   // On start: is there a valid session? (Also works when the server has auth disabled.)
   useEffect(() => {
-    http
-      .get<User>('/api/auth/me')
-      .then((res) => {
-        rememberUser(res.data);
-        setUser(res.data);
-      })
-      .catch((err: unknown) => {
-        if (EMBEDDED_MBS && axios.isAxiosError(err) && err.response?.status === 401) {
-          window.location.replace('/kanban');
-          return;
-        }
-        if (EMBEDDED_MBS) {
+    let active = true;
+    const loadEmbeddedUser = async () => {
+      const session = await fetch('/api/workspace/session', { credentials: 'same-origin', cache: 'no-store' });
+      if (!session.ok) throw new Error('Не удалось проверить сессию MBS');
+      const status = await session.json() as { authorized: boolean };
+      if (!active) return;
+      setWorkspaceAuthorized(status.authorized);
+      if (!status.authorized) return;
+      const response = await http.get<User>('/api/auth/me');
+      if (!active) return;
+      rememberUser(response.data);
+      setUser(response.data);
+    };
+    if (EMBEDDED_MBS) {
+      loadEmbeddedUser()
+        .catch((err: unknown) => {
+          if (!active) return;
           setUser(null);
-          setNotice(t('MBS Search is starting or unavailable. Try again in a moment.'));
-          return;
-        }
-        const unreachable = !(axios.isAxiosError(err) && err.response);
-        const last = unreachable && getToken() ? rememberedUser() : null;
-        setUser(last); // no connection, but signed in before on this device: open the app, it says it is offline
-        if (unreachable && !last) setNotice(t('The server is not reachable. Make sure the backend is running.'));
-      })
-      .finally(() => setChecking(false));
+          setNotice(axios.isAxiosError(err) && err.response?.status === 401
+            ? 'Сессия MBS завершена. Введите пароль сервисов.'
+            : 'MBS Search is starting or unavailable. Try again in a moment.');
+        })
+        .finally(() => { if (active) setChecking(false); });
+    } else {
+      http.get<User>('/api/auth/me')
+        .then((res) => { rememberUser(res.data); setUser(res.data); })
+        .catch((err: unknown) => {
+          const unreachable = !(axios.isAxiosError(err) && err.response);
+          const last = unreachable && getToken() ? rememberedUser() : null;
+          setUser(last);
+          if (unreachable && !last) setNotice(t('The server is not reachable. Make sure the backend is running.'));
+        })
+        .finally(() => { if (active) setChecking(false); });
+    }
+    return () => { active = false; };
   }, []);
+
+  const unlockMbsWorkspace = async (event: React.FormEvent) => {
+    event.preventDefault();
+    setWorkspaceError('');
+    try {
+      const response = await fetch('/api/workspace/session', {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ password: workspacePassword }),
+      });
+      if (!response.ok) {
+        const body = await response.json().catch(() => ({}));
+        throw new Error(body.error || 'Не удалось открыть сервис MBS');
+      }
+      const me = await http.get<User>('/api/auth/me');
+      rememberUser(me.data);
+      setUser(me.data);
+      setWorkspaceAuthorized(true);
+      setWorkspacePassword('');
+      setNotice('');
+    } catch (error) {
+      setWorkspaceError(error instanceof Error ? error.message : 'Не удалось открыть сервис MBS');
+    }
+  };
 
   // Any 401 from the API (expired session, password changed, user disabled)
   useEffect(() => {
@@ -91,7 +132,8 @@ function SignedInApp() {
       queryClient.clear(); // never show one user's data to the next
       rememberUser(null);
       setUser(null);
-      setNotice(t('Your session has expired. Please sign in again.'));
+      if (EMBEDDED_MBS) setWorkspaceAuthorized(false);
+      setNotice(EMBEDDED_MBS ? 'Сессия MBS завершена. Введите пароль сервисов.' : t('Your session has expired. Please sign in again.'));
     };
     window.addEventListener(UNAUTHORIZED_EVENT, handler);
     return () => window.removeEventListener(UNAUTHORIZED_EVENT, handler);
@@ -142,6 +184,26 @@ function SignedInApp() {
 
   if (!user) {
     if (EMBEDDED_MBS) {
+      if (!workspaceAuthorized) {
+        return (
+          <Flex minH="100vh" align="center" justify="center" direction="column" gap={4} px={6}>
+            <form onSubmit={unlockMbsWorkspace} style={{ width: 'min(100%, 360px)' }}>
+              <Text fontSize="xl" fontWeight="bold" mb={3}>Доступ к сервисам MBS</Text>
+              <input
+                type="password"
+                autoComplete="current-password"
+                required
+                value={workspacePassword}
+                onChange={(event) => setWorkspacePassword(event.target.value)}
+                placeholder="Пароль сервисов MBS"
+                style={{ width: '100%', padding: '12px', borderRadius: '8px', marginBottom: '12px' }}
+              />
+              {(workspaceError || notice) && <Text role="alert" mb={3}>{workspaceError || notice}</Text>}
+              <Button type="submit" width="100%">Открыть</Button>
+            </form>
+          </Flex>
+        );
+      }
       return (
         <Flex minH="100vh" align="center" justify="center" direction="column" gap={4} px={6}>
           <Text role="status" textAlign="center">{notice || t('MBS Search is starting or unavailable. Try again in a moment.')}</Text>
