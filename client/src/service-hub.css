@@ -162,3 +162,21 @@
 .mbs-service:not(.mbs-quality,.mbs-claims) h2 { font-size:18px; }
 .mbs-search .mbs-symbol { position:relative; }.mbs-search .mbs-symbol i:first-child { width:12px;height:12px;border:2px solid currentColor;background:none;border-radius:50%;position:absolute;top:11px;left:10px; }.mbs-search .mbs-symbol i:nth-child(2) {position:absolute;top:25px;left:25px;width:8px;height:2px;transform:rotate(45deg);}.mbs-search .mbs-symbol i:last-child{display:none}
 @media(max-width:700px){.mbs-hub{padding:32px 14px}.mbs-hub nav{grid-template-columns:1fr}.mbs-hub .mbs-service{grid-column:auto;padding:18px;min-height:0}.mbs-service:not(.mbs-quality,.mbs-claims){display:grid;grid-template-columns:46px 1fr;gap:0 14px}.mbs-service:not(.mbs-quality,.mbs-claims) .mbs-symbol{grid-row:span 2}.mbs-service:not(.mbs-quality,.mbs-claims) h2{margin:0}}
+
+/* Service hub motion: entrance, lift and soft glow match the former workspace launcher. */
+.mbs-service {
+  position: relative;
+  overflow: hidden;
+  transform: translateY(0) scale(1);
+  transition: transform .24s cubic-bezier(.2,.8,.2,1), box-shadow .24s ease, border-color .24s ease;
+  animation: mbs-service-enter .48s cubic-bezier(.2,.8,.2,1) both;
+}
+.mbs-service:nth-child(2) { animation-delay: .06s; }
+.mbs-service:nth-child(3) { animation-delay: .12s; }
+.mbs-service:nth-child(4) { animation-delay: .18s; }
+.mbs-service:nth-child(5) { animation-delay: .24s; }
+.mbs-service::after { content: ""; position: absolute; width: 180px; height: 180px; right: -85px; top: -95px; border-radius: 50%; background: var(--accent); opacity: .07; filter: blur(28px); pointer-events: none; transition: opacity .24s ease, transform .24s ease; }
+.mbs-service:hover::after, .mbs-service:focus-visible::after { opacity: .2; transform: scale(1.2); }
+.mbs-service:hover, .mbs-service:focus-visible { transform: translateY(-5px) scale(1.01); box-shadow: 0 20px 42px -24px var(--accent); }
+@keyframes mbs-service-enter { from { opacity: 0; transform: translateY(18px) scale(.985); } to { opacity: 1; transform: translateY(0) scale(1); } }
+@media (prefers-reduced-motion: reduce) { .mbs-service { animation: none; transition: none; } }
