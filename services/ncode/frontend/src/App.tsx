@@ -112,7 +112,7 @@ function SignedInApp() {
       rememberUser(null);
       queryClient.clear();
       await offline.forgetOfflineData();
-      window.location.replace('/');
+      window.location.replace('/services');
       return;
     }
     try {
