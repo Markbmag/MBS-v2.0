@@ -16,12 +16,14 @@ import { PersonAvatar } from './parts';
 import { KanbanOfflineBanner, OfflineSync } from './offline/OfflineSync';
 import { setAppIdentity } from '../pwa/identity';
 
+const EMBEDDED_MBS = import.meta.env.VITE_MBS_EMBEDDED === '1';
+
 export function KanbanLogo() {
   return (
-    <HStack as="a" href="/services" spacing={2.5} textDecoration="none" _hover={{ textDecoration: 'none' }} data-testid="kanban-logo" flexShrink={0}>
+    <HStack as="a" href={EMBEDDED_MBS ? '/services' : '/kanban'} spacing={2.5} textDecoration="none" _hover={{ textDecoration: 'none' }} data-testid="kanban-logo" flexShrink={0}>
       <ServiceMark service="kanban" size={34} />
       <Text fontWeight={750} fontSize="md" letterSpacing="-0.02em" whiteSpace="nowrap" display={{ base: 'none', sm: 'block' }}>
-        MBS Kanban
+        {EMBEDDED_MBS ? 'MBS Kanban' : 'Ncode - Kanban'}
       </Text>
     </HStack>
   );
