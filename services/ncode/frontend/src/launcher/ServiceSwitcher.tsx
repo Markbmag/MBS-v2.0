@@ -18,7 +18,7 @@ export function ServiceMark({ service, size = 28 }: { service: Service; size?: n
   );
 }
 
-/** A small menu for jumping between Ncode Search & BI and Ncode - Kanban (remembers the choice). */
+/** A small menu for switching between MBS Search and MBS Kanban. */
 export function ServiceSwitcher({ placement = 'bottom-start' }: { placement?: 'bottom-start' | 'bottom-end' | 'right-start' }) {
   const navigate = useNavigate();
   const current = serviceOf(useLocation().pathname);
@@ -27,8 +27,8 @@ export function ServiceSwitcher({ placement = 'bottom-start' }: { placement?: 'b
     navigate(SERVICE_HOME[service]);
   };
   const items: { service: Service; name: string; hint: string }[] = [
-    { service: 'bi', name: t('Ncode Search & BI'), hint: t('Search, questions and dashboards') },
-    { service: 'kanban', name: t('Ncode - Kanban'), hint: t('Boards and cards for the team') },
+    { service: 'bi', name: 'MBS Search', hint: t('Search, questions and dashboards') },
+    { service: 'kanban', name: 'MBS Kanban', hint: t('Boards and cards for the team') },
   ];
   return (
     <Menu placement={placement} isLazy>
@@ -53,7 +53,7 @@ export function ServiceSwitcher({ placement = 'bottom-start' }: { placement?: 'b
           </MenuItem>
         ))}
         <MenuDivider />
-        <MenuItem icon={<AppsIcon boxSize={4} />} onClick={() => navigate(LAUNCHER_PATH)} fontSize="sm" data-testid="service-launcher">
+        <MenuItem icon={<AppsIcon boxSize={4} />} onClick={() => { window.location.assign('/services'); }} fontSize="sm" data-testid="service-launcher">
           {t('All services')}
         </MenuItem>
       </MenuList>
