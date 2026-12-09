@@ -1,7 +1,7 @@
 {
   "id": "/ncode/",
   "name": "MBS Search",
-  "short_name": "Ncode",
+  "short_name": "MBS Search",
   "description": "Search, questions and dashboards on your company's databases",
   "start_url": "/ncode/",
   "scope": "/ncode/",
