@@ -67,7 +67,7 @@ export const theme = extendTheme({
       '.chakra-ui-dark': { colorScheme: 'dark' },
       '.chakra-ui-light': { colorScheme: 'light' },
       // thin scrollbars in the theme's colours instead of the system's grey bars
-      '*': { scrollbarWidth: 'thin', scrollbarColor: 'var(--chakra-colors-scrollThumb) transparent' },
+      '*': { overscrollBehavior: 'none', scrollbarWidth: 'thin', scrollbarColor: 'var(--chakra-colors-scrollThumb) transparent' },
       '*::-webkit-scrollbar': { width: '10px', height: '10px' },
       '*::-webkit-scrollbar-track, *::-webkit-scrollbar-corner': { background: 'transparent' },
       '*::-webkit-scrollbar-thumb': {
