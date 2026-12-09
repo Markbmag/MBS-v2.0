@@ -1,4 +1,4 @@
-import { lazy, Suspense } from 'react';
+import { lazy, Suspense, useEffect } from 'react';
 import { Navigate, Route, Routes } from 'react-router-dom';
 import AppShell from './shell/AppShell';
 import { HomeEntry } from './launcher/HomeEntry';
@@ -22,14 +22,18 @@ const SubscriptionsPage = lazy(() => import('./pages/SubscriptionsPage'));
 const AdminPage = lazy(() => import('./pages/AdminPage'));
 const ChartGalleryPage = lazy(() => import('./pages/ChartGalleryPage'));
 const GlossaryPage = lazy(() => import('./pages/GlossaryPage'));
-// The launcher (Search & BI or Kanban; outside the BI menu) and Ncode - Kanban, a separate service with its own frame (K1).
-const LauncherPage = lazy(() => import('./launcher/LauncherPage'));
+// Legacy start URL redirects to the MBS service hub; Kanban remains a separate service frame.
 const KanbanApp = lazy(() => import('./kanban/KanbanApp'));
+
+function LegacyStartRedirect() {
+  useEffect(() => { window.location.replace('/services'); }, []);
+  return null;
+}
 
 export function AppRoutes() {
   return (
     <Routes>
-      <Route path={LAUNCHER_PATH} element={<Suspense fallback={<PageSpinner />}><LauncherPage /></Suspense>} />
+      <Route path={LAUNCHER_PATH} element={<LegacyStartRedirect />} />
       <Route path="kanban/*" element={<Suspense fallback={<PageSpinner />}><KanbanApp /></Suspense>} />
       <Route element={<HomeEntry><AppShell /></HomeEntry>}>
         <Route index element={<HomePage />} />
