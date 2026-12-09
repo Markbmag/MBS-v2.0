@@ -34,6 +34,7 @@ function ncodeStatic() {
         let pathname;
         try { pathname = decodeURIComponent((req.url || '/').split('?')[0]); }
         catch (_) { res.statusCode = 400; return res.end('Bad path'); }
+        if (pathname === '/' ) { res.statusCode = 302; res.setHeader('Location', '/search-engine'); return res.end(); }
         if (pathname === '/start' || pathname === '/start/') { res.statusCode = 302; res.setHeader('Location', '/services'); return res.end(); }
         if (pathname === '/kanban' || pathname.startsWith('/kanban/')) { res.statusCode = 302; res.setHeader('Location', pathname); return res.end(); }
         if (pathname === '/search' || pathname.startsWith('/search/')) { res.statusCode = 302; res.setHeader('Location', '/search-engine'); return res.end(); }
