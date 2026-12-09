@@ -62,7 +62,7 @@ function ncodeStatic() {
           res.setHeader('Location', legacy[1] === 'start' ? '/services' : legacy[1].startsWith('kanban') ? pathname.replace(/^\/ncode/, '') : '/search-engine');
           return res.end();
         }
-        const appRoute = /^\/(?:kanban(?:\/.*)?|search-engine|search|browse|library(?:\/.*)?|questions(?:\/.*)?|sql|combine|datasets|xray|dashboards(?:\/.*)?|subscriptions|glossary|admin(?:\/.*)?)$/;
+        const appRoute = /^\/(?:kanban(?:\/.*)?|search-engine|search|browse|library(?:\/.*)?|questions(?:\/.*)?|sql|combine|datasets|xray|dashboards(?:\/.*)?|subscriptions|glossary|search-admin(?:\/.*)?)$/;
         if (!appRoute.test(pathname)) return next();
         const index = path.join(ncodeDist, 'index.html');
         if (!fs.existsSync(index)) { res.statusCode = 503; return res.end('MBS Search frontend is not built'); }
