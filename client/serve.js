@@ -103,12 +103,22 @@ const server = http.createServer((req, res) => {
     if (req.url.startsWith('/api/') || req.url === '/api') return proxyApi(req, res);
     if (req.method !== 'GET' && req.method !== 'HEAD') { res.writeHead(405); return res.end(); }
     const urlPath = decodeURIComponent(req.url.split('?')[0]);
+    if (urlPath === '/ncode/start' || urlPath === '/ncode/start/') { res.writeHead(302, { Location: '/services' }); return res.end(); }
+    if (urlPath === '/ncode/kanban' || urlPath.startsWith('/ncode/kanban/')) { res.writeHead(302, { Location: urlPath.slice('/ncode'.length) }); return res.end(); }
+    if (urlPath === '/ncode/search' || urlPath.startsWith('/ncode/search/')) { res.writeHead(302, { Location: '/search-engine' }); return res.end(); }
     if (urlPath === '/ncode') { res.writeHead(302, { Location: '/ncode/' }); return res.end(); }
     if (urlPath.startsWith('/ncode/')) {
       const ncodePath = urlPath.slice('/ncode'.length);
       const ncodeFile = path.resolve(NCODE_DIST, `.${ncodePath}`);
       if (ncodeFile.startsWith(NCODE_DIST + path.sep) && fs.existsSync(ncodeFile) && fs.statSync(ncodeFile).isFile()) return sendFile(req, res, ncodeFile);
       if (ncodePath.startsWith('/assets/')) { res.writeHead(404); return res.end(); }
+      const ncodeIndex = path.join(NCODE_DIST, 'index.html');
+      if (fs.existsSync(ncodeIndex)) return sendFile(req, res, ncodeIndex);
+      res.writeHead(503, { 'Content-Type': 'text/plain; charset=utf-8' });
+      return res.end('MBS Search frontend is not built. Start the MBS client with npm run dev in the client folder.');
+    }
+    const appRoute = /^\\/(?:kanban(?:\\/.*)?|search-engine|search|browse|library(?:\\/.*)?|questions(?:\\/.*)?|sql|combine|datasets|xray|dashboards(?:\\/.*)?|subscriptions|glossary|admin(?:\\/.*)?)$/;
+    if (appRoute.test(urlPath)) {
       const ncodeIndex = path.join(NCODE_DIST, 'index.html');
       if (fs.existsSync(ncodeIndex)) return sendFile(req, res, ncodeIndex);
       res.writeHead(503, { 'Content-Type': 'text/plain; charset=utf-8' });
