@@ -53,8 +53,8 @@ export function AppRoutes() {
         <Route path="dashboards/:id" element={<DashboardPage />} />
         <Route path="subscriptions" element={<SubscriptionsPage />} />
         <Route path="glossary" element={<GlossaryPage />} />
-        <Route path="admin" element={<AdminPage />} />
-        <Route path="admin/charts" element={<ChartGalleryPage />} />
+        <Route path="search-admin" element={<AdminPage />} />
+        <Route path="search-admin/charts" element={<ChartGalleryPage />} />
         <Route path="*" element={<Navigate to="/search-engine" replace />} />
       </Route>
     </Routes>
