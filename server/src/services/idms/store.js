@@ -8,9 +8,9 @@ const fields = [
   'labor_hour_price_list','hour_details_json','model_code','part_no','part_name',
   'application_dep','claim_part_type','business_type','brand_code','description','raw_json',
 ];
-const upsert = `INSERT INTO kd_claims_idms (\${fields.join(', ')}, first_seen, last_seen)
-  VALUES (\${fields.map(() => '?').join(', ')}, UTC_TIMESTAMP(), UTC_TIMESTAMP())
-  ON DUPLICATE KEY UPDATE \${fields.slice(1).map(f => `\${f}=VALUES(\${f})`).join(', ')},
+const upsert = `INSERT INTO kd_claims_idms (${fields.join(', ')}, first_seen, last_seen)
+  VALUES (${fields.map(() => '?').join(', ')}, UTC_TIMESTAMP(), UTC_TIMESTAMP())
+  ON DUPLICATE KEY UPDATE ${fields.slice(1).map(f => `${f}=VALUES(${f})`).join(', ')},
     last_seen=UTC_TIMESTAMP()`;
 
 function utcTimestamp(value) {
@@ -39,7 +39,7 @@ function claimValues(c) {
 
 function errorMessage(error) {
   return error.sqlState || error.errno
-    ? `MySQL: \${error.code || error.errno}`
+    ? `MySQL: ${error.code || error.errno}`
     : error.message;
 }
 
