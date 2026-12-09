@@ -92,7 +92,11 @@ async function collect(trigger = 'manual', read = fetchClaims) {
     }
     throw new Error(errorMessage(error));
   } finally {
-    conn.release();
+    try {
+      await conn.query("SELECT RELEASE_LOCK(SHA2(CONCAT(DATABASE(), '.idms.collect'), 256))");
+    } finally {
+      conn.release();
+    }
   }
 }
 
