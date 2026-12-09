@@ -34,6 +34,9 @@ function ncodeStatic() {
         let pathname;
         try { pathname = decodeURIComponent((req.url || '/').split('?')[0]); }
         catch (_) { res.statusCode = 400; return res.end('Bad path'); }
+        if (pathname === '/start' || pathname === '/start/') { res.statusCode = 302; res.setHeader('Location', '/services'); return res.end(); }
+        if (pathname === '/kanban' || pathname.startsWith('/kanban/')) { res.statusCode = 302; res.setHeader('Location', pathname); return res.end(); }
+        if (pathname === '/search' || pathname.startsWith('/search/')) { res.statusCode = 302; res.setHeader('Location', '/search-engine'); return res.end(); }
         const file = pathname === '/' ? path.join(ncodeDist, 'index.html') : path.resolve(ncodeDist, `.${pathname}`);
         if (!file.startsWith(ncodeDist + path.sep)) {
           res.statusCode = 403;
