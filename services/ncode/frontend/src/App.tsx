@@ -74,7 +74,7 @@ function SignedInApp() {
         }
         if (EMBEDDED_MBS) {
           setUser(null);
-          setNotice(t('Ncode is starting or unavailable. Try again in a moment.'));
+          setNotice(t('MBS is starting or unavailable. Try again in a moment.'));
           return;
         }
         const unreachable = !(axios.isAxiosError(err) && err.response);
@@ -144,7 +144,7 @@ function SignedInApp() {
     if (EMBEDDED_MBS) {
       return (
         <Flex minH="100vh" align="center" justify="center" direction="column" gap={4} px={6}>
-          <Text role="status" textAlign="center">{notice || t('Ncode is starting or unavailable. Try again in a moment.')}</Text>
+          <Text role="status" textAlign="center">{notice || t('MBS is starting or unavailable. Try again in a moment.')}</Text>
           <Button onClick={() => window.location.reload()}>{t('Retry')}</Button>
         </Flex>
       );
