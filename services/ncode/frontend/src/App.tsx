@@ -32,7 +32,7 @@ function App() {
 
 const EMBEDDED_MBS = import.meta.env.VITE_MBS_EMBEDDED === '1';
 
-// Who was signed in last (K2): a phone that opens Ncode without a connection stays signed in and
+// Who was signed in last (K2): a phone that opens the app without a connection stays signed in and
 // says it is offline, instead of showing the sign-in page. Forgotten on sign-out and expiry.
 const LAST_USER_KEY = 'ncode_last_user';
 
