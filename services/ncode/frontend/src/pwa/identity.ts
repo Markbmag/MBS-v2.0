@@ -13,8 +13,8 @@ export interface AppIdentity {
 
 export function identityOf(service: AppService): AppIdentity {
   return service === 'kanban'
-    ? { manifest: '/ncode/kanban.webmanifest', icon: '/ncode/icons/kanban-180.png', title: 'Kanban', documentTitle: 'Ncode - Kanban' }
-    : { manifest: '/ncode/manifest.webmanifest', icon: '/ncode/icons/ncode-180.png', title: 'Ncode', documentTitle: '' };
+    ? { manifest: '/ncode/kanban.webmanifest', icon: '/ncode/icons/kanban-180.png', title: 'Kanban', documentTitle: 'MBS Kanban' }
+    : { manifest: '/ncode/manifest.webmanifest', icon: '/ncode/icons/ncode-180.png', title: 'MBS Search', documentTitle: '' };
 }
 
 let originalTitle: string | null = null;
