@@ -38,7 +38,6 @@ async function signIn(page, account) {
   const form = page.locator('#enterpriseCode');
   await form.waitFor();
   if (new URL(page.url()).origin !== SITE) throw new Error('Неожиданный адрес формы входа IDMS');
-  // Playwright may include the value passed to fill() in its error log.
   try {
     await form.fill(account[0]);
     await page.locator('#username').fill(account[1]);
@@ -62,9 +61,7 @@ async function fetchPage(page, index, size, renew) {
       return { status: result.status, payload: json?.payload };
     }, url).catch(() => null);
     if (Array.isArray(response?.payload?.content)) return response.payload;
-    if (attempt === 3) {
-      throw new Error(`Не удалось прочитать страницу ${index + 1} IDMS (HTTP ${response?.status ?? 'недоступен'})`);
-    }
+    if (attempt === 3) throw new Error(`Не удалось прочитать страницу ${index + 1} IDMS (HTTP ${response?.status ?? 'недоступен'})`);
     if ([200, 401, 403].includes(response?.status)) await renew();
     await delay(1000 * attempt);
   }
@@ -78,8 +75,7 @@ async function readAllPages(readPage) {
   if (!Number.isSafeInteger(total) || total < 1 || !Number.isSafeInteger(size) || size < 1 || pages > 200) {
     throw new Error('Некорректный размер или пустая выгрузка IDMS');
   }
-  const seen = new Set();
-  const claims = [];
+  const seen = new Set(), claims = [];
   for (let index = 0; index < pages; index++) {
     const page = index === 0 ? first : await readPage(index, size);
     if (page.pageIndex != null && Number(page.pageIndex) !== index) throw new Error('IDMS вернул другую страницу');
@@ -92,6 +88,53 @@ async function readAllPages(readPage) {
   }
   if (claims.length !== total) throw new Error(`Неполная выгрузка IDMS: ${claims.length} из ${total}`);
   return claims;
+}
+
+async function fetchDetail(page, claim, renew) {
+  const url = SITE + '/sales/api/v1/kdClaims/' + encodeURIComponent(claim.id) + '?isDetail=true&action=7';
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const response = await page.request.get(url, { timeout: 45000 });
+    try {
+      if (response.ok()) {
+        const data = await response.json();
+        if (!data || !data.payload || typeof data.payload !== 'object') {
+          throw new Error('В detail-карточке IDMS отсутствуют данные');
+        }
+        const detail = data.payload;
+        const hourDetails = Array.isArray(detail.hourDetails) ? detail.hourDetails : [];
+        const detailPrice = hourDetails.length
+          ? hourDetails.reduce((sum, item) => sum + (Number(item?.workingHourPrice) || 0), 0)
+          : (Number(detail.laborHourPrice) || 0);
+        return {
+          ...claim,
+          laborHourPrice: Math.round(detailPrice * 100) / 100,
+          laborHourPriceList: Number(claim.laborHourPrice) || 0,
+          hourDetails,
+        };
+      }
+      if (attempt || ![401, 403].includes(response.status())) {
+        throw new Error('IDMS detail HTTP ' + response.status());
+      }
+    } finally {
+      await response.dispose();
+    }
+    await renew();
+  }
+  throw new Error('Не удалось получить detail-карточку IDMS');
+}
+
+async function mapLimit(items, concurrency, mapper) {
+  const output = new Array(items.length);
+  let next = 0;
+  async function worker() {
+    while (true) {
+      const index = next++;
+      if (index >= items.length) return;
+      output[index] = await mapper(items[index], index);
+    }
+  }
+  await Promise.all(Array.from({ length: Math.min(concurrency, items.length) }, worker));
+  return output;
 }
 
 async function withSession(work) {
@@ -112,8 +155,12 @@ async function withSession(work) {
   }
 }
 
-function fetchClaims() {
-  return withSession((page, renew) => readAllPages((index, size) => fetchPage(page, index, size, renew)));
+async function fetchClaims() {
+  return withSession(async (page, renew) => {
+    const claims = await readAllPages((index, size) => fetchPage(page, index, size, renew));
+    const concurrency = Math.min(16, Math.max(1, Number(process.env.IDMS_DETAIL_CONCURRENCY) || 8));
+    return mapLimit(claims, concurrency, claim => fetchDetail(page, claim, renew));
+  });
 }
 
-module.exports = { fetchClaims, readAllPages, withSession, SITE };
+module.exports = { fetchClaims, readAllPages, mapLimit, withSession, SITE };
