@@ -27,7 +27,7 @@ const mime = {
 
 function ncodeStatic() {
   return {
-    name: 'mbs-ncode-static',
+    name: 'mbs-search-static',
     configureServer(server) {
       server.middlewares.use('/ncode', (req, res, next) => {
         if (req.method !== 'GET' && req.method !== 'HEAD') return next();
@@ -44,11 +44,29 @@ function ncodeStatic() {
           if (pathname.startsWith('/assets/')) { res.statusCode = 404; return res.end('Not found'); }
           target = path.join(ncodeDist, 'index.html');
         }
-        if (!fs.existsSync(target)) { res.statusCode = 503; return res.end('Ncode frontend is not built'); }
+        if (!fs.existsSync(target)) { res.statusCode = 503; return res.end('MBS Search frontend is not built'); }
         res.setHeader('Content-Type', mime[path.extname(target).toLowerCase()] || 'application/octet-stream');
         res.setHeader('Cache-Control', target.includes(path.sep + 'assets' + path.sep) ? 'public, max-age=31536000, immutable' : 'no-cache');
         if (req.method === 'HEAD') return res.end();
         fs.createReadStream(target).pipe(res);
+      });
+      server.middlewares.use((req, res, next) => {
+        if (req.method !== 'GET' && req.method !== 'HEAD') return next();
+        const pathname = (req.url || '/').split('?')[0];
+        const legacy = pathname.match(/^\/ncode\/(start|kanban(?:\/.*)?|search(?:\/.*)?)$/);
+        if (legacy) {
+          res.statusCode = 302;
+          res.setHeader('Location', legacy[1] === 'start' ? '/services' : legacy[1].startsWith('kanban') ? pathname.replace(/^\/ncode/, '') : '/search-engine');
+          return res.end();
+        }
+        const appRoute = /^\/(?:kanban(?:\/.*)?|search-engine|search|browse|library(?:\/.*)?|questions(?:\/.*)?|sql|combine|datasets|xray|dashboards(?:\/.*)?|subscriptions|glossary|admin(?:\/.*)?)$/;
+        if (!appRoute.test(pathname)) return next();
+        const index = path.join(ncodeDist, 'index.html');
+        if (!fs.existsSync(index)) { res.statusCode = 503; return res.end('MBS Search frontend is not built'); }
+        res.setHeader('Content-Type', 'text/html; charset=utf-8');
+        res.setHeader('Cache-Control', 'no-cache');
+        if (req.method === 'HEAD') return res.end();
+        fs.createReadStream(index).pipe(res);
       });
     },
   };
