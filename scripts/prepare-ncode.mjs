@@ -14,7 +14,9 @@ patch('frontend/index.html', (s) => s
   .replace('href="/favicon.svg"', 'href="/ncode/favicon.svg"')
   .replace('href="/manifest.webmanifest"', 'href="/ncode/manifest.webmanifest"')
   .replaceAll('href="/icons/', 'href="/ncode/icons/'));
-patch('frontend/src/main.tsx', (s) => s.includes('basename="/ncode"') ? s : s.replace('<BrowserRouter>', '<BrowserRouter basename="/ncode">'));
+// MBS serves the embedded app on clean root routes (/kanban, /search-engine),
+// so the embedded router must not add the legacy /ncode basename.
+patch('frontend/src/main.tsx', (s) => s.replace('<BrowserRouter basename="/ncode">', '<BrowserRouter>'));
 patch('frontend/src/api.ts', (s) => {
   const start = s.indexOf('export const WS_URL: string =');
   const end = s.indexOf('export const http', start);
