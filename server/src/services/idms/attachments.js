@@ -38,7 +38,8 @@ function extract(detail) {
 
 async function fileFor(relative) {
   if (!relative) return null;
-  const root = await fs.realpath(baseDir());
+  const root = await fs.realpath(baseDir()).catch(() => null);
+  if (!root) return null;
   const full = await fs.realpath(path.resolve(root, relative)).catch(() => null);
   return full && full.startsWith(root + path.sep) ? full : null;
 }
