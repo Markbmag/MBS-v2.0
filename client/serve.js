@@ -117,7 +117,7 @@ const server = http.createServer((req, res) => {
       res.writeHead(503, { 'Content-Type': 'text/plain; charset=utf-8' });
       return res.end('MBS Search frontend is not built. Start the MBS client with npm run dev in the client folder.');
     }
-    const appRoute = /^\\/(?:kanban(?:\\/.*)?|search-engine|search|browse|library(?:\\/.*)?|questions(?:\\/.*)?|sql|combine|datasets|xray|dashboards(?:\\/.*)?|subscriptions|glossary|admin(?:\\/.*)?)$/;
+    const appRoute = /^\/(?:kanban(?:\/.*)?|search-engine|search|browse|library(?:\/.*)?|questions(?:\/.*)?|sql|combine|datasets|xray|dashboards(?:\/.*)?|subscriptions|glossary|admin(?:\/.*)?)$/;
     if (appRoute.test(urlPath)) {
       const ncodeIndex = path.join(NCODE_DIST, 'index.html');
       if (fs.existsSync(ncodeIndex)) return sendFile(req, res, ncodeIndex);
