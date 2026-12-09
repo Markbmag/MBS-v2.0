@@ -45,10 +45,9 @@ function errorMessage(error) {
 }
 
 async function collect(trigger = 'manual', read = fetchClaims) {
-  const mysql = require('mysql2/promise');
-  const config = require('../../config/notes-db');
-  if (!config.database) throw new Error('Задайте NOTES_NAME для базы MBS');
-  const conn = await mysql.createConnection(config);
+  const { notesPool } = require('../../db');
+  if (!process.env.NOTES_NAME) throw new Error('Задайте NOTES_NAME для базы MBS');
+  const conn = await notesPool.getConnection();
   const started = Date.now();
   let runId;
   try {
@@ -93,7 +92,7 @@ async function collect(trigger = 'manual', read = fetchClaims) {
     }
     throw new Error(errorMessage(error));
   } finally {
-    await conn.end();
+    conn.release();
   }
 }
 
