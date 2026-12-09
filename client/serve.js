@@ -73,7 +73,7 @@ function proxyNcodeApi(req, res) {
   upstream.on('error', (err) => {
     if (!res.headersSent) {
       res.writeHead(502, { 'Content-Type': 'application/json; charset=utf-8' });
-      res.end(JSON.stringify({ detail: 'Ncode API недоступен', error: err.code || err.message }));
+      res.end(JSON.stringify({ detail: 'MBS Search API недоступен', error: err.code || err.message }));
     } else res.destroy();
   });
   req.pipe(upstream);
@@ -112,7 +112,7 @@ const server = http.createServer((req, res) => {
       const ncodeIndex = path.join(NCODE_DIST, 'index.html');
       if (fs.existsSync(ncodeIndex)) return sendFile(req, res, ncodeIndex);
       res.writeHead(503, { 'Content-Type': 'text/plain; charset=utf-8' });
-      return res.end('Ncode frontend is not built. Start the MBS client with npm run dev in the client folder.');
+      return res.end('MBS Search frontend is not built. Start the MBS client with npm run dev in the client folder.');
     }
     const file = path.resolve(DIST, `.${urlPath}`);
     if (file.startsWith(DIST + path.sep) && fs.existsSync(file) && fs.statSync(file).isFile()) return sendFile(req, res, file);
