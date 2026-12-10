@@ -44,8 +44,6 @@ async function startServer() {
     catch (error) { console.error('[MBS Ncode]', error.message); }
     if (!stopping) setTimeout(watchNcode, 30000).unref();
   }
-  if (process.env.MBS_NCODE_AUTOSTART !== '0') watchNcode();
-
   const server = http.createServer(app);
   const ncodeSockets = new WebSocketServer({ noServer: true, maxPayload: 16 * 1024 * 1024, perMessageDeflate: false });
   server.on('upgrade', (req, socket, head) => {
@@ -70,6 +68,9 @@ async function startServer() {
     console.log(`Server running on http://0.0.0.0:${PORT}`);
     console.log('Kanban REST/WebSocket run in Node; Search uses Python IPC on the same MBS listener (no extra ports).');
   });
+
+  // Do not delay the MBS/Node listener while Python Search initializes or fails to start.
+  if (process.env.MBS_NCODE_AUTOSTART !== '0') setImmediate(watchNcode);
 }
 
 startServer();
