@@ -54,7 +54,7 @@ async function resolveLinkNames(conn,links) {
     try{
       const rows=await query(conn,`SELECT id,name FROM mbs_dashboards WHERE archived=0 AND id IN (${dashboardIds.map(()=>'?').join(',')})`,dashboardIds);
       for(const row of rows)names.set(`dashboard:${Number(row.id)}`,row.name);
-    }catch(error){if(error.code!=='ER_NO_SUCH_TABLE')throw error;}
+    }catch(_error){ /* Search tables are optional: their absence must never break Kanban. */ }
   }
   if(questionIds.length){
     try{
