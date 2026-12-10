@@ -25,6 +25,7 @@ const kanban=require('../src/services/kanban-node');
 const store=require('../src/services/kanban-node-store');
 const cards=require('../src/services/kanban-node-cards');
 const files=require('../src/services/kanban-node-attachments');
+const extras=require('../src/services/kanban-node-extras');
 
 test('Node Kanban persists boards, cards, recurrence, checklist, comments and files in NOTES',async()=>{
   await kanban.assertSchema(true);
@@ -39,15 +40,27 @@ test('Node Kanban persists boards, cards, recurrence, checklist, comments and fi
     assert.equal(detail.people[0].username,'MBS');
     const todo=detail.columns.find(c=>!c.is_done);
     const done=detail.columns.find(c=>c.is_done);
+    const renamed=await store.updateColumn(todo.id,{name:'Node work'});
+    assert.equal(renamed.name,'Node work');
+    const label=await store.createLabel(boardId,{name:'Node test',color:'#336699'});
+    const changedLabel=await store.updateLabel(label.id,{name:'Node label'});
+    assert.equal(changedLabel.name,'Node label');
+    const memberResult=await extras.setMembers(boardId,[{user:1,role:'owner'}]);
+    assert.equal(memberResult.members[0].name,'MBS');
     assert.ok(todo&&done);
 
     const card=await cards.createCard(boardId,{
       column_id:todo.id,title:'Persist from Node',description:'NOTES integration',
-      priority:'high',repeat:'weekly',assignees:[1],
+      priority:'high',repeat:'weekly',assignees:[1],labels:[label.id],
     });
     cardId=card.id;
     assert.equal(card.repeat,'weekly');
     assert.deepEqual(card.assignees,[1]);
+    assert.deepEqual(card.labels,[label.id]);
+    const mine=await extras.myCards(7);
+    assert.ok(mine.cards.some(item=>item.id===cardId));
+    const history=await extras.boardHistory(boardId,50);
+    assert.ok(history.history.some(item=>item.action==='card_created'));
 
     const withStep=await cards.addChecklist(cardId,'Check persisted checklist');
     assert.equal(withStep.checklist_items.length,1);
