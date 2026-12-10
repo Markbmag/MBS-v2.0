@@ -177,6 +177,7 @@ async function createBoard(body, lang = 'en') {
   const name=boundedText(body.name,'name',120,true);
   const description=body.description==null?null:boundedText(body.description,'description',5000);
   const color=validColor(body.color);
+  if(body.template!=null&&body.template!=='basic') throw new KanbanError(400,'Invalid board template');
   const privateBoard=Boolean(body.private);
   const pool=require('../db').notesPool;
   let boardId;
@@ -289,7 +290,7 @@ async function createColumn(boardId, body) {
 
 async function updateColumn(columnId, changes) {
   const cid=id(columnId,'column id'), pool=require('../db').notesPool;
-  let boardId, action='column_updated';
+  let boardId, action=null;
   await withTransaction(async conn=>{
     const col=await one(conn,`SELECT * FROM ${T.columns} WHERE id=?`,[cid]);
     if(!col) throw new KanbanError(404,'Column not found');
