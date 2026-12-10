@@ -7,7 +7,7 @@ const {USER,KanbanError,positiveId,withTransaction,publishBoardChange,FILE_ROOT}
 const {query,one,access,logChange,T}=require('./kanban-node-store');
 const {getCard}=require('./kanban-node-cards');
 
-const MAX_UPLOAD=15*1024*1024;
+const MAX_UPLOAD=Math.max(1,Number(process.env.NCODE_KANBAN_MAX_UPLOAD_MB)||15)*1024*1024;
 const MAX_THUMB=2*1024*1024;
 const TYPES={
   '.jpg':['image/jpeg','jpeg'],'.jpeg':['image/jpeg','jpeg'],'.png':['image/png','png'],
