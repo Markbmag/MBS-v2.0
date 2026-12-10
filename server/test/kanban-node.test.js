@@ -45,6 +45,13 @@ test('nextDue advances overdue recurring tasks until the next future date', () =
   assert.equal(kanban.nextDue('daily', '2026-12-01', new Date('2026-12-10T12:00:00Z')), '2026-12-11');
 });
 
+test('card date validation accepts real ISO calendar dates and rejects impossible dates', () => {
+  assert.equal(cardStore.validIsoDate('2026-12-10'), true);
+  for (const value of ['2026-02-29', '2026-13-01', '2026-00-10', '2026-12-32', '10.12.2026']) {
+    assert.equal(cardStore.validIsoDate(value), false, value);
+  }
+});
+
 test('Node Kanban modules load without starting Python or opening a database connection', () => {
   assert.equal(typeof boardStore.getBoard, 'function');
   assert.equal(typeof cardStore.moveCard, 'function');
