@@ -114,7 +114,7 @@ function nextDue(rule, dueValue, today = new Date()) {
 async function assertSchema(force = false) {
   if (schemaCheck && !force) return schemaCheck;
   schemaCheck = (async () => {
-    const [tableRows] = await notesPool.query('SHOW TABLES');
+    const pool = getNotesPool();\n    const [tableRows] = await pool.query('SHOW TABLES');
     const available = new Set(tableRows.map((row) => String(Object.values(row)[0])));
     const missingTables = TABLES.filter((name) => !available.has(name));
     if (missingTables.length) {
