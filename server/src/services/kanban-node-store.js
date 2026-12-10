@@ -178,6 +178,7 @@ async function createBoard(body, lang = 'en') {
   const description=body.description==null?null:boundedText(body.description,'description',5000);
   const color=validColor(body.color);
   if(body.template!=null&&body.template!=='basic') throw new KanbanError(400,'Invalid board template');
+  if(body.template!=null&&body.template!=='basic') throw new KanbanError(400,'Invalid board template');
   const privateBoard=Boolean(body.private);
   const pool=require('../db').notesPool;
   let boardId;
@@ -389,8 +390,37 @@ async function deleteLabel(labelId) {
   return {deleted:lid};
 }
 
+async function deleteBoard(boardId) {
+  const bid=positiveId(boardId,'board id'),pool=require('../db').notesPool;
+  let boardName;
+  const files=[];
+  await withTransaction(async conn=>{
+    const {board}=await access(conn,bid,'manage',true);
+    if(!bool(board.archived)) throw new KanbanError(409,'Archive the board first');
+    boardName=board.name;
+    const cards=await query(conn,`SELECT id FROM ${T.cards} WHERE board_id=?`,[bid]);
+    const cardIds=cards.map(c=>Number(c.id));
+    if(cardIds.length){
+      const marks=cardIds.map(()=>'?').join(',');
+      const attachments=await query(conn,`SELECT file,thumb FROM ${T.attachments} WHERE card_id IN (${marks})`,cardIds);
+      files.push(...attachments.flatMap(a=>[a.file,a.thumb]).filter(Boolean));
+      for(const table of [T.attachments,T.comments,T.checklist,T.assignees,T.cardLabels,T.links,T.names])
+        await conn.query(`DELETE FROM ${table} WHERE card_id IN (${marks})`,cardIds);
+      await conn.query(`DELETE FROM ${T.cards} WHERE board_id=?`,[bid]);
+    }
+    for(const table of [T.labels,T.columns,T.members,T.activity])
+      await conn.query(`DELETE FROM ${table} WHERE board_id=?`,[bid]);
+    await conn.query(`DELETE FROM ${T.boards} WHERE id=?`,[bid]);
+  });
+  const root=require('./kanban-node').FILE_ROOT;
+  try{await require('node:fs/promises').rm(require('node:path').join(root,String(bid)),{recursive:true,force:true});}
+  catch(error){console.warn('[Kanban] Could not remove board attachment directory:',error.message);}
+  publishBoardChange(bid,'board_deleted');
+  return {deleted:bid};
+}
+
 module.exports = {
-  listBoards, createBoard, getBoard, updateBoard,
+  listBoards, createBoard, getBoard, updateBoard, deleteBoard,
   createColumn, updateColumn, deleteColumn,
   createLabel, updateLabel, deleteLabel,
   cardSummaries, access, logChange, query, one, T, STEP, PRIORITIES, REPEATS,
