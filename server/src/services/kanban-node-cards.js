@@ -136,6 +136,7 @@ async function createCard(boardId, body) {
     for(const uid of assignees) await conn.query(`INSERT INTO ${T.assignees} (card_id,user_id) VALUES (?,?)`,[cid,uid]);
     for(let i=0;i<names.length;i++) await conn.query(`INSERT INTO ${T.names} (card_id,name,position) VALUES (?,?,?)`,[cid,names[i],i]);
     for(const lid of labels) await conn.query(`INSERT INTO ${T.cardLabels} (card_id,label_id) VALUES (?,?)`,[cid,lid]);
+    if(body.position!=null) await renumberCards(conn,columnId);
     await logChange(conn,bid,'card_created',cid,{title,column:col.name});
   });
   publishBoardChange(bid,'card_created',cid);
@@ -300,21 +301,41 @@ async function addChecklist(cardId, text) {
   publishBoardChange(boardId,'item_added',cid);return getCard(cid);
 }
 async function updateChecklist(itemId, changes) {
-  const iid=positiveId(itemId,'checklist id'),pool=require('../db').notesPool;let cardId,boardId;
+  const iid=positiveId(itemId,'checklist id');let cardId,boardId,actions=[];
   await withTransaction(async conn=>{
     const item=await one(conn,`SELECT * FROM ${T.checklist} WHERE id=?`,[iid]);
     if(!item) throw new KanbanError(404,'Step not found');
     cardId=Number(item.card_id);const {card}=await cardAccess(conn,cardId,'edit');boardId=Number(card.board_id);
     const values={};
-    if(changes.text!=null){const text=String(changes.text).trim();if(!text||text.length>500)throw new KanbanError(400,'Invalid checklist text');if(text!==item.text)values.text=text;}
-    if(changes.done!=null&&Boolean(changes.done)!==boolDone(item.done)){values.done=changes.done?1:0;values.done_by=changes.done?USER.username:null;values.done_at=changes.done?Date.now()/1000:null;}
-    if(changes.position!=null){const n=Number(changes.position);if(!Number.isFinite(n)||Math.abs(n)>1e12)throw new KanbanError(400,'Invalid position');values.position=n;}
+    if(changes.text!=null){
+      const text=String(changes.text).trim();
+      if(!text||text.length>500)throw new KanbanError(400,'Invalid checklist text');
+      if(text!==item.text){values.text=text;actions.push(['item_updated',{text,before:item.text}]);}
+    }
+    if(changes.done!=null&&Boolean(changes.done)!==boolDone(item.done)){
+      const done=Boolean(changes.done);
+      values.done=done?1:0;values.done_by=done?USER.username:null;values.done_at=done?Date.now()/1000:null;
+      actions.push([done?'item_done':'item_undone',{text:values.text||item.text}]);
+    }
+    if(changes.position!=null){
+      const n=Number(changes.position);
+      if(!Number.isFinite(n)||Math.abs(n)>1e12)throw new KanbanError(400,'Invalid position');
+      if(n!==Number(item.position)){values.position=n;actions.push(['item_moved',{text:values.text||item.text}]);}
+    }
     if(Object.keys(values).length){
       await conn.query(`UPDATE ${T.checklist} SET ${Object.keys(values).map(k=>`${k}=?`).join(',')} WHERE id=?`,[...Object.values(values),iid]);
-      await logChange(conn,boardId,'item_updated',cardId,{item_id:iid,changes:values});
+      if(Object.hasOwn(values,'position')) await renumberChecklist(conn,cardId);
+      for(const [action,details] of actions) await logChange(conn,boardId,action,cardId,details);
     }
   });
-  publishBoardChange(boardId,'item_updated',cardId);return getCard(cardId);
+  for(const [action] of actions) publishBoardChange(boardId,action,cardId);
+  return getCard(cardId);
+}
+async function renumberChecklist(conn,cardId){
+  const rows=await query(conn,`SELECT id,position FROM ${T.checklist} WHERE card_id=? ORDER BY position,id`,[cardId]);
+  const positions=rows.map(r=>Number(r.position));
+  if(!positions.some((p,i)=>Math.abs(p)>1e12||(i>0&&p-positions[i-1]<1e-3))) return;
+  for(let i=0;i<rows.length;i++) await conn.query(`UPDATE ${T.checklist} SET position=? WHERE id=?`,[(i+1)*STEP,rows[i].id]);
 }
 async function deleteChecklist(itemId) {
   const iid=positiveId(itemId,'checklist id'),pool=require('../db').notesPool;let cardId,boardId;
