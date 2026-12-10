@@ -25,6 +25,11 @@ function handleKanbanWebSocket(_req,ws){
       };
       events.on(`board:${boardId}`,listener);
       ws.send(JSON.stringify({type:'subscribed',board_id:boardId}));
+      const ping=setInterval(()=>{
+        if(ws.readyState===WebSocket.OPEN)ws.send(JSON.stringify({type:'ping'}));
+      },30000);
+      ping.unref?.();
+      ws.once('close',()=>clearInterval(ping));
     }catch(error){
       if(ws.readyState===WebSocket.OPEN){
         ws.send(JSON.stringify({type:'error',status:error.status===404?'unknown':'unavailable'}));
