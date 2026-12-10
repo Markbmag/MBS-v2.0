@@ -2,6 +2,7 @@
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const path = require('node:path');
 
 const kanban = require('../src/services/kanban-node');
 
@@ -9,7 +10,7 @@ test('Kanban targets the existing NOTES schema only', () => {
   assert.equal(kanban.TABLES.length, 13);
   assert.ok(kanban.TABLES.includes('mbs_kanban_cards'));
   assert.ok(kanban.REQUIRED_COLUMNS.mbs_kanban_cards.includes('repeat_rule'));
-  assert.equal(kanban.FILE_ROOT.endsWith('server/data/workspaces/kanban'), true);
+  assert.equal(path.relative(path.resolve(__dirname, '..'), kanban.FILE_ROOT), path.join('data', 'workspaces', 'kanban'));
 });
 
 test('positiveId rejects non-positive, fractional and unsafe identifiers', () => {
