@@ -5,6 +5,7 @@
 const express = require('express');
 const cors = require('cors');
 const ncodeBridge = require('./services/ncode-bridge');
+const kanbanRouter = require('./routes/ncode-kanban');
 
 const app = express();
 app.use(cors({
@@ -13,7 +14,7 @@ app.use(cors({
 }));
 // Ncode API проходит через IPC в Python и должен получить исходное тело запроса.
 app.use('/ncode-api', (req, res, next) => require('./middleware/workspace-access').authorized(req)
-  ? next() : res.status(401).json({detail:'Введите пароль сервиса MBS'}), express.raw({ type: () => true, limit: '100mb' }), ncodeBridge.httpMiddleware);
+  ? next() : res.status(401).json({detail:'Введите пароль сервиса MBS'}), express.raw({ type: () => true, limit: '100mb' }), kanbanRouter, ncodeBridge.httpMiddleware);
 app.use(express.json({ limit: '256mb' }));
 app.use(express.urlencoded({ limit: '100mb', extended: true }));
 
