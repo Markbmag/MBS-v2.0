@@ -12,7 +12,7 @@ app.use(cors({
   origin: 'http://localhost:30000',
   credentials: true
 }));
-// Ncode API проходит через IPC в Python и должен получить исходное тело запроса.
+// /ncode-api принимает исходное тело: Kanban обрабатывает Node, остальные маршруты идут в Python Search.
 app.use('/ncode-api', (req, res, next) => require('./middleware/workspace-access').authorized(req)
   ? next() : res.status(401).json({detail:'Введите пароль сервиса MBS'}), express.raw({ type: () => true, limit: '100mb' }), kanbanRouter, ncodeBridge.httpMiddleware);
 app.use(express.json({ limit: '256mb' }));
