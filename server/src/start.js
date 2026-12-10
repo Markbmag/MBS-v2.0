@@ -56,7 +56,7 @@ async function startServer() {
       return;
     }
     ncodeSockets.handleUpgrade(req, socket, head, (ws) => {
-      if (/^\\/ncode-api\\/ws\\/kanban\\/\\d+$/.test(pathname)) handleKanbanWebSocket(req, ws);
+      if (/^\/ncode-api\/ws\/kanban\/\d+$/.test(pathname)) handleKanbanWebSocket(req, ws);
       else ncodeBridge.handleWebSocket(req, ws);
     });
   });
