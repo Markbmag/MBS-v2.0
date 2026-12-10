@@ -9,7 +9,7 @@ const base = require('./kanban-node-store');
 const { query, one, access, logChange, cardSummaries, T, STEP } = base;
 
 function validIsoDate(value){
-  if(!/^\\d{4}-\\d{2}-\\d{2}$/.test(value)) return false;
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
   const parsed=new Date(value+'T00:00:00.000Z');
   return Number.isFinite(parsed.getTime())&&parsed.toISOString().slice(0,10)===value;
 }
@@ -114,7 +114,7 @@ async function createCard(boardId, body) {
   const priority=body.priority||'normal';
   if(!['low','normal','high','urgent'].includes(priority)) throw new KanbanError(400,'Invalid priority');
   const start=body.start_date==null?null:String(body.start_date),due=body.due_date==null?null:String(body.due_date);
-  for(const [v,k] of [[start,'start_date'],[due,'due_date']]) if(v!=null&&!/^\d{4}-\d{2}-\d{2}$/.test(v)) throw new KanbanError(400,`Invalid ${k}`);
+  for(const [v,k] of [[start,'start_date'],[due,'due_date']]) if(v!=null&&!validIsoDate(v)) throw new KanbanError(400,`Invalid ${k}`);
   if(start&&due&&start>due) throw new KanbanError(400,'The start date is after the due date');
   const assignees=ids(body.assignees||[],'assignees'),labels=ids(body.labels||[],'labels');
   const names=cleanNames(body.assignee_names);
@@ -156,7 +156,7 @@ async function updateCard(cardId, changes) {
         if(key==='title') value=value.trim();
         if(key==='title'&&(!value||value.length>300)) throw new KanbanError(400,'Invalid title');
         if(key==='priority'&&!['low','normal','high','urgent'].includes(value)) throw new KanbanError(400,'Invalid priority');
-        if(key.endsWith('_date')&&value!=null&&!/^\d{4}-\d{2}-\d{2}$/.test(value)) throw new KanbanError(400,`Invalid ${key}`);
+        if(key.endsWith('_date')&&value!=null&&!validIsoDate(value)) throw new KanbanError(400,`Invalid ${key}`);
         if(card[key]!==value){diff[key]=[card[key],value];values[key]=value;}
       }
     }
