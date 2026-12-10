@@ -29,7 +29,7 @@ const extras=require('../src/services/kanban-node-extras');
 
 test('Node Kanban persists boards, cards, recurrence, checklist, comments and files in NOTES',async()=>{
   await kanban.assertSchema(true);
-  let boardId=null,cardId=null,attachmentId=null;
+  let boardId=null,cardId=null,attachmentId=null,collectionId=null,dashboardId=null;
   try{
     const board=await store.createBoard({name:`Node Kanban integration ${Date.now()}`,template:'basic'},'en');
     boardId=board.id;
@@ -59,6 +59,20 @@ test('Node Kanban persists boards, cards, recurrence, checklist, comments and fi
     assert.equal(card.repeat,'weekly');
     assert.deepEqual(card.assignees,[1]);
     assert.deepEqual(card.labels,[label.id]);
+    const now=Date.now()/1000;
+    const [collection]=await pool.query(
+      'INSERT INTO mbs_collections (name,description,parent_id,owner_id,personal_owner_id,archived,created_at,updated_at) VALUES (?,?,?,?,?,0,?,?)',
+      ['Node Kanban links',null,null,1,null,now,now]);
+    collectionId=Number(collection.insertId);
+    const [dashboard]=await pool.query(
+      'INSERT INTO mbs_dashboards (name,description,collection_id,owner_id,archived,filters,tabs,settings,created_at,updated_at,updated_by) VALUES (?,?,?,?,0,?,?,?,?,?,?)',
+      ['Node dashboard',null,collectionId,1,'[]','[]','{}',now,now,'MBS']);
+    dashboardId=Number(dashboard.insertId);
+    const linked=await extras.addLink(cardId,'dashboard',dashboardId);
+    assert.equal(linked.links[0].name,'Node dashboard');
+    const linkId=linked.links[0].id;
+    const unlinked=await extras.removeLink(linkId);
+    assert.equal(unlinked.links.length,0);
     const mine=await extras.myCards(7);
     assert.ok(mine.cards.some(item=>item.id===cardId));
     const history=await extras.boardHistory(boardId,50);
@@ -105,6 +119,8 @@ test('Node Kanban persists boards, cards, recurrence, checklist, comments and fi
         }
       }catch(error){console.error('Node Kanban integration cleanup failed:',error);}
     }
+    if(dashboardId!=null){try{await pool.query('DELETE FROM mbs_dashboards WHERE id=?',[dashboardId]);}catch(error){console.error('Dashboard cleanup failed:',error);}}
+    if(collectionId!=null){try{await pool.query('DELETE FROM mbs_collections WHERE id=?',[collectionId]);}catch(error){console.error('Collection cleanup failed:',error);}}
     await pool.end();
   }
 });
