@@ -178,7 +178,6 @@ async function createBoard(body, lang = 'en') {
   const description=body.description==null?null:boundedText(body.description,'description',5000);
   const color=validColor(body.color);
   if(body.template!=null&&body.template!=='basic') throw new KanbanError(400,'Invalid board template');
-  if(body.template!=null&&body.template!=='basic') throw new KanbanError(400,'Invalid board template');
   const privateBoard=Boolean(body.private);
   const pool=require('../db').notesPool;
   let boardId;
@@ -252,7 +251,16 @@ async function updateBoard(boardId, changes) {
     const current=acc.board;
     const values={};
     for(const key of ['name','description','color','private','done_keep_days']){
-      if(Object.hasOwn(changes,key)&&changes[key]!==current[key]) values[key]=changes[key];
+      if(!Object.hasOwn(changes,key)) continue;
+      if(changes[key]===null&&(key==='name'||key==='private'||key==='done_keep_days')) continue;
+      let value=changes[key];
+      if(key==='name') value=boundedText(value,'name',120,true);
+      if(key==='description'&&value!=null&&String(value).length>5000) throw new KanbanError(400,'Description is too long');
+      if(key==='color') value=validColor(value);
+      if(key==='private') value=value?1:0;
+      if(key==='done_keep_days'&&![0,7,14,30].includes(Number(value))) throw new KanbanError(400,'Invalid done_keep_days');
+      if(key==='done_keep_days') value=Number(value);
+      if(value!==current[key]) values[key]=value;
     }
     if(Object.keys(values).length){
       const sets=Object.keys(values).map(k=>`${k}=?`).join(',');
@@ -260,7 +268,7 @@ async function updateBoard(boardId, changes) {
       await logChange(conn,bid,'board_updated',null,{changes:values});
       action='board_updated';
     }
-    if(Object.hasOwn(changes,'archived')&&Boolean(changes.archived)!==bool(current.archived)){
+    if(Object.hasOwn(changes,'archived')&&changes.archived!==null&&Boolean(changes.archived)!==bool(current.archived)){
       await conn.query(`UPDATE ${T.boards} SET archived=? WHERE id=?`,[changes.archived?1:0,bid]);
       await logChange(conn,bid,changes.archived?'board_archived':'board_restored');
       action=changes.archived?'board_archived':'board_restored';
@@ -299,9 +307,10 @@ async function updateColumn(columnId, changes) {
     await access(conn,boardId,'edit');
     const values={};
     for(const key of ['name','color','is_done','position']){
-      if(Object.hasOwn(changes,key)&&changes[key]!==null&&changes[key]!==col[key]){
-        values[key]=key==='position'?validPosition(changes[key]):key==='name'?boundedText(changes[key],'name',80,true):key==='color'?validColor(changes[key]):(changes[key]?1:0);
-      }
+      if(!Object.hasOwn(changes,key)) continue;
+      if(changes[key]===null&&key!=='color') continue;
+      const value=key==='position'?validPosition(changes[key]):key==='name'?boundedText(changes[key],'name',80,true):key==='color'?validColor(changes[key]):(changes[key]?1:0);
+      if(value!==col[key]) values[key]=value;
     }
     if(Object.keys(values).length){
       await conn.query(`UPDATE ${T.columns} SET ${Object.keys(values).map(k=>`${k}=?`).join(',')} WHERE id=?`,[...Object.values(values),cid]);
@@ -392,18 +401,14 @@ async function deleteLabel(labelId) {
 
 async function deleteBoard(boardId) {
   const bid=positiveId(boardId,'board id'),pool=require('../db').notesPool;
-  let boardName;
-  const files=[];
+  
   await withTransaction(async conn=>{
     const {board}=await access(conn,bid,'manage',true);
     if(!bool(board.archived)) throw new KanbanError(409,'Archive the board first');
-    boardName=board.name;
     const cards=await query(conn,`SELECT id FROM ${T.cards} WHERE board_id=?`,[bid]);
     const cardIds=cards.map(c=>Number(c.id));
     if(cardIds.length){
       const marks=cardIds.map(()=>'?').join(',');
-      const attachments=await query(conn,`SELECT file,thumb FROM ${T.attachments} WHERE card_id IN (${marks})`,cardIds);
-      files.push(...attachments.flatMap(a=>[a.file,a.thumb]).filter(Boolean));
       for(const table of [T.attachments,T.comments,T.checklist,T.assignees,T.cardLabels,T.links,T.names])
         await conn.query(`DELETE FROM ${table} WHERE card_id IN (${marks})`,cardIds);
       await conn.query(`DELETE FROM ${T.cards} WHERE board_id=?`,[bid]);
