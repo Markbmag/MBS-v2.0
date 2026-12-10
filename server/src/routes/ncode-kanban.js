@@ -109,7 +109,7 @@ router.use('/api/kanban',async(req,res,next)=>{
     await assertSchema();
     // Boards and board-level views
     if(p[0]==='boards'&&p.length===1&&method==='GET') return res.json(await boards.listBoards(req.query.archived==='true'));
-    if(p[0]==='boards'&&p.length===1&&method==='POST') return res.status(201).json(await boards.createBoard(jsonBody(req),lang(req)));
+    if(p[0]==='boards'&&p.length===1&&method==='POST') return res.json(await boards.createBoard(jsonBody(req),lang(req)));
     if(p[0]==='boards'&&p.length===2&&method==='GET') return res.json(await boards.getBoard(p[1],req.query.archived_cards==='true'));
     if(p[0]==='boards'&&p.length===2&&method==='PATCH') return res.json(await boards.updateBoard(p[1],jsonBody(req)));
     if(p[0]==='boards'&&p.length===2&&method==='DELETE') return res.json(await boards.deleteBoard(p[1]));
@@ -127,13 +127,13 @@ router.use('/api/kanban',async(req,res,next)=>{
 
     // Columns and labels
     if(p[0]==='boards'&&p.length===3&&p[2]==='columns'&&method==='POST')
-      return res.status(201).json(await boards.createColumn(p[1],jsonBody(req)));
+      return res.json(await boards.createColumn(p[1],jsonBody(req)));
     if(p[0]==='columns'&&p.length===2&&method==='PATCH')
       return res.json(await boards.updateColumn(p[1],jsonBody(req)));
     if(p[0]==='columns'&&p.length===2&&method==='DELETE')
       return res.json(await boards.deleteColumn(p[1]));
     if(p[0]==='boards'&&p.length===3&&p[2]==='labels'&&method==='POST')
-      return res.status(201).json(await boards.createLabel(p[1],jsonBody(req)));
+      return res.json(await boards.createLabel(p[1],jsonBody(req)));
     if(p[0]==='labels'&&p.length===2&&method==='PATCH')
       return res.json(await boards.updateLabel(p[1],jsonBody(req)));
     if(p[0]==='labels'&&p.length===2&&method==='DELETE')
@@ -141,7 +141,7 @@ router.use('/api/kanban',async(req,res,next)=>{
 
     // Cards
     if(p[0]==='boards'&&p.length===3&&p[2]==='cards'&&method==='POST')
-      return res.status(201).json(await cards.createCard(p[1],jsonBody(req)));
+      return res.json(await cards.createCard(p[1],jsonBody(req)));
     if(p[0]==='cards'&&p.length===2&&method==='GET') return res.json(await cards.getCard(p[1]));
     if(p[0]==='cards'&&p.length===2&&method==='PATCH') return res.json(await cards.updateCard(p[1],jsonBody(req)));
     if(p[0]==='cards'&&p.length===2&&method==='DELETE') return res.json(await cards.deleteCard(p[1]));
@@ -166,7 +166,7 @@ router.use('/api/kanban',async(req,res,next)=>{
 
     // Attachments (the browser sends the raw file body, never multipart).
     if(p[0]==='cards'&&p.length===3&&p[2]==='attachments'&&method==='POST')
-      return res.status(201).json(await attachments.uploadAttachment(p[1],req.query.filename||req.headers['x-filename'],req.body));
+      return res.json(await attachments.uploadAttachment(p[1],req.query.filename||req.headers['x-filename'],req.body));
     if(p[0]==='attachments'&&p.length===3&&p[2]==='thumb'&&method==='POST')
       return res.json(await attachments.uploadThumb(p[1],req.body));
     if(p[0]==='attachments'&&p.length===2&&method==='GET'||p[0]==='attachments'&&p.length===3&&p[2]==='thumb'&&method==='GET'){
