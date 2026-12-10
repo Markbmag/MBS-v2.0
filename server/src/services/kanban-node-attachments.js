@@ -54,7 +54,11 @@ async function saveTemp(boardId,buffer){
   return tmp;
 }
 async function removeStored(boardId,names){
-  for(const name of names){if(!safeStored(name))continue;try{await fs.unlink(path.join(boardDir(boardId),name));}catch(e){if(e.code!=='ENOENT')throw e;}}
+  for(const name of names){
+    if(!safeStored(name))continue;
+    try{await fs.unlink(path.join(boardDir(boardId),name));}
+    catch(e){if(e.code!=='ENOENT')console.warn('[Kanban] Could not remove attachment file:',e.message);}
+  }
 }
 async function checkAttachmentAccess(conn,attachmentId,need='read'){
   const row=await one(conn,`SELECT * FROM ${T.attachments} WHERE id=?`,[attachmentId]);
@@ -73,7 +77,9 @@ async function checkCardEdit(cardId){
   return Number(card.board_id);
 }
 async function uploadAttachment(cardId,rawName,buffer){
-  const cid=positiveId(cardId,'card id'),name=cleanFilename(rawName),ext=extension(name),known=TYPES[ext];
+  const cid=positiveId(cardId,'card id');
+  if(!rawName||!String(rawName).trim())throw new KanbanError(400,"Give the file's name (filename)");
+  const name=cleanFilename(rawName),ext=extension(name),known=TYPES[ext];
   if(!known)throw new KanbanError(400,`Files of this type cannot be attached (${ext||name}). Allowed: images, PDF, office documents and text files`);
   if(!Buffer.isBuffer(buffer)||buffer.length===0)throw new KanbanError(400,'The file is empty');
   if(buffer.length>MAX_UPLOAD)throw new KanbanError(413,'The file is larger than 15 MB');
