@@ -982,30 +982,27 @@ export default function WorkshopUpdate() {
       if (!saved) return;
     }
 
+    let check = { readyToExport: true, unmappedPositions: [], lostLinks: 0 };
+
+    // Пытаемся сделать проверку, но если её нет (404) или она падает — просто пропускаем
     try {
       const res = await fetch(`${API_BASE}/api/workshop/export-check`);
-      const check = await res.json();
-      if (!check.readyToExport) {
-        const preview = check.unmappedPositions.slice(0, 5).map(p => `  • ${p.code}`).join('\n');
-        const msg = `⚠️ ${check.unmappedPositions.length} текстовых позиций без кода.\nСвязей будет потеряно: ${check.lostLinks}.\n\nБез кода:\n${preview}${check.unmappedPositions.length > 5 ? '\n  ...' : ''}\n\nВсё равно выгрузить ZIP?`;
-        if (!window.confirm(msg)) return;
+      if (res.ok) {
+        check = await res.json();
+      } else {
+        console.warn(`⚠️ Проверка перед экспортом вернула ${res.status}. Пропускаем проверку.`);
       }
     } catch (err) {
-      console.error('Ошибка проверки:', err);
+      console.warn('⚠️ Ошибка сети при проверке (export-check). Пропускаем проверку.');
     }
 
-    window.location.href = `${API_BASE}/api/workshop/export`;
-  };
+    if (!check.readyToExport && check.unmappedPositions && check.unmappedPositions.length > 0) {
+      const preview = check.unmappedPositions.slice(0, 5).map(p => `  • ${p.code}`).join('\n');
+      const msg = `⚠️ ${check.unmappedPositions.length} текстовых позиций без кода.\nСвязей будет потеряно: ${check.lostLinks}.\n\nБез кода:\n${preview}${check.unmappedPositions.length > 5 ? '\n  ...' : ''}\n\nВсё равно выгрузить ZIP?`;
+      if (!window.confirm(msg)) return;
+    }
 
-  const handleImport = async (e) => {
-    const file = e.target.files[0];
-    if (!file) return;
-    e.target.value = '';
-    if (!window.confirm('Импорт перезапишет текущие справочники. Продолжить?')) return;
-
-    const reader = new FileReader();
-    reader.onload = async (ev) => {
-      setLoading(true);
+    setLoading(true);
       try {
         const base64 = ev.target.result.split(',')[1];
         const res = await fetch(`${API_BASE}/api/workshop/import`, {
