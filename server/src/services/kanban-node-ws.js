@@ -27,7 +27,7 @@ function handleKanbanWebSocket(_req,ws){
       events.on(`board:${boardId}`,listener);
       ws.send(JSON.stringify({type:'subscribed',board_id:boardId}));
       ping=setInterval(()=>{
-        if(ws.readyState===WebSocket.OPEN)ws.send(JSON.stringify({type:'ping'}));
+        if(ws.readyState===WebSocket.OPEN){try{ws.send(JSON.stringify({type:'ping'}));}catch(_){}}
       },30000);
       ping.unref?.();
     }catch(error){
