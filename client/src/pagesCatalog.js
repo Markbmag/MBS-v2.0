@@ -1,15 +1,7 @@
-import srchbdPreview from './assets/srchbd.png';
-import drrlogistPreview from './assets/drrlogist.png';
-import closratePreview from './assets/closrate.png';
-import hunterPreview from './assets/hunter.png';
-import ectoolPreview from './assets/ectool.png';
-// Каталог страниц сайта: название, русское название, слова для поиска, картинка-превью.
-// Используется на главной странице и на странице администратора (статистика по страницам).
-import butterflyPreview from './assets/butterfly-preview.png';
-import idmsPreview from './assets/idms-preview.png';
 import tablePreview from './assets/table-preview.png';
 import dailyTopPreview from './assets/daily-top-preview.png';
 import modelStatusPreview from './assets/123.png';
+import checkpointMapPreview from './assets/321.png';
 import sgpAuditPreview from './assets/sgp.png';
 import mppWeeklyPreview from './assets/mppweek.png';
 import partDefectPreview from './assets/search.png';
@@ -19,17 +11,18 @@ import dailyDashboardPreview from './assets/dailyq.png';
 import externalDReportPreview from './assets/dim.png';
 import warrantyPreview from './assets/waran.png';
 import tlMapPreview from './assets/tlmap.png';
-import holdsSgpPreview from './assets/hold.png';
+import HoldsSgpPage from './assets/hold.png';
 import sgpManagementPreview from './assets/cp8.png';
-import cp7DashboardPreview from './assets/cp7drr.png';
+import DrrCp7DashboardPage from './assets/cp7drr.png';
 import cp7historyPreview from './assets/cp7hist.png';
+import DrrCp8DashboardPage from './assets/cp8drr.png';
 import drrTestlinePreview from './assets/tldrr.png';
-import drrPipPreview from './assets/drrpip.png';
+import DrrPIPDashboardPage from './assets/drrpip.png';
 import electronicsPreview from './assets/elec.png';
 import brigPreview from './assets/briga.png';
-import remPreview from './assets/remzs.png';
-import vehPreview from './assets/repai.png';
-import drrCpFinalPreview from './assets/cp8drr.png';
+import RemPreview from './assets/remzs.png';
+import VehPreview from './assets/repai.png';
+import drrWtPortalPreview from './assets/cp8drr.png';
 import drrCp6Preview from './assets/drrcp6.png';
 import drrCp5Preview from './assets/drrcp5.png';
 import allDrrPreview from './assets/alldrrcomp.png';
@@ -41,57 +34,82 @@ import reppsPreview from './assets/repps.png';
 import voltageSpcPreview from './assets/volt.png';
 import repelecPreview from './assets/repelec.png';
 import drrElectronicsPreview from './assets/dshelec.png';
+import ecToolPreview from './assets/ectool.png';
+import workshopPreview from './assets/srchbd.png';
+import alignmentPreview from './assets/hunter.png';
+import repassPreview from './assets/closrate.png';
+import drrLogisticsPreview from './assets/drrlogist.png';
+import butterflyPreview from './assets/butterfly.png';
 
-// favKey — ключ избранного как на прежней главной (чтобы избранное сохранилось).
-const DRR_CARDS = [
-  { to: '/drr-cp7-dashboard', img: cp7DashboardPreview, caption: 'DRR CP7 Dashboard', accent: '#6366F1' },
-  { to: '/drr-tl-dashboard', img: drrTestlinePreview, caption: 'DRR ADAS Dashboard', accent: '#0EA5E9' },
-  { to: '/drr-pip-dashboard', img: drrPipPreview, caption: 'DRR PIP Dashboard', accent: '#0EA5E9' },
-  { to: '/drr-cp7-tup', img: cp7DashboardPreview, caption: 'DRR CP7 (Touch Up)', accent: '#F59E0B' },
-  { to: '/drr-wt-portal', img: drrCpFinalPreview, caption: 'DRR CPFinal Dashboard', accent: '#0EA5E9' },
-  { to: '/vehicle-on-wheels', img: vehPreview, caption: 'Vehicle on Wheels', accent: '#E22910' },
-  { to: '/drr-cp6', img: drrCp6Preview, caption: 'DRR CP6 Dashboard', accent: '#0EA5E9' },
-  { to: '/drr-cp5', img: drrCp5Preview, caption: 'DRR CP5 Dashboard', accent: '#8B5CF6' },
-  { to: '/drr-electronics-dashboard', img: drrElectronicsPreview, caption: 'DRR Electronics Dashboard', accent: '#8B5CF6' },
-  { to: '/all-drr-dashboard', img: allDrrPreview, caption: 'All DRR Dashboard', accent: '#0EA5E9' },
-  { to: '/drr-shift-dashboard', img: drrShiftPreview, caption: 'DRR Shift Dashboard', accent: '#7C3AED' },
+
+const allReportCards = [
+  { to: "/report", img: tablePreview, caption: "Top DRR Board", accent: "#3B82F6" },
+  { to: "/daily-top", img: dailyTopPreview, caption: "Daily Top CP7/CP8", accent: "#8B5CF6" },
+  { to: "/model-status", img: modelStatusPreview, caption: "Model Status", accent: "#F59E0B" },
+  { to: "/mpp-weekly-top", img: mppWeeklyPreview, caption: "DRR Defects Top CP7/СP8", accent: "#10B981" },
+  { to: "/drr-report", img: drrReportPreview, caption: "DRR Report", accent: "#3B82F6" },
+  { to: "/daily-dashboard", img: dailyDashboardPreview, caption: "Daily Dashboard", accent: "#F59E0B" },
+  { to: "/tl-map", img: tlMapPreview, caption: "TL Map", accent: "#14B8A6" },
+  { to: "/drr-cp7-dashboard", img: DrrCp7DashboardPage, caption: "DRR CP7 Dashboard", accent: "#6366F1" },
+  { to: "/drr-cp7-history", img: cp7historyPreview, caption: "DRR CP7 History", accent: "#6366F1" },
+  { to: "/drr-logistics-history", img: drrLogisticsPreview, caption: "DRR Logistics History", accent: "#8B5CF6" },
+
+  { to: "/drr-tl-dashboard", img: drrTestlinePreview, caption: "DRR ADAS Dashboard", accent: "#0ea5e9" },
+  { to: "/drr-pip-dashboard", img: DrrPIPDashboardPage, caption: "DRR PIP Dashboard", accent: "#0EA5E9" },
+  { to: "/drr-cp7-tup", img: DrrCp7DashboardPage, caption: "DRR CP7 (Touch Up)", accent: "#F59E0B" },
+  { to: "/drr-wt-portal", img: drrWtPortalPreview, caption: "DRR CPFinal Dashboard", accent: "#0EA5E9" },//это новый спфинал
+  { to: "/defect-electronics-top", img: electronicsPreview, caption: "Electronics Defects Top", accent: "#8B5CF6" },
+  { to: "/remzone-work-status", img: RemPreview, caption: "Remzone Work Status", accent: "#8B5CF6" },
+  { to: "/vehicle-on-wheels", img: VehPreview, caption: "Vehicle on Wheels", accent: "#e22910" },
+  { to: "/drr-cp6", img: drrCp6Preview, caption: "DRR CP6 Dashboard", accent: "#0EA5E9" },
+  { to: "/drr-cp5", img: drrCp5Preview, caption: "DRR CP5 Dashboard", accent: "#8B5CF6" },
+  { to: "/drr-electronics-dashboard", img: drrElectronicsPreview, caption: "DRR Electronics Dashboard", accent: "#8B5CF6" },
+  { to: "/all-drr-dashboard", img: allDrrPreview, caption: "All DRR Dashboard", accent: "#0EA5E9" },
+  { to: "/drr-shift-dashboard", img: drrShiftPreview, caption: "DRR Shift Dashboard", accent: "#7C3AED" },
+  { to: "/repps-report", img: reppsPreview, caption: "REPPS Report", accent: "#EC4899" },
+  { to: "/voltage-spc", img: voltageSpcPreview, caption: "Voltage SPC Report", accent: "#0bf52a" },
+  { to: "/repelec-report", img: repelecPreview, caption: "REPELEC Report", accent: "#F59E0B" },
+  { to: "/ec-tool-report", img: ecToolPreview, caption: "EC Tool Report", accent: "#2e0bf5" },
+  { to: "/alignment-report", img: alignmentPreview, caption: "Hunter Развал", accent: "#F59E0B" },
+  { to: "/repass-closure-rate", img: repassPreview, caption: "Repass Closure Rate", accent: "#DC2626" },
+  { to: "/butterfly-report", img: butterflyPreview, caption: "Butterfly Quality Report", accent: "#EC4899" },
 ];
-const REPORT_CARDS = [
-  { to: '/drr-logistics-history', img: drrlogistPreview, caption: 'DRR Logistics History', accent: '#47579f' },
-  { to: '/repass-closure-rate', img: closratePreview, caption: 'Repass Closure Rate', accent: '#47579f' },
-  { to: '/alignment-report', img: hunterPreview, caption: 'Hunter Развал', accent: '#47579f' },
-  { to: '/ec-tool-report', img: ectoolPreview, caption: 'EC Tool Report', accent: '#47579f' },
-  { to: '/report', img: tablePreview, caption: 'Top DRR Board', accent: '#3B82F6' },
-  { to: '/daily-top', img: dailyTopPreview, caption: 'Daily Top CP7/CP8', accent: '#8B5CF6' },
-  { to: '/model-status', img: modelStatusPreview, caption: 'Model Status', accent: '#F59E0B' },
-  { to: '/mpp-weekly-top', img: mppWeeklyPreview, caption: 'DRR Defects Top CP7/CP8', accent: '#10B981' },
-  { to: '/drr-report', img: drrReportPreview, caption: 'DRR Report', accent: '#3B82F6' },
-  { to: '/daily-dashboard', img: dailyDashboardPreview, caption: 'Daily Dashboard', accent: '#F59E0B' },
-  { to: '/tl-map', img: tlMapPreview, caption: 'TL Map', accent: '#14B8A6' },
-  { to: '/drr-cp7-history', img: cp7historyPreview, caption: 'DRR CP7 History', accent: '#6366F1' },
-  { to: '/defect-electronics-top', img: electronicsPreview, caption: 'Electronics Defects Top', accent: '#8B5CF6' },
-  { to: '/remzone-work-status', img: remPreview, caption: 'Remzone Work Status', accent: '#8B5CF6' },
-  { to: '/repps-report', img: reppsPreview, caption: 'REPPS Report', accent: '#EC4899' },
-  { to: '/voltage-spc', img: voltageSpcPreview, caption: 'Voltage SPC Report', accent: '#F59E0B' },
-  { to: '/repelec-report', img: repelecPreview, caption: 'REPELEC Report', accent: '#F59E0B' },
-  { to: '/butterfly-report', img: butterflyPreview, caption: 'Butterfly Quality Report', accent: '#ad492c' },
-  { to: '/idms', img: idmsPreview, caption: 'Аналитика IDMS', accent: '#12766D' },
+
+const allServiceCards = [
+  { to: "/sgp-audit", img: sgpAuditPreview, caption: "СГП Audit", accent: "#10B981" },
+  { to: "/sgp-management", img: sgpManagementPreview, caption: "СГП Management", accent: "#10B981" },
+  { to: "/part-defect-search", img: partDefectPreview, caption: "Part/Defect Search", accent: "#3B82F6" },
+  { to: "http://10.27.195.25:5174/time-at-points", img: externalDReportPreview, caption: "Chekpoint Passage", accent: "#F59E0B" },
+  { to: "/warranty", img: warrantyPreview, caption: "Warranty", accent: "#10B981" },
+  { to: "/holds-sgp", img: HoldsSgpPage, caption: "Holds СГП", accent: "#EF4444" },
+  { to: "http://10.27.195.16/reports/024", img: externalReportPreview, caption: "DRR по заводу", accent: "#EF4444" },
+  { to: "/brigade-report", img: brigPreview, caption: "Brigade Report Service", accent: "#3B82F6" },
+  { to: "/vrt-report", img: vrtPreview, caption: "VRT Report Service", accent: "#7C3AED" },
+  { to: "/defect-capture", favKey: "http://10.27.195.25:30000/defect-capture", img: defectCapturePreview, caption: "Defect Capture", accent: "#10B981" },
+  { to: "/line-defects-archive", favKey: "http://10.27.195.25:30000/line-defects-archive", img: lineDefectsArchivePreview, caption: "Line Defects Archive", accent: "#10B981" },
+  { to: "/workshop-update", img: workshopPreview, caption: "Workshop (Справочники)", accent: "#10B981" },
 ];
-const SERVICE_CARDS = [
-  { to: '/workshop-update', img: srchbdPreview, caption: 'Workshop (Справочники)', accent: '#47579f' },
-  { to: '/sgp-audit', img: sgpAuditPreview, caption: 'СГП Audit', accent: '#10B981' },
-  { to: '/sgp-management', img: sgpManagementPreview, caption: 'СГП Management', accent: '#10B981' },
-  { to: '/part-defect-search', img: partDefectPreview, caption: 'Part/Defect Search', accent: '#3B82F6' },
-  { to: 'http://10.27.195.25:5174/time-at-points', img: externalDReportPreview, caption: 'Checkpoint Passage', accent: '#F59E0B' },
-  { to: '/warranty', img: warrantyPreview, caption: 'Warranty', accent: '#10B981' },
-  { to: '/holds-sgp', img: holdsSgpPreview, caption: 'Holds СГП', accent: '#EF4444' },
-  { to: 'http://10.27.195.16/reports/024', img: externalReportPreview, caption: 'DRR по заводу', accent: '#EF4444' },
-  { to: '/brigade-report', img: brigPreview, caption: 'Brigade Report Service', accent: '#3B82F6' },
-  { to: '/vrt-report', img: vrtPreview, caption: 'VRT Report Service', accent: '#7C3AED' },
-  { to: '/defect-capture', favKey: 'http://10.27.195.25:30000/defect-capture', img: defectCapturePreview, caption: 'Defect Capture', accent: '#10B981' },
-  { to: '/line-defects-archive', favKey: 'http://10.27.195.25:30000/line-defects-archive', img: lineDefectsArchivePreview, caption: 'Line Defects Archive', accent: '#10B981' },
+
+// DRR-отчёты выносим в отдельную вкладку
+const DRR_ROUTES = [
+  '/drr-cp7-dashboard',
+  '/drr-wt-portal',
+  '/drr-tl-dashboard',
+  '/vehicle-on-wheels',
+  '/drr-pip-dashboard',
+  '/drr-cp6',
+  '/drr-cp5',
+  '/all-drr-dashboard',
+  '/drr-shift-dashboard',
+  '/drr-cp7-tup',
+  '/drr-electronics-dashboard'
 ];
-// Русское название (видно на карточке) и слова для поиска.
+
+const allDrrCards = allReportCards.filter(card => DRR_ROUTES.includes(card.to));
+
+const DRR_CARDS = allDrrCards;
+const REPORT_CARDS = allReportCards.filter(card => !DRR_ROUTES.includes(card.to));
+const SERVICE_CARDS = allServiceCards;
 const INFO = {
   '/ec-tool-report': ['Отчёт по инструменту EC', 'инструмент затяжка'],
   '/alignment-report': ['Сход-развал Hunter', 'углы колёс геометрия'],

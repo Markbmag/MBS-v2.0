@@ -2,7 +2,6 @@ const { app } = require('../app');
 const { notesPool, pool } = require('../db');
 
 const ExcelJS = require('exceljs');
-const archiver = require('archiver');
 const AdmZip = require('adm-zip');
 
 const WS_MAX_ZIP_BYTES = 200 * 1024 * 1024;
@@ -309,33 +308,24 @@ app.get('/api/workshop/export', async (req, res) => {
       activePartCodes.has(pp.part_code) && positionCodeMap.has(pp.position_code)
     );
 
-    res.setHeader('Content-Type', 'application/zip');
-    res.setHeader('Content-Disposition', 'attachment; filename="Workshop_Dictionaries.zip"');
-
-    const archive = archiver('zip', { zlib: { level: 9 } });
-    archive.on('error', (err) => {
-      console.error('Ошибка архива Workshop:', err);
-      if (!res.headersSent) res.status(500).end(); else res.end();
-    });
-    archive.pipe(res);
-
+    // 1. Генерируем все Excel-файлы в память
     const wbParts = new ExcelJS.Workbook();
     const wsParts = wbParts.addWorksheet('Sheet1');
     wsParts.addRow(['code', 'desc', 'haveChild']);
-    activeParts.forEach(p => wsParts.addRow([p.code, p.desc_text, p.have_child ? 'true' : 'false']));
-    archive.append(Buffer.from(await wbParts.xlsx.writeBuffer()), { name: 'Детали Part.xlsx' });
+    activeParts.forEach(p => wsParts.addRow([p.code, String(p.desc_text || ''), p.have_child ? 'true' : 'false']));
+    const bufParts = await wbParts.xlsx.writeBuffer();
 
     const wbInc = new ExcelJS.Workbook();
     const wsInc = wbInc.addWorksheet('Sheet1');
     wsInc.addRow(['code', 'desc']);
-    activeIncidents.forEach(i => wsInc.addRow([i.code, i.desc_text]));
-    archive.append(Buffer.from(await wbInc.xlsx.writeBuffer()), { name: 'Ошибки Incident.xlsx' });
+    activeIncidents.forEach(i => wsInc.addRow([i.code, String(i.desc_text || '')]));
+    const bufInc = await wbInc.xlsx.writeBuffer();
 
     const wbPI = new ExcelJS.Workbook();
     const wsPI = wbPI.addWorksheet('Sheet1');
     wsPI.addRow(['partCode', 'problemCode']);
     activePartIncidents.forEach(pi => wsPI.addRow([pi.part_code, pi.problem_code]));
-    archive.append(Buffer.from(await wbPI.xlsx.writeBuffer()), { name: 'Деталь дефект Part Incidents (1).xlsx' });
+    const bufPI = await wbPI.xlsx.writeBuffer();
 
     const wbPos = new ExcelJS.Workbook();
     const wsPos = wbPos.addWorksheet('Sheet1');
@@ -343,18 +333,35 @@ app.get('/api/workshop/export', async (req, res) => {
     activePartPositions.forEach(pp => {
       wsPos.addRow([pp.part_code, positionCodeMap.get(pp.position_code)]);
     });
-    archive.append(Buffer.from(await wbPos.xlsx.writeBuffer()), { name: 'Локации Part Position.xlsx' });
+    const bufPos = await wbPos.xlsx.writeBuffer();
 
     const wbGrp = new ExcelJS.Workbook();
     const wsGrp = wbGrp.addWorksheet('Sheet1');
     wsGrp.addRow(['code', 'desc']);
-    activeIncidents.forEach(i => wsGrp.addRow([i.code, i.desc_text]));
-    archive.append(Buffer.from(await wbGrp.xlsx.writeBuffer()), { name: 'Ошибки и их группы Incident Group.xlsx' });
+    activeIncidents.forEach(i => wsGrp.addRow([i.code, String(i.desc_text || '')]));
+    const bufGrp = await wbGrp.xlsx.writeBuffer();
 
-    await archive.finalize();
+    // 2. Собираем ZIP-архив с помощью AdmZip (вместо archiver)
+    const zip = new AdmZip();
+
+    zip.addFile('Детали Part.xlsx', Buffer.from(bufParts));
+    zip.addFile('Ошибки Incident.xlsx', Buffer.from(bufInc));
+    zip.addFile('Деталь дефект Part Incidents (1).xlsx', Buffer.from(bufPI));
+    zip.addFile('Локации Part Position.xlsx', Buffer.from(bufPos));
+    zip.addFile('Ошибки и их группы Incident Group.xlsx', Buffer.from(bufGrp));
+
+    const zipBuffer = zip.toBuffer();
+
+    // 3. Отправляем готовый ZIP
+    res.setHeader('Content-Type', 'application/zip');
+    res.setHeader('Content-Disposition', 'attachment; filename="Workshop_Dictionaries.zip"');
+    res.send(zipBuffer);
+
   } catch (err) {
     console.error('Ошибка экспорта Workshop:', err);
-    if (!res.headersSent) res.status(500).json({ error: err.message }); else res.end();
+    if (!res.headersSent) {
+      res.status(500).json({ error: err.message });
+    }
   }
 });
 
