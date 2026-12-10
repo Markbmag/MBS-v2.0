@@ -46,6 +46,24 @@ async function attachmentJson(conn, row, names) {
     created_at:Number(row.created_at),
   };
 }
+async function resolveLinkNames(conn,links) {
+  const names=new Map();
+  const dashboardIds=[...new Set(links.filter(x=>x.kind==='dashboard').map(x=>Number(x.target_id)))];
+  const questionIds=[...new Set(links.filter(x=>x.kind==='question').map(x=>Number(x.target_id)))];
+  if(dashboardIds.length){
+    try{
+      const rows=await query(conn,`SELECT id,name FROM mbs_dashboards WHERE archived=0 AND id IN (${dashboardIds.map(()=>'?').join(',')})`,dashboardIds);
+      for(const row of rows)names.set(`dashboard:${Number(row.id)}`,row.name);
+    }catch(error){if(error.code!=='ER_NO_SUCH_TABLE')throw error;}
+  }
+  if(questionIds.length){
+    try{
+      const rows=await query(conn,`SELECT id,name FROM mbs_questions WHERE archived=0 AND id IN (${questionIds.map(()=>'?').join(',')})`,questionIds);
+      for(const row of rows)names.set(`question:${Number(row.id)}`,row.name);
+    }catch(error){if(error.code!=='ER_NO_SUCH_TABLE')throw error;}
+  }
+  return names;
+}
 async function cardFull(conn, cardId) {
   const card=await cardRow(conn,cardId);
   const [summary]=await cardSummaries(conn,[card]);
@@ -57,6 +75,7 @@ async function cardFull(conn, cardId) {
     query(conn,`SELECT * FROM ${T.links} WHERE card_id=? ORDER BY id`,[cardId]),
   ]);
   const names=await userNames(conn,[card.created_by,...comments.map(x=>x.user_id),...files.map(x=>x.uploaded_by),...history.map(x=>x.user_id)]);
+  const linkNameMap=await resolveLinkNames(conn,links);
   return {
     ...summary,description:card.description,
     created_by:card.created_by==null?null:(names.get(Number(card.created_by))||null),
@@ -70,7 +89,7 @@ async function cardFull(conn, cardId) {
     history:history.map(x=>({id:Number(x.id),card_id:x.card_id==null?null:Number(x.card_id),
       user:x.user_id==null?null:(names.get(Number(x.user_id))||null),action:x.action,
       details:x.details?(()=>{try{return JSON.parse(x.details)}catch(_){return {}}})():{},created_at:Number(x.created_at)})),
-    links:links.map(x=>({id:Number(x.id),kind:x.kind,target_id:Number(x.target_id),name:null,
+    links:links.map(x=>({id:Number(x.id),kind:x.kind,target_id:Number(x.target_id),name:linkNameMap.get(`${x.kind}:${Number(x.target_id)}`)||null,
       url:`/${x.kind==='dashboard'?'dashboards':'questions'}/${x.target_id}`})),
   };
 }
