@@ -102,7 +102,7 @@ async function boardSummary(conn, board, role = null) {
   return {
     id: Number(board.id), name: board.name, description: board.description, color: board.color,
     owner: owner?.username || (Number(board.owner_id) === USER.id ? USER.username : null),
-    owner_id: Number(board.owner_id) >= 0 ? Number(board.owner_id) : null,
+    owner_id: board.owner_id == null ? null : (Number(board.owner_id) >= 0 ? Number(board.owner_id) : null),
     role, can_edit: USER.is_admin || role !== null, can_manage: USER.is_admin || role === 'owner',
     members_count: Number(memberCount?.n || 0), member_names: names.sort((a,b) => a.localeCompare(b)).slice(0,6),
     cards_open: Number(counts.find(r => !bool(r.is_done))?.n || 0),
