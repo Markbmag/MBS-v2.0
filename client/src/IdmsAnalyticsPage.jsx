@@ -507,7 +507,7 @@ function buildRetroRowsFromAnalytics(data, dates) {
   });
 }
 function buildRetroDates(period, days) {
-  const end = period.to || todayIso();
+  let end = period.to || todayIso();
   let start = period.from && daysBetween(period.from, end) <= (days || 14) ? period.from : addDays(end, -((days || 14) - 1));
   if (start > end) {
     const tmp = start;
