@@ -91,16 +91,14 @@ async function logChange(conn, boardId, action, cardId = null, details = null) {
 }
 
 async function boardSummary(conn, board, role = null) {
-  const owner = board.owner_id == null ? null : await one(conn, 'SELECT username FROM mbs_users WHERE id=?', [board.owner_id]);
+  const owner = Number(board.owner_id) === USER.id ? { username: USER.username } : null;
   const [memberCount] = await query(conn, `SELECT COUNT(*) AS n FROM ${T.members} WHERE board_id=?`, [board.id]);
   const counts = await query(conn,
     `SELECT col.is_done,COUNT(*) AS n FROM ${T.cards} card JOIN ${T.columns} col ON col.id=card.column_id
      WHERE card.board_id=? AND card.archived=0 GROUP BY col.is_done`, [board.id]);
   const memberRows = await query(conn,
-    `SELECT m.user_id,m.group_id,u.username,g.name AS group_name FROM ${T.members} m
-     LEFT JOIN mbs_users u ON u.id=m.user_id LEFT JOIN mbs_groups g ON g.id=m.group_id
-     WHERE m.board_id=? ORDER BY m.id`, [board.id]);
-  const names = memberRows.map(r => r.user_id != null ? r.username : r.group_name).filter(Boolean);
+    `SELECT user_id,group_id FROM ${T.members} WHERE board_id=? ORDER BY id`, [board.id]);
+  const names = memberRows.filter(r => Number(r.user_id) === USER.id).map(() => USER.username);
   return {
     id: Number(board.id), name: board.name, description: board.description, color: board.color,
     owner: owner?.username || (Number(board.owner_id) === USER.id ? USER.username : null),
@@ -223,19 +221,15 @@ async function getBoard(boardId, archivedCards = false) {
   }
   const summaries=await cardSummaries(pool,cards);
   const assigned=[...new Set(summaries.flatMap(c=>c.assignees))];
-  const people=assigned.length
-    ? await query(pool,`SELECT id,username,is_active FROM mbs_users WHERE is_active=1 OR id IN (${assigned.map(()=>'?').join(',')}) ORDER BY username`,assigned)
-    : await query(pool,'SELECT id,username,is_active FROM mbs_users WHERE is_active=1 ORDER BY username');
+  const people=assigned.includes(USER.id)?[{id:USER.id,username:USER.username,is_active:1}]:[];
   const members=await query(pool,
-    `SELECT m.id,m.user_id,m.group_id,m.role,u.username,g.name AS group_name FROM ${T.members} m
-     LEFT JOIN mbs_users u ON u.id=m.user_id LEFT JOIN mbs_groups g ON g.id=m.group_id
-     WHERE m.board_id=? ORDER BY m.id`,[boardId]);
-  const groups=await query(pool,'SELECT id,name FROM mbs_groups ORDER BY name');
+    `SELECT id,user_id,group_id,role FROM ${T.members} WHERE board_id=? ORDER BY id`,[boardId]);
+  const groups=[];
   return {
     board:{...(await boardSummary(pool,board,role)),finished_earlier:finishedEarlier},
     columns:columns.map(c=>({id:Number(c.id),name:c.name,color:c.color,position:Number(c.position),is_done:bool(c.is_done)})),
     labels:labels.map(l=>({id:Number(l.id),name:l.name,color:l.color})),
-    members:members.map(m=>({id:Number(m.id),user:m.user_id==null?null:Number(m.user_id),group:m.group_id==null?null:Number(m.group_id),role:m.role,name:m.user_id!=null?m.username:m.group_name})),
+    members:members.map(m=>({id:Number(m.id),user:m.user_id==null?null:Number(m.user_id),group:m.group_id==null?null:Number(m.group_id),role:m.role,name:Number(m.user_id)===USER.id?USER.username:null})),
     cards:summaries,
     people:people.map(p=>({id:Number(p.id),username:p.username,...(bool(p.is_active)?{}:{active:false})})),
     groups:groups.map(g=>({id:Number(g.id),name:g.name})),
