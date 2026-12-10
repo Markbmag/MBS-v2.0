@@ -1003,6 +1003,46 @@ export default function WorkshopUpdate() {
     }
 
     setLoading(true);
+    try {
+      const res = await fetch(`${API_BASE}/api/workshop/export`);
+
+      // Если сервер вернул 404, 500 или другую ошибку
+      if (!res.ok) {
+        let errMsg = `Ошибка сервера (${res.status}) при скачивании файла`;
+        try {
+          const errData = await res.json();
+          if (errData && errData.error) errMsg += `: ${errData.error}`;
+        } catch (e) {}
+        throw new Error(errMsg);
+      }
+
+      const blob = await res.blob();
+      const url = window.URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `Workshop_Dictionaries.zip`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      window.URL.revokeObjectURL(url);
+
+      showToast('ZIP-архив успешно скачан', 'success');
+    } catch (err) {
+      showToast(err.message, 'error');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleImport = async (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    e.target.value = '';
+    if (!window.confirm('Импорт перезапишет текущие справочники. Продолжить?')) return;
+
+    const reader = new FileReader();
+    reader.onload = async (ev) => {
+      setLoading(true);
       try {
         const base64 = ev.target.result.split(',')[1];
         const res = await fetch(`${API_BASE}/api/workshop/import`, {
