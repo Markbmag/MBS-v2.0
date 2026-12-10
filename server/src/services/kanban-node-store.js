@@ -221,7 +221,7 @@ async function getBoard(boardId, archivedCards = false) {
   }
   const summaries=await cardSummaries(pool,cards);
   const assigned=[...new Set(summaries.flatMap(c=>c.assignees))];
-  const people=assigned.includes(USER.id)?[{id:USER.id,username:USER.username,is_active:1}]:[];
+  const people=[{id:USER.id,username:USER.username,is_active:1}];
   const members=await query(pool,
     `SELECT id,user_id,group_id,role FROM ${T.members} WHERE board_id=? ORDER BY id`,[boardId]);
   const groups=[];
