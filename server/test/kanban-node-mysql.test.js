@@ -42,6 +42,8 @@ test('Node Kanban persists boards, cards, recurrence, checklist, comments and fi
     const done=detail.columns.find(c=>c.is_done);
     const renamed=await store.updateColumn(todo.id,{name:'Node work'});
     assert.equal(renamed.name,'Node work');
+    const temporary=await store.createColumn(boardId,{name:'Temporary'});
+    assert.equal((await store.deleteColumn(temporary.id)).deleted,temporary.id);
     const label=await store.createLabel(boardId,{name:'Node test',color:'#336699'});
     const changedLabel=await store.updateLabel(label.id,{name:'Node label'});
     assert.equal(changedLabel.name,'Node label');
@@ -76,6 +78,11 @@ test('Node Kanban persists boards, cards, recurrence, checklist, comments and fi
 
     const moved=await cards.moveCard(cardId,{column_id:done.id});
     assert.ok(moved.next&&moved.next.id);
+    await pool.query('UPDATE mbs_kanban_cards SET completed_at=? WHERE id=?',[Date.now()/1000-30*86400,cardId]);
+    const finished=await extras.finishedEarlier(boardId,'Persist',50,0);
+    assert.ok(finished.cards.some(item=>item.id===cardId));
+    const boardAfterRetention=await store.getBoard(boardId);
+    assert.equal(boardAfterRetention.board.finished_earlier,1);
     assert.equal(moved.repeat,null);
     assert.equal(moved.comments_list.length,1);
     assert.equal(moved.attachments_list.length,1);
@@ -83,8 +90,9 @@ test('Node Kanban persists boards, cards, recurrence, checklist, comments and fi
     await cards.updateCard(cardId,{archived:true});
     await cards.deleteCard(cardId);
     cardId=null;
+    assert.equal((await store.deleteLabel(label.id)).deleted,label.id);
 
-    await store.updateBoard(boardId,{archived:true});
+    await store.updateBoard(boardId,{done_keep_days:7,archived:true});
     await store.deleteBoard(boardId);
     boardId=null;
   }finally{
