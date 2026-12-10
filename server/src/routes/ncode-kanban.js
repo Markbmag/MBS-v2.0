@@ -1,10 +1,10 @@
 'use strict';
 
 const express=require('express');
-const boards=require('./kanban-node-store');
-const cards=require('./kanban-node-cards');
-const extras=require('./kanban-node-extras');
-const attachments=require('./kanban-node-attachments');
+const boards=require('../services/kanban-node-store');
+const cards=require('../services/kanban-node-cards');
+const extras=require('../services/kanban-node-extras');
+const attachments=require('../services/kanban-node-attachments');
 const {assertSchema,KanbanError}=require('./kanban-node');
 
 const router=express.Router();
