@@ -54,7 +54,11 @@ function priorityLabel(value,l){
   const map={ru:{low:'Низкий',normal:'Обычный',high:'Высокий',urgent:'Срочный'},en:{low:'Low',normal:'Normal',high:'High',urgent:'Urgent'}};
   return map[l][value]||value;
 }
-function asDate(value){return value?new Date(`${value}T00:00:00Z`):null;}
+function asDate(value){
+  if(!value)return null;
+  const [year,month,day]=String(value).split('-').map(Number);
+  return new Date(year,month-1,day);
+}
 async function boardExport(req,res,boardId){
   const detail=await boards.getBoard(boardId,false),l=lang(req),ru=l==='ru';
   const columns=[...detail.columns].sort((a,b)=>a.position-b.position||a.id-b.id);
