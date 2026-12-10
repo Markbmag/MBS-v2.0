@@ -182,9 +182,9 @@ async function createBoard(body, lang = 'en') {
   await withTransaction(async conn=>{
     const now=Date.now()/1000;
     const [result]=await conn.query(
-      `INSERT INTO ${T.boards} (name,description,color,owner_id,archived,created_at,updated_at,updated_by,private)
-       VALUES (?,?,?,?,0,?,?,?,?)`,
-      [name,description,color,USER.id,now,now,USER.username,privateBoard?1:0],
+      `INSERT INTO ${T.boards} (name,description,color,owner_id,archived,created_at,updated_at,updated_by,private,done_keep_days)
+       VALUES (?,?,?,?,0,?,?,?,?,?)`,
+      [name,description,color,USER.id,now,now,USER.username,privateBoard?1:0,DONE_KEEP_DEFAULT],
     );
     boardId=Number(result.insertId);
     await conn.query(`INSERT INTO ${T.members} (board_id,user_id,role) VALUES (?,?,'owner')`,[boardId,USER.id]);
