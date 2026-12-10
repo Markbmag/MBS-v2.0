@@ -45,7 +45,11 @@ const REQUIRED_COLUMNS = Object.freeze({
 
 const TABLES = Object.freeze(Object.keys(REQUIRED_COLUMNS));
 const FILE_ROOT = path.resolve(__dirname, '../../data/workspaces/kanban');
-function getNotesPool() {\n  return require('../db').notesPool;\n}\n\nconst events = new EventEmitter();
+function getNotesPool() {
+  return require('../db').notesPool;
+}
+
+const events = new EventEmitter();
 events.setMaxListeners(0);
 
 let schemaCheck = null;
@@ -114,7 +118,8 @@ function nextDue(rule, dueValue, today = new Date()) {
 async function assertSchema(force = false) {
   if (schemaCheck && !force) return schemaCheck;
   schemaCheck = (async () => {
-    const pool = getNotesPool();\n    const [tableRows] = await pool.query('SHOW TABLES');
+    const pool = getNotesPool();
+    const [tableRows] = await pool.query('SHOW TABLES');
     const available = new Set(tableRows.map((row) => String(Object.values(row)[0])));
     const missingTables = TABLES.filter((name) => !available.has(name));
     if (missingTables.length) {
@@ -123,7 +128,7 @@ async function assertSchema(force = false) {
 
     const missingColumns = [];
     for (const table of TABLES) {
-      const [columns] = await notesPool.query(`SHOW COLUMNS FROM \`${table}\``);
+      const [columns] = await pool.query(`SHOW COLUMNS FROM \`${table}\``);
       const actual = new Set(columns.map((column) => column.Field));
       for (const column of REQUIRED_COLUMNS[table]) {
         if (!actual.has(column)) missingColumns.push(`${table}.${column}`);
