@@ -26,7 +26,7 @@ const HEIF=new Set(['heic','heix','hevc','hevx','heim','heis','mif1','msf1','avi
 function extension(name){return path.extname(name).toLowerCase();}
 function cleanFilename(raw){
   let name=String(raw||'').normalize('NFC').replaceAll('\\','/').split('/').pop();
-  name=[...name].filter(ch=>!/[\u0000-\u001f\u007f-\u009f]/.test(ch)).join('').trim().replace(/^\.+|\.+$/g,'');
+  name=[...name].filter(ch=>!/\p{C}/u.test(ch)).join('').trim().replace(/^\.+|\.+$/g,'');
   if(!name)return 'file';
   if(name.length>255){const ext=extension(name).slice(0,16);name=name.slice(0,255-ext.length)+ext;}
   return name;
