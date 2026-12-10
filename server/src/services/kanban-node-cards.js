@@ -370,7 +370,7 @@ async function deleteComment(commentId) {
 }
 
 module.exports = {
-  getCard, createCard, updateCard, moveCard, deleteCard,
+  validIsoDate, getCard, createCard, updateCard, moveCard, deleteCard,
   addChecklist, updateChecklist, deleteChecklist,
   addComment, editComment, deleteComment,
 };
