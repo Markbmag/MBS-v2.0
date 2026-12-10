@@ -50,6 +50,6 @@ test('Node Kanban modules load without starting Python or opening a database con
   assert.equal(typeof cardStore.moveCard, 'function');
   assert.equal(typeof extras.myCards, 'function');
   assert.equal(typeof attachments.uploadAttachment, 'function');
-  assert.equal(typeof routes.handle, 'undefined');
+  assert.equal(typeof routes, 'function');
   assert.equal(typeof websocket.handleKanbanWebSocket, 'function');
 });
