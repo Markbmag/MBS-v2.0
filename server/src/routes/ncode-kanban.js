@@ -5,7 +5,7 @@ const boards=require('../services/kanban-node-store');
 const cards=require('../services/kanban-node-cards');
 const extras=require('../services/kanban-node-extras');
 const attachments=require('../services/kanban-node-attachments');
-const {assertSchema,KanbanError}=require('./kanban-node');
+const {assertSchema,KanbanError}=require('../services/kanban-node');
 
 const router=express.Router();
 const XLSX='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
