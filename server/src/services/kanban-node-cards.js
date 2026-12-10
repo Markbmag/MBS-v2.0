@@ -150,19 +150,22 @@ async function updateCard(cardId, changes) {
     const values={},diff={};
     for(const key of ['title','priority','start_date','due_date']){
       if(Object.hasOwn(changes,key)){
-        const value=changes[key]==null?null:String(changes[key]);
+        let value=changes[key]==null?null:String(changes[key]);
         if(key==='title'&&value==null) continue;
-        if(key==='title'&&(!value.trim()||value.length>300)) throw new KanbanError(400,'Invalid title');
+        if(key==='title') value=value.trim();
+        if(key==='title'&&(!value||value.length>300)) throw new KanbanError(400,'Invalid title');
         if(key==='priority'&&!['low','normal','high','urgent'].includes(value)) throw new KanbanError(400,'Invalid priority');
         if(key.endsWith('_date')&&value!=null&&!/^\d{4}-\d{2}-\d{2}$/.test(value)) throw new KanbanError(400,`Invalid ${key}`);
         if(card[key]!==value){diff[key]=[card[key],value];values[key]=value;}
       }
     }
-    if(Object.hasOwn(changes,'description')&&(changes.description||null)!==(card.description||null)){
-      values.description=changes.description;diff.description=true;
+    if(Object.hasOwn(changes,'description')){
+      if(changes.description!=null&&String(changes.description).length>20000) throw new KanbanError(400,'Description is too long');
+      if((changes.description||null)!==(card.description||null)){values.description=changes.description;diff.description=true;}
     }
     if(Object.hasOwn(changes,'repeat')){
-      const repeat=changes.repeat&&['daily','weekdays','weekly','monthly'].includes(changes.repeat)?changes.repeat:null;
+      if(changes.repeat!=null&&!['daily','weekdays','weekly','monthly'].includes(changes.repeat)) throw new KanbanError(400,'Invalid repeat rule');
+      const repeat=changes.repeat||null;
       if(repeat!==(card.repeat_rule||null)){values.repeat_rule=repeat;diff.repeat=[card.repeat_rule||null,repeat];}
     }
     const start=Object.hasOwn(values,'start_date')?values.start_date:card.start_date;
