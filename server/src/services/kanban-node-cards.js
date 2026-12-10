@@ -52,13 +52,13 @@ async function resolveLinkNames(conn,links) {
   const questionIds=[...new Set(links.filter(x=>x.kind==='question').map(x=>Number(x.target_id)))];
   if(dashboardIds.length){
     try{
-      const rows=await query(conn,`SELECT id,name FROM mbs_dashboards WHERE archived=0 AND id IN (${dashboardIds.map(()=>'?').join(',')})`,dashboardIds);
+      const rows=await query(conn,`SELECT item.id,item.name FROM mbs_dashboards item JOIN mbs_collections collection ON collection.id=item.collection_id WHERE item.archived=0 AND collection.archived=0 AND item.id IN (${dashboardIds.map(()=>'?').join(',')})`,dashboardIds);
       for(const row of rows)names.set(`dashboard:${Number(row.id)}`,row.name);
     }catch(_error){ /* Search tables are optional: their absence must never break Kanban. */ }
   }
   if(questionIds.length){
     try{
-      const rows=await query(conn,`SELECT id,name FROM mbs_questions WHERE archived=0 AND id IN (${questionIds.map(()=>'?').join(',')})`,questionIds);
+      const rows=await query(conn,`SELECT item.id,item.name FROM mbs_questions item JOIN mbs_collections collection ON collection.id=item.collection_id WHERE item.archived=0 AND collection.archived=0 AND item.id IN (${questionIds.map(()=>'?').join(',')})`,questionIds);
       for(const row of rows)names.set(`question:${Number(row.id)}`,row.name);
     }catch(_error){ /* Search tables are optional: their absence must never break Kanban. */ }
   }
