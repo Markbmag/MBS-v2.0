@@ -119,17 +119,30 @@ function boolPrivate(value){return Boolean(Number(value));}
 async function addLink(cardId, kind, targetId) {
   const cid=positiveId(cardId,'card id'),target=positiveId(targetId,'target id');
   if(!['dashboard','question'].includes(kind)) throw new KanbanError(400,'Unknown link');
-  const pool=require('../db').notesPool;let boardId;
+  const pool=require('../db').notesPool;let boardId,changed=false;
   await withTransaction(async conn=>{
-    const {card}=await (async()=>{const c=await one(conn,`SELECT * FROM ${T.cards} WHERE id=?`,[cid]);if(!c)throw new KanbanError(404,'Card not found');const a=await access(conn,Number(c.board_id),'edit');return {card:c,...a};})();
-    boardId=Number(card.board_id);
+    const card=await one(conn,`SELECT * FROM ${T.cards} WHERE id=?`,[cid]);
+    if(!card) throw new KanbanError(404,'Card not found');
+    boardId=Number(card.board_id);await access(conn,boardId,'edit');
+    const table=kind==='dashboard'?'mbs_dashboards':'mbs_questions';
+    let targetRow;
+    try{
+      targetRow=await one(conn,`SELECT item.id,item.name FROM ${table} item
+        JOIN mbs_collections collection ON collection.id=item.collection_id
+        WHERE item.id=? AND item.archived=0 AND collection.archived=0`,[target]);
+    }catch(error){
+      if(error.code==='ER_NO_SUCH_TABLE') throw new KanbanError(503,'Search item catalog is unavailable while Python Search is offline');
+      throw error;
+    }
+    if(!targetRow) throw new KanbanError(404,'The linked item does not exist or cannot be opened');
     const exists=await one(conn,`SELECT id FROM ${T.links} WHERE card_id=? AND kind=? AND target_id=?`,[cid,kind,target]);
     if(!exists){
       await conn.query(`INSERT INTO ${T.links} (card_id,kind,target_id,added_by,created_at) VALUES (?,?,?,?,?)`,[cid,kind,target,USER.id,Date.now()/1000]);
-      await logChange(conn,boardId,'link_added',cid,{kind,target_id:target});
+      await logChange(conn,boardId,'link_added',cid,{kind,target_id:target,name:targetRow.name});
+      changed=true;
     }
   });
-  publishBoardChange(boardId,'link_added',cid);
+  if(changed)publishBoardChange(boardId,'link_added',cid);
   return require('./kanban-node-cards').getCard(cid);
 }
 async function removeLink(linkId) {
