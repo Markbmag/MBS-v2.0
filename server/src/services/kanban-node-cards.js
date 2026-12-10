@@ -260,11 +260,11 @@ async function moveCard(cardId, body) {
 
 async function deleteCard(cardId) {
   const cid=positiveId(cardId,'card id'),pool=require('../db').notesPool;
-  let boardId;
+  let boardId, files=[];
   await withTransaction(async conn=>{
     const {card}=await cardAccess(conn,cid,'edit');boardId=Number(card.board_id);
     if(!boolDone(card.archived)) throw new KanbanError(409,'Archive the card first');
-    const files=await query(conn,`SELECT file,thumb FROM ${T.attachments} WHERE card_id=?`,[cid]);
+    files=await query(conn,`SELECT file,thumb FROM ${T.attachments} WHERE card_id=?`,[cid]);
     for(const table of [T.attachments,T.comments,T.checklist,T.assignees,T.cardLabels,T.links,T.names,T.activity])
       await conn.query(`DELETE FROM ${table} WHERE card_id=?`,[cid]);
     await conn.query(`DELETE FROM ${T.cards} WHERE id=?`,[cid]);
