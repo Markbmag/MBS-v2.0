@@ -102,7 +102,8 @@ async function uploadAttachment(cardId,rawName,buffer){
 }
 async function uploadThumb(attachmentId,buffer){
   const aid=positiveId(attachmentId,'attachment id');
-  if(!Buffer.isBuffer(buffer)||buffer.length===0||buffer.length>MAX_THUMB)throw new KanbanError(413,'The preview is too large');
+  if(!Buffer.isBuffer(buffer)||buffer.length===0)throw new KanbanError(400,'The preview must be a JPEG, PNG or WebP image');
+  if(buffer.length>MAX_THUMB)throw new KanbanError(413,'The preview is too large');
   const head=buffer.subarray(0,64);
   let ext=null,mime=null;
   if(matches('jpeg',head,Buffer.alloc(0))){ext='.jpg';mime='image/jpeg';}
@@ -114,13 +115,15 @@ async function uploadThumb(attachmentId,buffer){
   if(!String(row.content_type).startsWith('image/'))throw new KanbanError(400,'Only images have a preview');
   const bid=Number(card.board_id),stored=randomName(ext),tmp=await saveTemp(bid,buffer);
   try{await fs.rename(tmp,path.join(boardDir(bid),stored));}finally{try{await fs.unlink(tmp);}catch(_){}}
+  let oldThumb=null;
   try{
     await withTransaction(async conn=>{
       const current=await checkAttachmentAccess(conn,aid,'edit');
+      oldThumb=current.row.thumb;
       await conn.query(`UPDATE ${T.attachments} SET thumb=? WHERE id=?`,[stored,aid]);
-      if(current.row.thumb)await removeStored(bid,[current.row.thumb]);
     });
   }catch(error){await removeStored(bid,[stored]);throw error;}
+  if(oldThumb)await removeStored(bid,[oldThumb]);
   publishBoardChange(bid,'attachment_preview',Number(row.card_id));
   return {id:aid,card_id:Number(row.card_id),filename:row.filename,content_type:row.content_type,size:Number(row.size),
     is_image:true,inline:INLINE.has(row.content_type),url:`/api/kanban/attachments/${aid}`,
