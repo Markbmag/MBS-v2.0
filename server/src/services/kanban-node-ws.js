@@ -19,17 +19,17 @@ function handleKanbanWebSocket(_req,ws){
       const pool=require('../db').notesPool;
       await access(pool,boardId,'read');
       if(closed||ws.readyState!==WebSocket.OPEN)return;
-      ws.send(JSON.stringify({type:'subscribed',board_id:boardId}));
-      ping=setInterval(()=>{
-        if(ws.readyState===WebSocket.OPEN)ws.send(JSON.stringify({type:'ping'}));
-      },30000);
-      ping.unref?.();
       listener=event=>{
         if(ws.readyState===WebSocket.OPEN){
           try{ws.send(JSON.stringify(event));}catch(_){}
         }
       };
       events.on(`board:${boardId}`,listener);
+      ws.send(JSON.stringify({type:'subscribed',board_id:boardId}));
+      ping=setInterval(()=>{
+        if(ws.readyState===WebSocket.OPEN)ws.send(JSON.stringify({type:'ping'}));
+      },30000);
+      ping.unref?.();
     }catch(error){
       if(ws.readyState===WebSocket.OPEN){
         ws.send(JSON.stringify({type:'error',status:error.status===404?'unknown':'unavailable'}));
