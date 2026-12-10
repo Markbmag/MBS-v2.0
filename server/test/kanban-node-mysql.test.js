@@ -1,0 +1,89 @@
+'use strict';
+
+const test=require('node:test');
+const assert=require('node:assert/strict');
+const path=require('node:path');
+const mysql=require('mysql2/promise');
+
+const pool=mysql.createPool({
+  host:process.env.NOTES_HOST,
+  port:Number(process.env.NOTES_PORT||3306),
+  user:process.env.NOTES_USER,
+  password:process.env.NOTES_PASSWORD,
+  database:process.env.NOTES_NAME,
+  waitForConnections:true,
+  connectionLimit:3,
+  dateStrings:true,
+});
+
+// Inject only the existing NOTES pool. This keeps the integration test independent
+// from server startup, Python, the Ncode bridge and all other MBS database pools.
+const dbPath=require.resolve('../src/db');
+require.cache[dbPath]={id:dbPath,filename:dbPath,loaded:true,exports:{notesPool:pool}};
+
+const kanban=require('../src/services/kanban-node');
+const store=require('../src/services/kanban-node-store');
+const cards=require('../src/services/kanban-node-cards');
+const files=require('../src/services/kanban-node-attachments');
+
+test('Node Kanban persists boards, cards, recurrence, checklist, comments and files in NOTES',async()=>{
+  await kanban.assertSchema(true);
+  let boardId=null,cardId=null,attachmentId=null;
+  try{
+    const board=await store.createBoard({name:`Node Kanban integration ${Date.now()}`,template:'basic'},'en');
+    boardId=board.id;
+    assert.equal(board.owner,'MBS');
+
+    const detail=await store.getBoard(boardId);
+    assert.equal(detail.columns.length,3);
+    assert.equal(detail.people[0].username,'MBS');
+    const todo=detail.columns.find(c=>!c.is_done);
+    const done=detail.columns.find(c=>c.is_done);
+    assert.ok(todo&&done);
+
+    const card=await cards.createCard(boardId,{
+      column_id:todo.id,title:'Persist from Node',description:'NOTES integration',
+      priority:'high',repeat:'weekly',assignees:[1],
+    });
+    cardId=card.id;
+    assert.equal(card.repeat,'weekly');
+    assert.deepEqual(card.assignees,[1]);
+
+    const withStep=await cards.addChecklist(cardId,'Check persisted checklist');
+    assert.equal(withStep.checklist_items.length,1);
+    const withComment=await cards.addComment(cardId,'Node comment');
+    assert.equal(withComment.comments_list.length,1);
+
+    const attachment=await files.uploadAttachment(cardId,'proof.jpg',Buffer.from([0xff,0xd8,0xff,0x00]));
+    attachmentId=attachment.id;
+    assert.equal(attachment.filename,'proof.jpg');
+    await files.uploadThumb(attachmentId,Buffer.from([0x89,0x50,0x4e,0x47,0x0d,0x0a,0x1a,0x0a]));
+    const savedFile=await files.attachmentFile(attachmentId,true);
+    assert.equal(path.basename(savedFile.filePath).endsWith('.png'),true);
+
+    const moved=await cards.moveCard(cardId,{column_id:done.id});
+    assert.ok(moved.next&&moved.next.id);
+    assert.equal(moved.repeat,null);
+    assert.equal(moved.comments_list.length,1);
+    assert.equal(moved.attachments_list.length,1);
+
+    await cards.updateCard(cardId,{archived:true});
+    await cards.deleteCard(cardId);
+    cardId=null;
+
+    await store.updateBoard(boardId,{archived:true});
+    await store.deleteBoard(boardId);
+    boardId=null;
+  }finally{
+    if(boardId!=null){
+      try{
+        const exists=await pool.query('SELECT id FROM mbs_kanban_boards WHERE id=?',[boardId]);
+        if(exists[0].length){
+          await store.updateBoard(boardId,{archived:true});
+          await store.deleteBoard(boardId);
+        }
+      }catch(error){console.error('Node Kanban integration cleanup failed:',error);}
+    }
+    await pool.end();
+  }
+});
