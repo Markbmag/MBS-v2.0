@@ -18,6 +18,7 @@ function handleKanbanWebSocket(_req,ws){
     try{
       const pool=require('../db').notesPool;
       await access(pool,boardId,'read');
+      if(closed||ws.readyState!==WebSocket.OPEN)return;
       ws.send(JSON.stringify({type:'subscribed',board_id:boardId}));
       ping=setInterval(()=>{
         if(ws.readyState===WebSocket.OPEN)ws.send(JSON.stringify({type:'ping'}));
