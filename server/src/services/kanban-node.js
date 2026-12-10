@@ -14,7 +14,7 @@
 const path = require('node:path');
 const { EventEmitter } = require('node:events');
 
-const USER = Object.freeze({ id: 1, username: 'MBS', is_admin: true });
+const USER = Object.freeze({ id: 1, username: 'MBS', is_admin: false, group_ids: [] });
 
 const REQUIRED_COLUMNS = Object.freeze({
   mbs_kanban_boards: [
