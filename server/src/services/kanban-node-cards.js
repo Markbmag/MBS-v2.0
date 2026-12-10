@@ -110,7 +110,7 @@ async function createCard(boardId, body) {
   if(!title||title.length>300) throw new KanbanError(400,'Invalid title');
   const columnId=positiveId(body.column_id,'column id');
   const description=body.description==null?null:String(body.description);
-  if(description&&description.length>20000) throw new KanbanError(400,'Description is too long');
+  if(description!=null&&description.length>20000) throw new KanbanError(400,'Description is too long');
   const priority=body.priority||'normal';
   if(!['low','normal','high','urgent'].includes(priority)) throw new KanbanError(400,'Invalid priority');
   const start=body.start_date==null?null:String(body.start_date),due=body.due_date==null?null:String(body.due_date);
@@ -152,7 +152,7 @@ async function updateCard(cardId, changes) {
     for(const key of ['title','priority','start_date','due_date']){
       if(Object.hasOwn(changes,key)){
         let value=changes[key]==null?null:String(changes[key]);
-        if(key==='title'&&value==null) continue;
+        if(value==null&&(key==='title'||key==='priority')) continue;
         if(key==='title') value=value.trim();
         if(key==='title'&&(!value||value.length>300)) throw new KanbanError(400,'Invalid title');
         if(key==='priority'&&!['low','normal','high','urgent'].includes(value)) throw new KanbanError(400,'Invalid priority');
