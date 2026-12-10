@@ -26,11 +26,9 @@ async function cardAccess(conn, cardId, need='read') {
   catch(e){ if(e.status===404) throw new KanbanError(404,'Card not found'); throw e; }
   return {card,...board};
 }
-async function userNames(conn, userIds) {
+async function userNames(_conn, userIds) {
   const ids=[...new Set(userIds.filter(v=>v!=null).map(Number))];
-  if(!ids.length) return new Map();
-  const rows=await query(conn,`SELECT id,username FROM mbs_users WHERE id IN (${ids.map(()=>'?').join(',')})`,ids);
-  return new Map(rows.map(r=>[Number(r.id),r.username]));
+  return new Map(ids.includes(USER.id)?[[USER.id,USER.username]]:[]);
 }
 async function attachmentJson(conn, row, names) {
   return {
@@ -77,10 +75,8 @@ async function checkLabels(conn, boardId, labelIds) {
   if(rows.length!==labelIds.length) throw new KanbanError(400,'Unknown label id');
   return new Map(rows.map(r=>[Number(r.id),r.name]));
 }
-async function checkPeople(conn, personIds) {
-  if(!personIds.length) return;
-  const rows=await query(conn,`SELECT id FROM mbs_users WHERE is_active=1 AND id IN (${personIds.map(()=>'?').join(',')})`,personIds);
-  if(rows.length!==personIds.length) throw new KanbanError(400,'Unknown user id');
+async function checkPeople(_conn, personIds) {
+  if(personIds.some(uid=>uid!==USER.id)) throw new KanbanError(400,'Unknown user id');
 }
 async function topPosition(conn,columnId) {
   const row=await one(conn,`SELECT MIN(position) AS p FROM ${T.cards} WHERE column_id=?`,[columnId]);
