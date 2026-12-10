@@ -5,10 +5,9 @@ const {events,positiveId}=require('./kanban-node');
 const {access}=require('./kanban-node-store');
 
 function handleKanbanWebSocket(_req,ws){
-  let boardId=null,listener=null,ping=null,closed=false;
+  let boardId=null,listener=null,closed=false;
   const cleanup=()=>{
     if(closed)return;closed=true;
-    if(ping)clearInterval(ping);
     if(boardId!=null&&listener)events.off(`board:${boardId}`,listener);
   };
   ws.once('close',cleanup);
@@ -20,16 +19,12 @@ function handleKanbanWebSocket(_req,ws){
       await access(pool,boardId,'read');
       if(closed||ws.readyState!==WebSocket.OPEN)return;
       listener=event=>{
-        if(ws.readyState===WebSocket.OPEN){
+        if(ws.readyState===WebSocket.OPEN&&ws.bufferedAmount<1024*1024){
           try{ws.send(JSON.stringify(event));}catch(_){}
         }
       };
       events.on(`board:${boardId}`,listener);
       ws.send(JSON.stringify({type:'subscribed',board_id:boardId}));
-      ping=setInterval(()=>{
-        if(ws.readyState===WebSocket.OPEN)ws.send(JSON.stringify({type:'ping'}));
-      },30000);
-      ping.unref?.();
     }catch(error){
       if(ws.readyState===WebSocket.OPEN){
         ws.send(JSON.stringify({type:'error',status:error.status===404?'unknown':'unavailable'}));
