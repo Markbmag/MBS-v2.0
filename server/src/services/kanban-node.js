@@ -74,7 +74,7 @@ function cleanNames(values) {
   const result = [];
   const seen = new Set();
   for (const raw of Array.isArray(values) ? values : []) {
-    const name = String(raw ?? '').trim().replace(/\\s+/g, ' ').slice(0, 80);
+    const name = String(raw ?? '').trim().replace(/\s+/g, ' ').slice(0, 80);
     const key = name.toLocaleLowerCase();
     if (name && !seen.has(key)) {
       seen.add(key);
@@ -88,7 +88,7 @@ function cleanNames(values) {
 function nextDue(rule, dueValue, today = new Date()) {
   const parse = (value) => {
     if (!value) return new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), today.getUTCDate()));
-    const match = /^(\\d{4})-(\\d{2})-(\\d{2})$/.exec(String(value));
+    const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(value));
     if (!match) throw new KanbanError(400, 'Invalid due_date');
     return new Date(Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3])));
   };
