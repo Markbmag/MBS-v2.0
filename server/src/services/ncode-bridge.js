@@ -1,6 +1,6 @@
 'use strict';
 
-const { spawn, spawnSync } = require('child_process');
+const { spawn, execFile } = require('child_process');
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
@@ -33,21 +33,50 @@ function runChecked(command, args, options = {}) {
   });
 }
 
+function usablePython(command, args = []) {
+  const probe = 'import sys, venv; sys.exit(0 if sys.version_info >= (3, 11) else 1)';
+  return new Promise(resolve => {
+    execFile(command, [...args, '-c', probe], { windowsHide: true, timeout: 10000 },
+      error => resolve(!error));
+  });
+}
+
+async function findPython() {
+  const candidates = [];
+  for (const command of [process.env.MBS_PYTHON, process.env.PYTHON]) {
+    if (command) candidates.push([command, []]);
+  }
+  if (process.platform === 'win32') {
+    candidates.push(['py', ['-3']], ['python', []], ['python3', []]);
+    const roots = [process.env.ProgramFiles, process.env.LocalAppData &&
+      path.join(process.env.LocalAppData, 'Programs', 'Python')];
+    for (const root of roots.filter(Boolean)) {
+      let entries;
+      try { entries = await fs.promises.readdir(root, {withFileTypes: true}); }
+      catch { continue; }
+      for (const entry of entries) {
+        if (entry.isDirectory() && /^Python3[0-9]+$/i.test(entry.name)) {
+          candidates.push([path.join(root, entry.name, 'python.exe'), []]);
+        }
+      }
+    }
+  } else candidates.push(['python3', []]);
+  for (const [command, args] of candidates) {
+    if (await usablePython(command, args)) return [command, args];
+  }
+  throw new Error('Kanban и Search: учётной записи службы MBS нужен Python 3.11+ с venv. ' +
+    'Установите Python для всех пользователей или задайте в server/.env MBS_PYTHON с полным путём к python.exe.');
+}
+
 async function ensurePythonEnvironment() {
   if (!fs.existsSync(REQUIREMENTS)) {
     throw new Error('Не найден server/workspace-requirements.txt для встроенного Python runtime MBS.');
   }
   fs.mkdirSync(path.dirname(VENV), { recursive: true });
-  if (!fs.existsSync(PYTHON)) {
-    if (process.platform === 'win32') {
-      try {
-        await runChecked('py', ['-3', '-m', 'venv', VENV]);
-      } catch (error) {
-        await runChecked('python', ['-m', 'venv', VENV]);
-      }
-    } else {
-      await runChecked(process.env.PYTHON || 'python3', ['-m', 'venv', VENV]);
-    }
+  if (!fs.existsSync(PYTHON) || !(await usablePython(PYTHON))) {
+    const [command, args] = await findPython();
+    if (fs.existsSync(VENV)) await fs.promises.rename(VENV, VENV + '.backup-' + Date.now());
+    await runChecked(command, [...args, '-m', 'venv', VENV]);
   }
   const digest = crypto.createHash('sha256').update(fs.readFileSync(REQUIREMENTS)).digest('hex');
   const installed = fs.existsSync(MARKER) ? fs.readFileSync(MARKER, 'utf8').trim() : '';
