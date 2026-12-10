@@ -57,6 +57,9 @@ test('Node Kanban persists boards, cards, recurrence, checklist, comments and fi
     });
     cardId=card.id;
     assert.equal(card.repeat,'weekly');
+    const updatedCard=await cards.updateCard(cardId,{title:'Persist from Node updated',priority:'urgent',description:'Updated NOTES integration'});
+    assert.equal(updatedCard.priority,'urgent');
+    assert.equal(updatedCard.title,'Persist from Node updated');
     assert.deepEqual(card.assignees,[1]);
     assert.deepEqual(card.labels,[label.id]);
     const now=Date.now()/1000;
@@ -80,8 +83,12 @@ test('Node Kanban persists boards, cards, recurrence, checklist, comments and fi
 
     const withStep=await cards.addChecklist(cardId,'Check persisted checklist');
     assert.equal(withStep.checklist_items.length,1);
+    const stepUpdate=await cards.updateChecklist(withStep.checklist_items[0].id,{text:'Updated checklist',done:true,position:2048});
+    assert.equal(stepUpdate.checklist_items[0].done,true);
     const withComment=await cards.addComment(cardId,'Node comment');
     assert.equal(withComment.comments_list.length,1);
+    const commentUpdate=await cards.editComment(withComment.comments_list[0].id,'Node comment edited');
+    assert.equal(commentUpdate.comments_list[0].body,'Node comment edited');
 
     const attachment=await files.uploadAttachment(cardId,'proof.jpg',Buffer.from([0xff,0xd8,0xff,0x00]));
     attachmentId=attachment.id;
