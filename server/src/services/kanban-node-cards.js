@@ -298,7 +298,7 @@ async function deleteCard(cardId) {
       for(const name of [file.file,file.thumb]){
         if(name&&/^[0-9a-f]{32}(\.[a-z0-9]{1,5})?$/.test(name)){
           const target=path.join(require('./kanban-node').FILE_ROOT,String(boardId),name);
-          try{await fs.unlink(target);}catch(e){if(e.code!=='ENOENT') throw e;}
+          try{await fs.unlink(target);}catch(e){if(e.code!=='ENOENT') console.warn('[Kanban] Could not remove attachment file:',e.message);}
         }
       }
     }
