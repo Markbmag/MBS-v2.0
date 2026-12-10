@@ -127,9 +127,9 @@ async function addLink(cardId, kind, targetId) {
     const table=kind==='dashboard'?'mbs_dashboards':'mbs_questions';
     let targetRow;
     try{
-      targetRow=await one(conn,`SELECT item.id,item.name FROM ${table} item
-        JOIN mbs_collections collection ON collection.id=item.collection_id
-        WHERE item.id=? AND item.archived=0 AND collection.archived=0`,[target]);
+      targetRow=await one(conn,`SELECT d.id,d.name FROM ${table} d
+        JOIN mbs_collections c ON c.id=d.collection_id
+        WHERE d.id=? AND d.archived=0 AND c.archived=0`,[target]);
     }catch(error){
       if(error.code==='ER_NO_SUCH_TABLE') throw new KanbanError(503,'Search item catalog is unavailable while Python Search is offline');
       throw error;
