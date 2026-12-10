@@ -5,12 +5,10 @@ const { query, one, access, logChange, cardSummaries, T } = require('./kanban-no
 
 async function membersFor(conn, boardId) {
   const rows=await query(conn,
-    `SELECT m.id,m.user_id,m.group_id,m.role,u.username,g.name AS group_name
-     FROM ${T.members} m LEFT JOIN mbs_users u ON u.id=m.user_id
-     LEFT JOIN mbs_groups g ON g.id=m.group_id WHERE m.board_id=? ORDER BY m.id`,[boardId]);
+    `SELECT id,user_id,group_id,role FROM ${T.members} WHERE board_id=? ORDER BY id`,[boardId]);
   return rows.map(r=>({id:Number(r.id),user:r.user_id==null?null:Number(r.user_id),
     group:r.group_id==null?null:Number(r.group_id),role:r.role,
-    name:r.user_id!=null?r.username:r.group_name}))
+    name:Number(r.user_id)===USER.id?USER.username:null}))
     .sort((a,b)=>(a.role!=='owner')-(b.role!=='owner')||Boolean(a.group)-Boolean(b.group)||
       String(a.name||'').localeCompare(String(b.name||'')));
 }
@@ -21,6 +19,8 @@ async function setMembers(boardId, entries) {
   for(const entry of entries){
     const uid=entry.user==null?null:positiveId(entry.user,'user id');
     const gid=entry.group==null?null:positiveId(entry.group,'group id');
+    if(gid!=null) throw new KanbanError(400,'MBS uses one shared identity; groups are not enabled');
+    if(uid!==USER.id) throw new KanbanError(400,'MBS uses one shared identity (user id 1)');
     if((uid==null)===(gid==null)) throw new KanbanError(400,'Each member is either a user or a group');
     const role=entry.role||'editor';
     if(!['editor','owner'].includes(role)) throw new KanbanError(400,'Invalid member role');
@@ -33,8 +33,7 @@ async function setMembers(boardId, entries) {
     await access(conn,bid,'manage');
     for(const key of wanted.keys()){
       const [kind,raw]=key.split(':');const value=Number(raw);
-      const exists=await one(conn,kind==='u'?'SELECT id FROM mbs_users WHERE id=?':'SELECT id FROM mbs_groups WHERE id=?',[value]);
-      if(!exists) throw new KanbanError(400,kind==='u'?`Unknown user id ${value}`:`Unknown group id ${value}`);
+      if(kind!=='u'||value!==USER.id) throw new KanbanError(400,'MBS uses one shared identity (user id 1)');
     }
     await conn.query(`DELETE FROM ${T.members} WHERE board_id=?`,[bid]);
     for(const [key,role] of wanted){
@@ -58,8 +57,7 @@ async function boardHistory(boardId, limit=100) {
   await access(pool,bid,'read');
   const rows=await query(pool,`SELECT * FROM ${T.activity} WHERE board_id=? ORDER BY created_at DESC,id DESC LIMIT ?`,[bid,n]);
   const ids=[...new Set(rows.map(r=>r.user_id).filter(v=>v!=null).map(Number))];
-  const users=ids.length?await query(pool,`SELECT id,username FROM mbs_users WHERE id IN (${ids.map(()=>'?').join(',')})`,ids):[];
-  const names=new Map(users.map(r=>[Number(r.id),r.username]));
+  const names=new Map(ids.includes(USER.id)?[[USER.id,USER.username]]:[]);
   return {history:rows.map(r=>({id:Number(r.id),card_id:r.card_id==null?null:Number(r.card_id),
     user:r.user_id==null?null:(names.get(Number(r.user_id))||null),action:r.action,
     details:r.details?(()=>{try{return JSON.parse(r.details)}catch(_){return {}}})():{},
@@ -107,7 +105,7 @@ async function myCards(doneDays=7) {
   const cols=visibleIds.size?await query(pool,`SELECT * FROM ${T.columns} WHERE board_id IN (${[...visibleIds].map(()=>'?').join(',')}) ORDER BY position,id`,[...visibleIds]):[];
   const labels=visibleIds.size?await query(pool,`SELECT * FROM ${T.labels} WHERE board_id IN (${[...visibleIds].map(()=>'?').join(',')}) ORDER BY name,id`,[...visibleIds]):[];
   const assigned=[...new Set(cards.flatMap(c=>c.assignees))];
-  const people=assigned.length?await query(pool,`SELECT id,username FROM mbs_users WHERE id IN (${assigned.map(()=>'?').join(',')})`,assigned):[];
+  const people=assigned.includes(USER.id)?[{id:USER.id,username:USER.username}]:[];
   return {
     cards,
     boards:visible.map(b=>({id:Number(b.id),name:b.name,color:b.color,can_edit:USER.is_admin||Boolean(b.role),
