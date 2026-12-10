@@ -5,6 +5,7 @@
   "main": "index.js",
   "scripts": {
     "dev": "node server.js",
+    "test:kanban": "node --test test/kanban-node.test.js",
     "harness:baseline": "node test/harness/run-all.js --out recordings/baseline",
     "harness:verify": "node test/harness/run-all.js --out recordings/current --compare recordings/baseline",
     "idms:collect": "node src/jobs/idms.js"

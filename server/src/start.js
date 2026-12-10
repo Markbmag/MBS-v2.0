@@ -5,6 +5,7 @@ const http = require('http');
 const { WebSocketServer } = require('ws');
 const { app } = require('./app');
 const ncodeBridge = require('./services/ncode-bridge');
+const { handleKanbanWebSocket } = require('./services/kanban-node-ws');
 const { checkHunterwaDatabaseConnection, checkBmsDatabaseConnection, checkDatabaseConnection, checkLesDatabaseConnection, checkNotesDatabaseConnection } = require('./db');
 
 const PORT = 40000;
@@ -36,15 +37,13 @@ async function startServer() {
     console.log('    Snapshot DRR, метки/фото смен и справочники включатся автоматически при восстановлении связи.');
   }
 
-  // Python Ncode запускается как дочерний процесс через stdin/stdout IPC, без TCP-порта.
+  // Python Search запускается через stdin/stdout IPC, без отдельного TCP-порта.
   let stopping = false;
   async function watchNcode() {
     try { await ncodeBridge.start(); }
     catch (error) { console.error('[MBS Ncode]', error.message); }
     if (!stopping) setTimeout(watchNcode, 30000).unref();
   }
-  if (process.env.MBS_NCODE_AUTOSTART !== '0') watchNcode();
-
   const server = http.createServer(app);
   const ncodeSockets = new WebSocketServer({ noServer: true, maxPayload: 16 * 1024 * 1024, perMessageDeflate: false });
   server.on('upgrade', (req, socket, head) => {
@@ -55,7 +54,8 @@ async function startServer() {
       return;
     }
     ncodeSockets.handleUpgrade(req, socket, head, (ws) => {
-      ncodeBridge.handleWebSocket(req, ws);
+      if (/^\/ncode-api\/ws\/kanban\/\d+$/.test(pathname)) handleKanbanWebSocket(req, ws);
+      else ncodeBridge.handleWebSocket(req, ws);
     });
   });
   process.once('exit', ncodeBridge.stop);
@@ -66,8 +66,11 @@ async function startServer() {
   });
   server.listen(PORT, '0.0.0.0', () => {
     console.log(`Server running on http://0.0.0.0:${PORT}`);
-    console.log('Ncode API and WebSocket are attached to this server through IPC (no extra TCP ports).');
+    console.log('Kanban REST/WebSocket run in Node; Search uses Python IPC on the same MBS listener (no extra ports).');
   });
+
+  // Do not delay the MBS/Node listener while Python Search initializes or fails to start.
+  if (process.env.MBS_NCODE_AUTOSTART !== '0') setImmediate(watchNcode);
 }
 
 startServer();

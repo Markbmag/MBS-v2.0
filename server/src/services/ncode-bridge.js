@@ -222,8 +222,8 @@ function makeScope(req, pathname) {
 
 async function httpMiddleware(req, res, next) {
   // The MBS HTTP listener may start before Python's first-run venv setup finishes.
-  // Wait for the shared startup promise so the first Kanban request does not fail
-  // with a transient 503 while dependencies are being installed.
+  // Wait for the shared startup promise so the first Search request does not fail
+  // with a transient 503 while Python dependencies are being installed.
   try {
     if (!child) await start();
   } catch (error) {
