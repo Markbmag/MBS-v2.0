@@ -13,7 +13,6 @@
 
 const path = require('node:path');
 const { EventEmitter } = require('node:events');
-const { notesPool } = require('../db');
 
 const USER = Object.freeze({ id: 1, username: 'MBS', is_admin: true });
 
@@ -46,7 +45,7 @@ const REQUIRED_COLUMNS = Object.freeze({
 
 const TABLES = Object.freeze(Object.keys(REQUIRED_COLUMNS));
 const FILE_ROOT = path.resolve(__dirname, '../../data/workspaces/kanban');
-const events = new EventEmitter();
+function getNotesPool() {\n  return require('../db').notesPool;\n}\n\nconst events = new EventEmitter();
 events.setMaxListeners(0);
 
 let schemaCheck = null;
@@ -144,7 +143,7 @@ async function assertSchema(force = false) {
 }
 
 async function withTransaction(work) {
-  const connection = await notesPool.getConnection();
+  const connection = await getNotesPool().getConnection();
   try {
     await connection.beginTransaction();
     const result = await work(connection);
