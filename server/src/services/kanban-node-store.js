@@ -215,7 +215,7 @@ async function getBoard(boardId, archivedCards = false) {
     if(doneIds.length){
       const cutoff=Date.now()/1000-keep*86400;
       const before=cards.length;
-      cards=cards.filter(c=>!(doneIds.includes(Number(c.column_id))&&c.completed_at!=null&&Number(c.completed_at)<cutoff));
+      cards=cards.filter(c=>!(doneIds.includes(Number(c.column_id))&&(c.completed_at==null||Number(c.completed_at)<cutoff)));
       finishedEarlier=before-cards.length;
     }
   }
@@ -274,6 +274,13 @@ async function updateBoard(boardId, changes) {
   return boardSummary(pool,row,member?.role||null);
 }
 
+async function renumberColumns(conn,boardId) {
+  const rows=await query(conn,`SELECT id,position FROM ${T.columns} WHERE board_id=? ORDER BY position,id`,[boardId]);
+  const positions=rows.map(r=>Number(r.position));
+  if(!positions.some((p,i)=>Math.abs(p)>1e12||(i>0&&p-positions[i-1]<1e-3))) return;
+  for(let i=0;i<rows.length;i++) await conn.query(`UPDATE ${T.columns} SET position=? WHERE id=?`,[(i+1)*STEP,rows[i].id]);
+}
+
 async function createColumn(boardId, body) {
   const bid=id(boardId,'board id'), name=boundedText(body.name,'name',80,true), color=validColor(body.color);
   const pool=require('../db').notesPool;
@@ -312,6 +319,7 @@ async function updateColumn(columnId, changes) {
         if(values.is_done) await conn.query(`UPDATE ${T.cards} SET completed_at=COALESCE(completed_at,?) WHERE column_id=?`,[Date.now()/1000,cid]);
         else await conn.query(`UPDATE ${T.cards} SET completed_at=NULL WHERE column_id=?`,[cid]);
       }
+      if(Object.hasOwn(values,'position')) await renumberColumns(conn,boardId);
       action=Object.hasOwn(values,'position')&&Object.keys(values).length===1?'column_moved':'column_updated';
       await logChange(conn,boardId,action,null,{column:col.name,changes:values});
     }
