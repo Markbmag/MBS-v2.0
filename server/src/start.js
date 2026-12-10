@@ -37,7 +37,7 @@ async function startServer() {
     console.log('    Snapshot DRR, метки/фото смен и справочники включатся автоматически при восстановлении связи.');
   }
 
-  // Python Ncode запускается как дочерний процесс через stdin/stdout IPC, без TCP-порта.
+  // Python Search запускается через stdin/stdout IPC, без отдельного TCP-порта.
   let stopping = false;
   async function watchNcode() {
     try { await ncodeBridge.start(); }
@@ -68,7 +68,7 @@ async function startServer() {
   });
   server.listen(PORT, '0.0.0.0', () => {
     console.log(`Server running on http://0.0.0.0:${PORT}`);
-    console.log('Ncode API and WebSocket are attached to this server through IPC (no extra TCP ports).');
+    console.log('Kanban REST/WebSocket run in Node; Search uses Python IPC on the same MBS listener (no extra ports).');
   });
 }
 
