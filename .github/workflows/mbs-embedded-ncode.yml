@@ -103,3 +103,11 @@ jobs:
           python -m pip install -r server/workspace-requirements.txt pytest httpx
       - name: Test embedded Kanban against MySQL NOTES
         run: python -m pytest -q services/ncode/backend/tests/test_notes_mysql_integration.py
+      - name: Set up Node for the Node Kanban integration test
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install MBS Node backend dependencies
+        run: npm install --prefix server --no-audit --no-fund
+      - name: Test Node Kanban against the same NOTES database
+        run: node --test server/test/kanban-node-mysql.test.js
