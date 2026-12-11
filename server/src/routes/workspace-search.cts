@@ -1,7 +1,15 @@
 import { collectionList, datasets, dataset, upload, changeDataset } from '../services/workspace-datasets.cts';
 import { glossary, metrics } from '../services/workspace-glossary.cts';
 import { columnValues, describe, tableNames as names } from '../services/workspace-schema.cts';
-import { home, prefs, updatePrefs, listItems, openItem, favorite } from '../services/workspace-catalog.cts';
+import {
+  home,
+  prefs,
+  updatePrefs,
+  listItems,
+  openItem,
+  favorite,
+  itemHistory,
+} from '../services/workspace-catalog.cts';
 import express = require('express');
 import type { Request, Response } from 'express';
 import type { WebSocket } from 'ws';
@@ -94,6 +102,20 @@ for (const [prefix, kind] of [
   router.get(
     item,
     route(async (req, res) => res.json(await openItem(kind, req.params.id))),
+  );
+  router.get(
+    item + '/versions',
+    route(async (req, res) =>
+      res.json(await itemHistory(kind, req.params.id, req.get('Accept-Language') ?? '')),
+    ),
+  );
+  router.get(
+    item + '/versions/:version(\\d+)',
+    route(async (req, res) =>
+      res.json(
+        await itemHistory(kind, req.params.id, req.get('Accept-Language') ?? '', Number(req.params.version)),
+      ),
+    ),
   );
   router.put(
     item + '/favorite',

@@ -1,3 +1,4 @@
+import { historySummary } from './workspace-history.cts';
 import type { Pool, RowDataPacket } from 'mysql2/promise';
 import { RequestError, pool } from './workspace-search.cts';
 
@@ -357,4 +358,53 @@ export async function favorite(kind: Kind, raw: unknown, on: boolean) {
       id,
     ]);
   return { favorite: on };
+}
+
+export async function itemHistory(kind: Kind, raw: unknown, language: string, version?: number) {
+  const id = positive(raw),
+    visible = await collections(true);
+  await summary(kind, id, visible);
+  const fields = 'version,saved_by,saved_at,summary';
+  if (version === undefined) {
+    const versions = await rows(
+      'SELECT ' + fields + ' FROM mbs_content_versions WHERE item_type=? AND item_id=? ORDER BY version DESC',
+      [kind, id],
+    );
+    return {
+      keep: 50,
+      versions: versions.map((r) => ({
+        ...r,
+        summary: historySummary(r.summary, language),
+        current: r.version === versions[0].version,
+      })),
+    };
+  }
+  const [record] = await rows(
+    'SELECT ' +
+      fields +
+      ',data,(version=(SELECT MAX(version) FROM mbs_content_versions WHERE item_type=? AND item_id=?)) AS current FROM mbs_content_versions WHERE item_type=? AND item_id=? AND version=?',
+    [kind, id, kind, id, version],
+  );
+  if (!record) throw new RequestError(404, 'Version not found');
+  const data = JSON.parse(record.data);
+  const result = {
+    ...record,
+    data,
+    current: Boolean(record.current),
+    summary: historySummary(record.summary, language),
+  };
+  if (kind === 'question') return result;
+  const questions: Record<string, unknown> = {};
+  for (const card of data.cards ?? []) {
+    const qid = card.question_id;
+    if (qid == null || Object.hasOwn(questions, qid)) continue;
+    const [q] = await catalog('question', visible, {}, qid);
+    questions[qid] = {
+      state: q ? (q.archived ? 'archived' : 'ok') : 'hidden',
+      id: q?.id ?? null,
+      name: q?.name ?? null,
+      kind: q?.kind ?? null,
+    };
+  }
+  return { ...result, questions };
 }

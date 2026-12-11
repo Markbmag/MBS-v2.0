@@ -156,6 +156,43 @@ test(
           "INSERT INTO mbs_dashboard_cards(dashboard_id,card_key,kind,question_id,layout,mappings,position) VALUES (?,'quality','question',?,'{}','{}',0)",
           [did, qid],
         );
+        for (const [kind, id, content] of [
+          ['question', qid, { source: { table } }],
+          ['dashboard', did, { cards: [{ question_id: qid }] }],
+        ]) {
+          const path = '/api/' + kind + 's/' + id + '/versions';
+          for (const [version, changes] of [
+            [1, [['created']]],
+            [
+              2,
+              [
+                ['added', 22],
+                ['changed', ['layout', 'tabs']],
+              ],
+            ],
+          ]) {
+            await local.execute(
+              'INSERT INTO mbs_content_versions(item_type,item_id,version,data,summary,saved_by,saved_at) VALUES (?,?,?,?,?,?,?)',
+              [kind, id, version, JSON.stringify(content), JSON.stringify(changes), 'MBS', now],
+            );
+          }
+          const history = await (
+            await api(path, { headers: { 'Accept-Language': 'ru-RU, en;q=0.8' } })
+          ).json();
+          assert.deepEqual(
+            history.versions.map((v) => [v.version, v.current, v.summary]),
+            [
+              [2, true, 'Добавили 22 карточки, изменили расположение карточек и вкладки'],
+              [1, false, 'Создали'],
+            ],
+          );
+          const old = await (await api(path + '/1')).json();
+          assert.equal(old.current, false);
+          assert.equal(old.summary, 'Created');
+          assert.deepEqual(old.data, content);
+          if (kind === 'dashboard') assert.equal(old.questions[qid].state, 'ok');
+          assert.equal((await api(path + '/3')).status, 404);
+        }
         const dash = await (await api('/api/dashboards/' + did)).json();
         assert.equal(dash.cards[0].question.name, table);
         assert.equal(dash.cards[0].question.state, 'ok');
@@ -170,6 +207,10 @@ test(
           ['dashboard', did],
         ])
           if (id) {
+            await local.execute('DELETE FROM mbs_content_versions WHERE item_type=? AND item_id=?', [
+              kind,
+              id,
+            ]);
             await local.execute('DELETE FROM mbs_item_views WHERE user_id=1 AND item_type=? AND item_id=?', [
               kind,
               id,
