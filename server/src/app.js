@@ -1,3 +1,4 @@
+require('tsx/cjs');
 // Express-приложение и общие middleware (CORS, разбор JSON/форм).
 // Код перенесён из server.js без изменений.
 
@@ -5,14 +6,14 @@
 const express = require('express');
 const cors = require('cors');
 const ncodeBridge = require('./services/ncode-bridge');
-const kanbanRouter = require('./routes/ncode-kanban');
+const kanbanRouter = require('./routes/ncode-kanban.cts');
 
 const app = express();
 app.use(cors({
   origin: 'http://localhost:30000',
   credentials: true
 }));
-// /ncode-api принимает исходное тело: Kanban обрабатывает Node, остальные маршруты идут в Python Search.
+// Native workspace routes and the BI bridge share the authenticated request body.
 app.use('/ncode-api', (req, res, next) => require('./middleware/workspace-access').authorized(req)
   ? next() : res.status(401).json({detail:'Введите пароль сервиса MBS'}),
 (req, res, next) => {
@@ -25,7 +26,7 @@ app.use('/ncode-api', (req, res, next) => require('./middleware/workspace-access
   if (size > limit) return res.status(413).json({detail:isFile ? 'The file is larger than 15 MB' : isThumb ? 'The preview is too large' : 'Request body is too large'});
   next();
 },
-express.raw({ type: () => true, limit: '100mb' }), kanbanRouter, ncodeBridge.httpMiddleware);
+express.raw({ type: () => true, limit: '100mb' }), kanbanRouter, require('./routes/workspace-search.cts').router, ncodeBridge.httpMiddleware);
 app.use(express.json({ limit: '256mb' }));
 app.use(express.urlencoded({ limit: '100mb', extended: true }));
 

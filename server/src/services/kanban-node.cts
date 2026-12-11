@@ -55,14 +55,15 @@ events.setMaxListeners(0);
 let schemaCheck = null;
 
 class KanbanError extends Error {
-  constructor(status, message) {
+  readonly status: number;
+  constructor(status: number, message: string) {
     super(message);
     this.name = 'KanbanError';
     this.status = status;
   }
 }
 
-function positiveId(value, label = 'id') {
+function positiveId(value: unknown, label = 'id'): number {
   const id = Number(value);
   if (!Number.isSafeInteger(id) || id <= 0) {
     throw new KanbanError(400, `Invalid ${label}`);
@@ -70,7 +71,7 @@ function positiveId(value, label = 'id') {
   return id;
 }
 
-function cleanNames(values) {
+function cleanNames(values: unknown): string[] {
   const result = [];
   const seen = new Set();
   for (const raw of Array.isArray(values) ? values : []) {
@@ -85,7 +86,7 @@ function cleanNames(values) {
   return result;
 }
 
-function nextDue(rule, dueValue, today = new Date()) {
+function nextDue(rule: 'daily' | 'weekdays' | 'weekly' | 'monthly', dueValue: string | null, today = new Date()) {
   const parse = (value) => {
     if (!value) return new Date(Date.UTC(today.getFullYear(), today.getMonth(), today.getDate()));
     const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(value));
@@ -96,8 +97,8 @@ function nextDue(rule, dueValue, today = new Date()) {
   };
   const date = parse(dueValue);
   const anchor = date.getUTCDate();
-  const step = (value) => {
-    const next = new Date(value);
+  const step = (value: Date) => {
+    const next = new Date(value.getTime());
     if (rule === 'daily') next.setUTCDate(next.getUTCDate() + 1);
     else if (rule === 'weekdays') {
       do { next.setUTCDate(next.getUTCDate() + 1); } while (next.getUTCDay() === 0 || next.getUTCDay() === 6);
@@ -149,7 +150,7 @@ async function assertSchema(force = false) {
   }
 }
 
-async function withTransaction(work) {
+async function withTransaction<T>(work: (connection: import('mysql2/promise').PoolConnection) => Promise<T>): Promise<T> {
   const connection = await getNotesPool().getConnection();
   try {
     await connection.beginTransaction();
@@ -164,7 +165,7 @@ async function withTransaction(work) {
   }
 }
 
-function publishBoardChange(boardId, action, cardId = null, by = USER.username) {
+function publishBoardChange(boardId: number, action: string, cardId: number | null = null, by = USER.username) {
   const event = {
     type: 'board_changed',
     board_id: Number(boardId),

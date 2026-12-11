@@ -2,7 +2,7 @@
 
 const {
   USER, KanbanError, positiveId, cleanNames, withTransaction, publishBoardChange,
-} = require('./kanban-node');
+} = require('./kanban-node.cts');
 
 const T = Object.freeze({
   boards: 'mbs_kanban_boards',
@@ -65,7 +65,7 @@ function doneKeep(board) {
   return board.done_keep_days == null ? DONE_KEEP_DEFAULT : Number(board.done_keep_days);
 }
 
-async function access(conn, boardId, need = 'read', archivedOk = false) {
+async function access(conn, boardId: number | string, need = 'read', archivedOk = false) {
   const board = await one(conn, `SELECT * FROM ${T.boards} WHERE id=?`, [boardId]);
   if (!board) throw new KanbanError(404, 'Board not found');
   const member = await one(conn, `SELECT role FROM ${T.members} WHERE board_id=? AND user_id=? ORDER BY (role='owner') DESC LIMIT 1`, [boardId, USER.id]);
@@ -79,7 +79,7 @@ async function access(conn, boardId, need = 'read', archivedOk = false) {
   return { board, role, canEdit, canManage };
 }
 
-async function logChange(conn, boardId, action, cardId = null, details = null) {
+async function logChange(conn, boardId: number | string, action, cardId = null, details = null) {
   const now = Date.now() / 1000;
   await conn.query(
     `INSERT INTO ${T.activity} (board_id,card_id,user_id,action,details,created_at) VALUES (?,?,?,?,?,?)`,
@@ -202,7 +202,7 @@ async function createBoard(body, lang = 'en') {
   return boardSummary(pool,board,'owner');
 }
 
-async function getBoard(boardId, archivedCards = false) {
+async function getBoard(boardId: number | string, archivedCards = false) {
   const pool=require('../db').notesPool;
   const {board,role}=await access(pool,id(boardId,'board id'));
   const columns=await query(pool,`SELECT * FROM ${T.columns} WHERE board_id=? ORDER BY position,id`,[boardId]);
@@ -236,14 +236,14 @@ async function getBoard(boardId, archivedCards = false) {
   };
 }
 
-async function updateBoard(boardId, changes) {
+async function updateBoard(boardId: number | string, changes) {
   const pool=require('../db').notesPool;
   const bid=id(boardId,'board id');
   let action=null;
   await withTransaction(async conn=>{
     const acc=await access(conn,bid,'manage',Object.hasOwn(changes,'archived'));
     const current=acc.board;
-    const values={};
+    const values: Record<string, string | number | null>={};
     for(const key of ['name','description','color','private','done_keep_days']){
       if(!Object.hasOwn(changes,key)) continue;
       if(changes[key]===null&&(key==='name'||key==='private'||key==='done_keep_days')) continue;
@@ -274,14 +274,14 @@ async function updateBoard(boardId, changes) {
   return boardSummary(pool,row,member?.role||null);
 }
 
-async function renumberColumns(conn,boardId) {
+async function renumberColumns(conn,boardId: number | string) {
   const rows=await query(conn,`SELECT id,position FROM ${T.columns} WHERE board_id=? ORDER BY position,id`,[boardId]);
   const positions=rows.map(r=>Number(r.position));
   if(!positions.some((p,i)=>Math.abs(p)>1e12||(i>0&&p-positions[i-1]<1e-3))) return;
   for(let i=0;i<rows.length;i++) await conn.query(`UPDATE ${T.columns} SET position=? WHERE id=?`,[(i+1)*STEP,rows[i].id]);
 }
 
-async function createColumn(boardId, body) {
+async function createColumn(boardId: number | string, body) {
   const bid=id(boardId,'board id'), name=boundedText(body.name,'name',80,true), color=validColor(body.color);
   const pool=require('../db').notesPool;
   let cid;
@@ -298,7 +298,7 @@ async function createColumn(boardId, body) {
   return {id:cid,name:row.name,color:row.color,position:Number(row.position),is_done:bool(row.is_done)};
 }
 
-async function updateColumn(columnId, changes) {
+async function updateColumn(columnId: number | string, changes) {
   const cid=id(columnId,'column id'), pool=require('../db').notesPool;
   let boardId, action=null;
   await withTransaction(async conn=>{
@@ -306,7 +306,7 @@ async function updateColumn(columnId, changes) {
     if(!col) throw new KanbanError(404,'Column not found');
     boardId=Number(col.board_id);
     await access(conn,boardId,'edit');
-    const values={};
+    const values: Record<string, string | number | null>={};
     for(const key of ['name','color','is_done','position']){
       if(!Object.hasOwn(changes,key)) continue;
       if(changes[key]===null&&key!=='color') continue;
@@ -329,7 +329,7 @@ async function updateColumn(columnId, changes) {
   return {id:cid,name:row.name,color:row.color,position:Number(row.position),is_done:bool(row.is_done)};
 }
 
-async function deleteColumn(columnId) {
+async function deleteColumn(columnId: number | string) {
   const cid=id(columnId,'column id'), pool=require('../db').notesPool;
   let boardId;
   await withTransaction(async conn=>{
@@ -350,7 +350,7 @@ async function deleteColumn(columnId) {
   return {deleted:cid};
 }
 
-async function createLabel(boardId, body) {
+async function createLabel(boardId: number | string, body) {
   const bid=id(boardId,'board id'),name=boundedText(body.name,'name',60,true),color=validColor(body.color,true);
   const pool=require('../db').notesPool;
   let lid;
@@ -364,7 +364,7 @@ async function createLabel(boardId, body) {
   return {id:lid,name,color};
 }
 
-async function updateLabel(labelId, changes) {
+async function updateLabel(labelId: number | string, changes) {
   const lid=id(labelId,'label id'),pool=require('../db').notesPool;
   let boardId;
   await withTransaction(async conn=>{
@@ -372,7 +372,7 @@ async function updateLabel(labelId, changes) {
     if(!label) throw new KanbanError(404,'Label not found');
     boardId=Number(label.board_id);
     await access(conn,boardId,'edit');
-    const values={};
+    const values: Record<string, string | number | null>={};
     if(Object.hasOwn(changes,'name')&&changes.name!==null&&changes.name!==label.name) values.name=boundedText(changes.name,'name',60,true);
     if(Object.hasOwn(changes,'color')&&changes.color!==null&&changes.color!==label.color) values.color=validColor(changes.color,true);
     if(Object.keys(values).length){
@@ -385,7 +385,7 @@ async function updateLabel(labelId, changes) {
   return {id:lid,name:row.name,color:row.color};
 }
 
-async function deleteLabel(labelId) {
+async function deleteLabel(labelId: number | string) {
   const lid=id(labelId,'label id'),pool=require('../db').notesPool;
   let boardId;
   await withTransaction(async conn=>{
@@ -401,7 +401,7 @@ async function deleteLabel(labelId) {
   return {deleted:lid};
 }
 
-async function deleteBoard(boardId) {
+async function deleteBoard(boardId: number | string) {
   const bid=positiveId(boardId,'board id'),pool=require('../db').notesPool;
   
   await withTransaction(async conn=>{
@@ -419,7 +419,7 @@ async function deleteBoard(boardId) {
       await conn.query(`DELETE FROM ${table} WHERE board_id=?`,[bid]);
     await conn.query(`DELETE FROM ${T.boards} WHERE id=?`,[bid]);
   });
-  const root=require('./kanban-node').FILE_ROOT;
+  const root=require('./kanban-node.cts').FILE_ROOT;
   try{await require('node:fs/promises').rm(require('node:path').join(root,String(bid)),{recursive:true,force:true});}
   catch(error){console.warn('[Kanban] Could not remove board attachment directory:',error.message);}
   publishBoardChange(bid,'board_deleted');

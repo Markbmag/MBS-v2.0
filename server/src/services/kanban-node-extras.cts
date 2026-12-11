@@ -1,18 +1,18 @@
 'use strict';
 
-const { USER, KanbanError, positiveId, withTransaction, publishBoardChange } = require('./kanban-node');
-const { query, one, access, logChange, cardSummaries, T } = require('./kanban-node-store');
+const { USER, KanbanError, positiveId, withTransaction, publishBoardChange } = require('./kanban-node.cts');
+const { query, one, access, logChange, cardSummaries, T } = require('./kanban-node-store.cts');
 
-async function membersFor(conn, boardId) {
+async function membersFor(conn, boardId: number | string) {
   const rows=await query(conn,
     `SELECT id,user_id,group_id,role FROM ${T.members} WHERE board_id=? ORDER BY id`,[boardId]);
   return rows.map(r=>({id:Number(r.id),user:r.user_id==null?null:Number(r.user_id),
     group:r.group_id==null?null:Number(r.group_id),role:r.role,
     name:Number(r.user_id)===USER.id?USER.username:null}))
-    .sort((a,b)=>(a.role!=='owner')-(b.role!=='owner')||Boolean(a.group)-Boolean(b.group)||
+    .sort((a,b)=>Number(a.role!=='owner')-Number(b.role!=='owner')||Number(Boolean(a.group))-Number(Boolean(b.group))||
       String(a.name||'').localeCompare(String(b.name||'')));
 }
-async function setMembers(boardId, entries) {
+async function setMembers(boardId: number | string, entries) {
   const bid=positiveId(boardId,'board id');
   if(!Array.isArray(entries)||entries.length>500) throw new KanbanError(400,'Invalid members');
   const wanted=new Map();
@@ -51,7 +51,7 @@ async function setMembers(boardId, entries) {
   return {members:await membersFor(pool,bid)};
 }
 
-async function boardHistory(boardId, limit=100) {
+async function boardHistory(boardId: number | string, limit=100) {
   const bid=positiveId(boardId,'board id'),pool=require('../db').notesPool;
   const n=Math.max(1,Math.min(500,Number(limit)||100));
   await access(pool,bid,'read');
@@ -64,7 +64,7 @@ async function boardHistory(boardId, limit=100) {
     created_at:Number(r.created_at)}))};
 }
 
-async function finishedEarlier(boardId, q='', limit=50, offset=0) {
+async function finishedEarlier(boardId: number | string, q='', limit=50, offset=0) {
   const bid=positiveId(boardId,'board id'),pool=require('../db').notesPool;
   const {board}=await access(pool,bid,'read'),keep=board.done_keep_days==null?14:Number(board.done_keep_days);
   if(!keep) return {cards:[],total:0,keep_days:0};
@@ -116,7 +116,7 @@ async function myCards(doneDays=7) {
 }
 function boolPrivate(value){return Boolean(Number(value));}
 
-async function addLink(cardId, kind, targetId) {
+async function addLink(cardId: number | string, kind, targetId: number | string) {
   const cid=positiveId(cardId,'card id'),target=positiveId(targetId,'target id');
   if(!['dashboard','question'].includes(kind)) throw new KanbanError(400,'Unknown link');
   const pool=require('../db').notesPool;let boardId,changed=false;
@@ -131,7 +131,7 @@ async function addLink(cardId, kind, targetId) {
         JOIN mbs_collections c ON c.id=d.collection_id
         WHERE d.id=? AND d.archived=0 AND c.archived=0`,[target]);
     }catch(error){
-      if(error.code==='ER_NO_SUCH_TABLE') throw new KanbanError(503,'Search item catalog is unavailable while Python Search is offline');
+      if(error.code==='ER_NO_SUCH_TABLE') throw new KanbanError(503,'The saved item catalog is unavailable in NOTES');
       throw error;
     }
     if(!targetRow) throw new KanbanError(404,'The linked item does not exist or cannot be opened');
@@ -143,9 +143,9 @@ async function addLink(cardId, kind, targetId) {
     }
   });
   if(changed)publishBoardChange(boardId,'link_added',cid);
-  return require('./kanban-node-cards').getCard(cid);
+  return require('./kanban-node-cards.cts').getCard(cid);
 }
-async function removeLink(linkId) {
+async function removeLink(linkId: number | string) {
   const lid=positiveId(linkId,'link id'),pool=require('../db').notesPool;let cid,boardId;
   await withTransaction(async conn=>{
     const row=await one(conn,`SELECT * FROM ${T.links} WHERE id=?`,[lid]);
@@ -158,7 +158,7 @@ async function removeLink(linkId) {
     await logChange(conn,boardId,'link_removed',cid,{kind:row.kind});
   });
   publishBoardChange(boardId,'link_removed',cid);
-  return require('./kanban-node-cards').getCard(cid);
+  return require('./kanban-node-cards.cts').getCard(cid);
 }
 
 module.exports={setMembers,boardHistory,finishedEarlier,myCards,addLink,removeLink,membersFor};

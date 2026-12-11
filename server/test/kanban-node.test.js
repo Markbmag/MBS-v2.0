@@ -1,16 +1,17 @@
 'use strict';
+require('tsx/cjs');
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const path = require('node:path');
 
-const kanban = require('../src/services/kanban-node');
-const boardStore = require('../src/services/kanban-node-store');
-const cardStore = require('../src/services/kanban-node-cards');
-const extras = require('../src/services/kanban-node-extras');
-const attachments = require('../src/services/kanban-node-attachments');
-const routes = require('../src/routes/ncode-kanban');
-const websocket = require('../src/services/kanban-node-ws');
+const kanban = require('../src/services/kanban-node.cts');
+const boardStore = require('../src/services/kanban-node-store.cts');
+const cardStore = require('../src/services/kanban-node-cards.cts');
+const extras = require('../src/services/kanban-node-extras.cts');
+const attachments = require('../src/services/kanban-node-attachments.cts');
+const routes = require('../src/routes/ncode-kanban.cts');
+const websocket = require('../src/services/kanban-node-ws.cts');
 
 test('Kanban targets the existing NOTES schema only', () => {
   assert.equal(kanban.TABLES.length, 13);

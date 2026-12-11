@@ -31,13 +31,7 @@ jobs:
           node --check server/src/app.js
           node --check server/src/jobs/backup.js
           node --check server/src/services/ncode-bridge.js
-          node --check server/src/services/kanban-node.js
-          node --check server/src/services/kanban-node-store.js
-          node --check server/src/services/kanban-node-cards.js
-          node --check server/src/services/kanban-node-extras.js
-          node --check server/src/services/kanban-node-attachments.js
-          node --check server/src/services/kanban-node-ws.js
-          node --check server/src/routes/ncode-kanban.js
+          npm --prefix server run typecheck:workspaces
           node --check server/src/middleware/workspace-access.js
           npm --prefix server run test:kanban
           node --check client/serve.js
@@ -111,3 +105,8 @@ jobs:
         run: npm install --prefix server --no-audit --no-fund
       - name: Test Node Kanban against the same NOTES database
         run: node --test server/test/kanban-node-mysql.test.js
+      - name: Test native word search and table export against NOTES
+        env:
+          MBS_TEST_MYSQL_DATABASE: NOTES
+          MBS_TEST_MYSQL_PASSWORD: root
+        run: node --test server/test/workspace-search-mysql.test.js

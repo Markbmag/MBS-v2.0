@@ -4,11 +4,12 @@ const fs = require('node:fs/promises');
 const path = require('node:path');
 const {
   USER, KanbanError, positiveId, cleanNames, nextDue, withTransaction, publishBoardChange,
-} = require('./kanban-node');
-const base = require('./kanban-node-store');
+} = require('./kanban-node.cts');
+const base = require('./kanban-node-store.cts');
 const { query, one, access, logChange, cardSummaries, T, STEP } = base;
 
-function validIsoDate(value){
+function validIsoDate(value:unknown){
+  if(typeof value!=='string')return false;
   if(!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
   const parsed=new Date(value+'T00:00:00.000Z');
   return Number.isFinite(parsed.getTime())&&parsed.toISOString().slice(0,10)===value;
@@ -19,12 +20,12 @@ function ids(values, label) {
   if(result.length>50) throw new KanbanError(400,`Too many ${label}`);
   return result;
 }
-async function cardRow(conn, cardId) {
+async function cardRow(conn, cardId: number | string) {
   const row=await one(conn,`SELECT * FROM ${T.cards} WHERE id=?`,[cardId]);
   if(!row) throw new KanbanError(404,'Card not found');
   return row;
 }
-async function cardAccess(conn, cardId, need='read') {
+async function cardAccess(conn, cardId: number | string, need='read') {
   const card=await cardRow(conn,cardId);
   let board;
   try { board=await access(conn,Number(card.board_id),need); }
@@ -64,7 +65,7 @@ async function resolveLinkNames(conn,links) {
   }
   return names;
 }
-async function cardFull(conn, cardId) {
+async function cardFull(conn, cardId: number | string) {
   const card=await cardRow(conn,cardId);
   const [summary]=await cardSummaries(conn,[card]);
   const [items,comments,files,history,links]=await Promise.all([
@@ -93,7 +94,7 @@ async function cardFull(conn, cardId) {
       url:`/${x.kind==='dashboard'?'dashboards':'questions'}/${x.target_id}`})),
   };
 }
-async function checkLabels(conn, boardId, labelIds) {
+async function checkLabels(conn, boardId: number | string, labelIds) {
   if(!labelIds.length) return new Map();
   const rows=await query(conn,`SELECT id,name FROM ${T.labels} WHERE board_id=? AND id IN (${labelIds.map(()=>'?').join(',')})`,[boardId,...labelIds]);
   if(rows.length!==labelIds.length) throw new KanbanError(400,'Unknown label id');
@@ -102,28 +103,28 @@ async function checkLabels(conn, boardId, labelIds) {
 async function checkPeople(_conn, personIds) {
   if(personIds.some(uid=>uid!==USER.id)) throw new KanbanError(400,'Unknown user id');
 }
-async function topPosition(conn,columnId) {
+async function topPosition(conn,columnId: number | string) {
   const row=await one(conn,`SELECT MIN(position) AS p FROM ${T.cards} WHERE column_id=?`,[columnId]);
   return row?.p==null?STEP:Number(row.p)-STEP;
 }
-async function boardColumn(conn,boardId,columnId) {
+async function boardColumn(conn,boardId: number | string,columnId: number | string) {
   const col=await one(conn,`SELECT * FROM ${T.columns} WHERE id=? AND board_id=?`,[columnId,boardId]);
   if(!col) throw new KanbanError(400,'The column is not on this board');
   return col;
 }
-async function renumberCards(conn,columnId) {
+async function renumberCards(conn,columnId: number | string) {
   const rows=await query(conn,`SELECT id,position FROM ${T.cards} WHERE column_id=? ORDER BY position,id`,[columnId]);
   const positions=rows.map(r=>Number(r.position));
   if(!positions.some((p,i)=>Math.abs(p)>1e12||(i>0&&p-positions[i-1]<1e-3))) return;
   for(let i=0;i<rows.length;i++) await conn.query(`UPDATE ${T.cards} SET position=? WHERE id=?`,[(i+1)*STEP,rows[i].id]);
 }
 
-async function getCard(cardId) {
+async function getCard(cardId: number | string) {
   const pool=require('../db').notesPool, cid=positiveId(cardId,'card id');
   await cardAccess(pool,cid,'read');
   return cardFull(pool,cid);
 }
-async function createCard(boardId, body) {
+async function createCard(boardId: number | string, body) {
   const bid=positiveId(boardId,'board id'), pool=require('../db').notesPool;
   const title=String(body.title??'').trim();
   if(!title||title.length>300) throw new KanbanError(400,'Invalid title');
@@ -163,12 +164,12 @@ async function createCard(boardId, body) {
 }
 function boolDone(value){return Boolean(Number(value));}
 
-async function updateCard(cardId, changes) {
+async function updateCard(cardId: number | string, changes) {
   const cid=positiveId(cardId,'card id'),pool=require('../db').notesPool;
   let boardId,action='card_updated';
   await withTransaction(async conn=>{
     const {card}=await cardAccess(conn,cid,'edit'); boardId=Number(card.board_id);
-    const values={},diff={};
+    const values: Record<string, string | number | null>={},diff: Record<string, unknown>={};
     for(const key of ['title','priority','start_date','due_date']){
       if(Object.hasOwn(changes,key)){
         let value=changes[key]==null?null:String(changes[key]);
@@ -230,7 +231,7 @@ async function updateCard(cardId, changes) {
   return getCard(cid);
 }
 
-async function moveCard(cardId, body) {
+async function moveCard(cardId: number | string, body) {
   const cid=positiveId(cardId,'card id'),columnId=positiveId(body.column_id,'column id'),pool=require('../db').notesPool;
   let boardId,nextInfo=null;
   await withTransaction(async conn=>{
@@ -282,7 +283,7 @@ async function moveCard(cardId, body) {
   return {...await getCard(cid),...(nextInfo?{next:nextInfo}:{})};
 }
 
-async function deleteCard(cardId) {
+async function deleteCard(cardId: number | string) {
   const cid=positiveId(cardId,'card id'),pool=require('../db').notesPool;
   let boardId, files=[];
   await withTransaction(async conn=>{
@@ -297,7 +298,7 @@ async function deleteCard(cardId) {
     for(const file of files){
       for(const name of [file.file,file.thumb]){
         if(name&&/^[0-9a-f]{32}(\.[a-z0-9]{1,5})?$/.test(name)){
-          const target=path.join(require('./kanban-node').FILE_ROOT,String(boardId),name);
+          const target=path.join(require('./kanban-node.cts').FILE_ROOT,String(boardId),name);
           try{await fs.unlink(target);}catch(e){if(e.code!=='ENOENT') console.warn('[Kanban] Could not remove attachment file:',e.message);}
         }
       }
@@ -307,7 +308,7 @@ async function deleteCard(cardId) {
   return {deleted:cid};
 }
 
-async function addChecklist(cardId, text) {
+async function addChecklist(cardId: number | string, text) {
   const cid=positiveId(cardId,'card id'),value=String(text||'').trim();
   if(!value||value.length>500) throw new KanbanError(400,'Invalid checklist text');
   const pool=require('../db').notesPool;let boardId;
@@ -319,13 +320,13 @@ async function addChecklist(cardId, text) {
   });
   publishBoardChange(boardId,'item_added',cid);return getCard(cid);
 }
-async function updateChecklist(itemId, changes) {
+async function updateChecklist(itemId: number | string, changes) {
   const iid=positiveId(itemId,'checklist id');let cardId,boardId,actions=[];
   await withTransaction(async conn=>{
     const item=await one(conn,`SELECT * FROM ${T.checklist} WHERE id=?`,[iid]);
     if(!item) throw new KanbanError(404,'Step not found');
     cardId=Number(item.card_id);const {card}=await cardAccess(conn,cardId,'edit');boardId=Number(card.board_id);
-    const values={};
+    const values: Record<string, string | number | null>={};
     if(changes.text!=null){
       const text=String(changes.text).trim();
       if(!text||text.length>500)throw new KanbanError(400,'Invalid checklist text');
@@ -350,13 +351,13 @@ async function updateChecklist(itemId, changes) {
   for(const [action] of actions) publishBoardChange(boardId,action,cardId);
   return getCard(cardId);
 }
-async function renumberChecklist(conn,cardId){
+async function renumberChecklist(conn,cardId: number | string){
   const rows=await query(conn,`SELECT id,position FROM ${T.checklist} WHERE card_id=? ORDER BY position,id`,[cardId]);
   const positions=rows.map(r=>Number(r.position));
   if(!positions.some((p,i)=>Math.abs(p)>1e12||(i>0&&p-positions[i-1]<1e-3))) return;
   for(let i=0;i<rows.length;i++) await conn.query(`UPDATE ${T.checklist} SET position=? WHERE id=?`,[(i+1)*STEP,rows[i].id]);
 }
-async function deleteChecklist(itemId) {
+async function deleteChecklist(itemId: number | string) {
   const iid=positiveId(itemId,'checklist id'),pool=require('../db').notesPool;let cardId,boardId;
   await withTransaction(async conn=>{
     const item=await one(conn,`SELECT * FROM ${T.checklist} WHERE id=?`,[iid]);
@@ -367,7 +368,7 @@ async function deleteChecklist(itemId) {
   });
   publishBoardChange(boardId,'item_deleted',cardId);return getCard(cardId);
 }
-async function addComment(cardId, body) {
+async function addComment(cardId: number | string, body) {
   const cid=positiveId(cardId,'card id'),text=String(body||'').trim();
   if(!text||text.length>10000) throw new KanbanError(400,'Invalid comment');
   const pool=require('../db').notesPool;let boardId;
@@ -378,7 +379,7 @@ async function addComment(cardId, body) {
   });
   publishBoardChange(boardId,'comment_added',cid);return getCard(cid);
 }
-async function editComment(commentId, body) {
+async function editComment(commentId: number | string, body) {
   const idv=positiveId(commentId,'comment id'),text=String(body||'').trim();
   if(!text||text.length>10000) throw new KanbanError(400,'Invalid comment');
   const pool=require('../db').notesPool;let cardId,boardId;
@@ -395,7 +396,7 @@ async function editComment(commentId, body) {
   });
   publishBoardChange(boardId,'comment_edited',cardId);return getCard(cardId);
 }
-async function deleteComment(commentId) {
+async function deleteComment(commentId: number | string) {
   const idv=positiveId(commentId,'comment id'),pool=require('../db').notesPool;let cardId,boardId;
   await withTransaction(async conn=>{
     const row=await one(conn,`SELECT * FROM ${T.comments} WHERE id=?`,[idv]);

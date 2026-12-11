@@ -3,9 +3,9 @@
 const fs=require('node:fs/promises');
 const path=require('node:path');
 const crypto=require('node:crypto');
-const {USER,KanbanError,positiveId,withTransaction,publishBoardChange,FILE_ROOT}=require('./kanban-node');
-const {query,one,access,logChange,T}=require('./kanban-node-store');
-const {getCard}=require('./kanban-node-cards');
+const {USER,KanbanError,positiveId,withTransaction,publishBoardChange,FILE_ROOT}=require('./kanban-node.cts');
+const {query,one,access,logChange,T}=require('./kanban-node-store.cts');
+const {getCard}=require('./kanban-node-cards.cts');
 
 const CONFIGURED_UPLOAD_MB=Number(process.env.NCODE_KANBAN_MAX_UPLOAD_MB);
 const MAX_UPLOAD=(Number.isFinite(CONFIGURED_UPLOAD_MB)?Math.max(1,CONFIGURED_UPLOAD_MB):15)*1024*1024;
@@ -24,7 +24,7 @@ const TYPES={
 };
 const INLINE=new Set(['image/jpeg','image/png','image/gif','image/webp']);
 const HEIF=new Set(['heic','heix','hevc','hevx','heim','heis','mif1','msf1','avif']);
-function extension(name){return path.extname(name).toLowerCase();}
+function extension(name:string){return path.extname(name).toLowerCase();}
 function cleanFilename(raw){
   let name=String(raw||'').normalize('NFC').replaceAll('\\','/').split('/').pop();
   name=[...name].filter(ch=>!/\p{C}/u.test(ch)).join('').trim().replace(/^\.+|\.+$/g,'');
@@ -32,7 +32,7 @@ function cleanFilename(raw){
   if(name.length>255){const ext=extension(name).slice(0,16);name=name.slice(0,255-ext.length)+ext;}
   return name;
 }
-function matches(kind,head,sample){
+function matches(kind:string,head:Buffer,sample:Buffer){
   if(kind==='jpeg')return head.subarray(0,3).equals(Buffer.from([0xff,0xd8,0xff]));
   if(kind==='png')return head.subarray(0,8).equals(Buffer.from([0x89,0x50,0x4e,0x47,0x0d,0x0a,0x1a,0x0a]));
   if(kind==='gif')return ['GIF87a','GIF89a'].includes(head.subarray(0,6).toString('ascii'));
@@ -46,22 +46,22 @@ function matches(kind,head,sample){
 }
 function randomName(ext){return crypto.randomBytes(16).toString('hex')+ext;}
 function safeStored(name){return typeof name==='string'&&/^[0-9a-f]{32}(\.[a-z0-9]{1,5})?$/.test(name);}
-function boardDir(boardId){return path.join(FILE_ROOT,String(Number(boardId)));}
-async function ensureDir(boardId){await fs.mkdir(boardDir(boardId),{recursive:true});}
-async function saveTemp(boardId,buffer){
+function boardDir(boardId: number | string){return path.join(FILE_ROOT,String(Number(boardId)));}
+async function ensureDir(boardId: number | string){await fs.mkdir(boardDir(boardId),{recursive:true});}
+async function saveTemp(boardId: number | string,buffer){
   await ensureDir(boardId);
   const tmp=path.join(boardDir(boardId),`.upload-${crypto.randomBytes(8).toString('hex')}.part`);
   await fs.writeFile(tmp,buffer,{flag:'wx'});
   return tmp;
 }
-async function removeStored(boardId,names){
+async function removeStored(boardId: number | string,names){
   for(const name of names){
     if(!safeStored(name))continue;
     try{await fs.unlink(path.join(boardDir(boardId),name));}
     catch(e){if(e.code!=='ENOENT')console.warn('[Kanban] Could not remove attachment file:',e.message);}
   }
 }
-async function checkAttachmentAccess(conn,attachmentId,need='read'){
+async function checkAttachmentAccess(conn,attachmentId: number | string,need='read'){
   const row=await one(conn,`SELECT * FROM ${T.attachments} WHERE id=?`,[attachmentId]);
   if(!row)throw new KanbanError(404,'Attachment not found');
   const card=await one(conn,`SELECT * FROM ${T.cards} WHERE id=?`,[row.card_id]);
@@ -70,14 +70,14 @@ async function checkAttachmentAccess(conn,attachmentId,need='read'){
   try{board=await access(conn,Number(card.board_id),need);}catch(e){if(e.status===404)throw new KanbanError(404,'Attachment not found');throw e;}
   return {row,card,...board};
 }
-async function checkCardEdit(cardId){
+async function checkCardEdit(cardId: number | string){
   const pool=require('../db').notesPool,cid=positiveId(cardId,'card id');
   const card=await one(pool,`SELECT * FROM ${T.cards} WHERE id=?`,[cid]);
   if(!card)throw new KanbanError(404,'Card not found');
   await access(pool,Number(card.board_id),'edit');
   return Number(card.board_id);
 }
-async function uploadAttachment(cardId,rawName,buffer){
+async function uploadAttachment(cardId: number | string,rawName:string,buffer:Buffer){
   const cid=positiveId(cardId,'card id');
   if(!rawName||!String(rawName).trim())throw new KanbanError(400,"Give the file's name (filename)");
   const name=cleanFilename(rawName),ext=extension(name),known=TYPES[ext];
@@ -107,7 +107,7 @@ async function uploadAttachment(cardId,rawName,buffer){
     is_image:mime.startsWith('image/'),inline:INLINE.has(mime),url:`/api/kanban/attachments/${attachmentId}`,
     thumb_url:null,uploaded_by:USER.username,created_at:Number(row.created_at),card:await getCard(cid)};
 }
-async function uploadThumb(attachmentId,buffer){
+async function uploadThumb(attachmentId: number | string,buffer:Buffer){
   const aid=positiveId(attachmentId,'attachment id');
   if(!Buffer.isBuffer(buffer)||buffer.length===0)throw new KanbanError(400,'The preview must be a JPEG, PNG or WebP image');
   if(buffer.length>MAX_THUMB)throw new KanbanError(413,'The preview is too large');
@@ -136,7 +136,7 @@ async function uploadThumb(attachmentId,buffer){
     is_image:true,inline:INLINE.has(row.content_type),url:`/api/kanban/attachments/${aid}`,
     thumb_url:`/api/kanban/attachments/${aid}/thumb`,uploaded_by:USER.username,created_at:Number(row.created_at)};
 }
-async function attachmentFile(attachmentId,thumb=false){
+async function attachmentFile(attachmentId: number | string,thumb=false){
   const aid=positiveId(attachmentId,'attachment id'),pool=require('../db').notesPool;
   const {row,card}=await checkAttachmentAccess(pool,aid,'read');
   const stored=thumb?row.thumb:row.file;
@@ -149,7 +149,7 @@ async function attachmentFile(attachmentId,thumb=false){
   return {filePath,filename:thumb?`${path.parse(row.filename).name||'preview'}-preview${ext}`:row.filename,
     mediaType:media,inline:thumb||INLINE.has(row.content_type)};
 }
-async function deleteAttachment(attachmentId){
+async function deleteAttachment(attachmentId: number | string){
   const aid=positiveId(attachmentId,'attachment id'),pool=require('../db').notesPool;
   let boardId,cardId,stored=[];
   await withTransaction(async conn=>{

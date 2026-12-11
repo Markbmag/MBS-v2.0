@@ -38,29 +38,68 @@
 .bf-key { display: flex; align-items: center; gap: 6px; color: var(--muted); font-size: 12px; }
 .bf-key i { width: 26px; height: 9px; border-radius: 2px; background: linear-gradient(90deg,#f8bc72,var(--accent)); }
 
-/* Исправленный Layout карты */
+/* Layout карты */
 .bf-map-layout { display: grid; grid-template-columns: minmax(180px, 0.8fr) minmax(0, 2.6fr) minmax(180px, 1fr); gap: 18px; margin-top: 8px; }
 
-/* ИСПРАВЛЕНИЕ БЛОКА ДЕТАЛИ: добавлен word-break */
+/* Левая колонка (Детали) */
 .bf-nav { border-right: 1px solid var(--line); padding-right: 12px; max-height: 650px; overflow-y: auto; }
 .bf-nav h3, .bf-ranking h3 { margin-bottom: 5px; }
 .bf-nav button, .bf-ranking button { width: 100%; border: 0; background: none; display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; text-align: left; }
 .bf-nav button { font-size: 13px; padding: 6px 7px; }
 .bf-nav button > span { flex: 1; min-width: 0; word-break: break-word; overflow-wrap: anywhere; }
-.bf-nav b { flex-shrink: 0; color: var(--muted); font-variant-numeric: tabular-nums; }
+.bf-nav b { flex-shrink: 0; font-variant-numeric: tabular-nums; }
 .bf-nav button[aria-pressed=true], .bf-ranking button[aria-pressed=true] { color: #80311d; background: #fcf0e7; }
+
 .bf-figure { min-width: 0; }
 .bf-figure > .bf-line > span { font-size: 13px; color: var(--muted); }
-.bf-stage { display: flex; align-items: center; justify-content: center; height: 315px; background: #fafbfc; border: 1px solid var(--line); border-radius: 7px; padding: 18px 7px 6px 20px; margin: 8px 0; }
-.bf-diagram { position: relative; max-width: 100%; }
-.bf-diagram img { max-width: 100%; max-height: 284px; width: auto; height: auto; display: block; }
-.bf-overlay { position: absolute; inset: 0; display: grid; grid-template-columns: repeat(var(--cols),minmax(0,1fr)); grid-template-rows: repeat(var(--rows),minmax(0,1fr));
+
+/* Контейнер карты (фиксированная высота) */
+.bf-stage {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 420px; 
+  background: #fafbfc;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  padding: 20px 10px 10px 25px; /* Место под подписи осей */
+  margin: 8px 0;
+}
+
+/* Обертка картинки */
+.bf-diagram {
+  position: relative;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  max-width: 100%; 
+}
+
+/* Картинка */
+.bf-diagram img {
+  height: 100%;
+  width: auto;
+  max-width: 100%;
+  object-fit: contain; /* Сохраняет пропорции */
+  display: block;
+}
+
+/* Сетка поверх картинки */
+.bf-overlay { 
+  position: absolute; 
+  inset: 0; 
+  display: grid; 
+  grid-template-columns: repeat(var(--cols),minmax(0,1fr)); 
+  grid-template-rows: repeat(var(--rows),minmax(0,1fr));
   background-image: linear-gradient(to right,#23394b26 1px,transparent 1px),linear-gradient(to bottom,#23394b26 1px,transparent 1px);
-  background-size: calc(100% / var(--cols)) calc(100% / var(--rows)); }
+  background-size: calc(100% / var(--cols)) calc(100% / var(--rows)); 
+}
 .bf-overlay button { border: 0; border-radius: 2px; padding: 0; min-width: 0; font: bold 11px/1 system-ui; }
 .bf-overlay .bf-hot, .bf-overlay .bf-hot:hover { background: #a53d22ed; color: white; }
 .bf-overlay .bf-warm, .bf-overlay .bf-warm:hover { background: #ffc487e8; color: #482914; }
 .bf-overlay button[aria-pressed=true] { outline: 2px solid #263c51; z-index: 1; }
+
 .bf-foot button { font-size: 12px; }
 .bf-ranking { border-left: 1px solid var(--line); padding-left: 14px; }
 .bf-ranking button { border-top: 1px solid var(--line); border-radius: 0; padding: 9px 2px; font-size: 13px; }
@@ -77,7 +116,7 @@
 .bf-xlabels { bottom: 100%; left: 0; width: 100%; height: 15px; grid-template-columns: repeat(var(--cols),1fr); }
 .bf-ylabels { right: 100%; top: 0; width: 18px; height: 100%; grid-template-rows: repeat(var(--rows),1fr); }
 
-/* НОВЫЕ СТИЛИ ДЛЯ БЛОКА ДИНАМИКИ (Recharts) */
+/* Блок ДИНАМИКИ (Recharts) */
 .bf-trend-grid {
   display: grid;
   grid-template-columns: minmax(0, 0.8fr) minmax(0, 0.9fr) minmax(0, 2.3fr);
@@ -127,12 +166,14 @@
 .bf-trend-table tr:last-child td { border-bottom: 0; }
 .bf-trend-total { background: #f3f4f6; font-weight: 700; }
 
+/* Таблица записей */
 .bf-scroll { overflow: auto; }
 .bf table { width: 100%; font-size: 13px; border-collapse: collapse; text-align: left; }
 .bf th, .bf td { border-bottom: 1px solid var(--line); padding: 7px; vertical-align: top; }
 .bf th { font-weight: 600; color: var(--muted); background: #f3f6f7; }
 .bf-pagination { justify-content: end; font-size: 13px; padding-top: 10px; }
 
+/* Адаптивность */
 @media(max-width:950px) {
   .bf-map-layout { grid-template-columns: minmax(145px,1fr) minmax(0,3fr); }
   .bf-ranking { grid-column: 1/-1; border: 0; padding: 0; }
@@ -150,7 +191,8 @@
   .bf-nav h3 { display: none; }
   .bf-nav button { width: auto; white-space: nowrap; }
   .bf-ranking { margin-top: 14px; }
-  .bf-stage { height: 235px; padding: 4px; }
-  .bf-diagram img { max-height: 222px; }
+  
+  /* Уменьшаем высоту карты на мобильных */
+  .bf-stage { height: 300px; padding: 15px 5px 5px 20px; }
   .bf-overlay button { font-size: 9px; }
 }

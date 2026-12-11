@@ -8,7 +8,8 @@
     "test:kanban": "node --test test/kanban-node.test.js",
     "harness:baseline": "node test/harness/run-all.js --out recordings/baseline",
     "harness:verify": "node test/harness/run-all.js --out recordings/current --compare recordings/baseline",
-    "idms:collect": "node src/jobs/idms.js"
+    "idms:collect": "node src/jobs/idms.js",
+    "typecheck:workspaces": "tsc -p tsconfig.workspaces.json"
   },
   "keywords": [],
   "author": "",
@@ -20,11 +21,19 @@
     "dotenv": "^16.4.5",
     "exceljs": "^4.4.0",
     "express": "^4.21.0",
+    "minimatch": "^9.0.9",
     "mysql2": "^3.11.0",
     "node-cron": "^4.6.0",
     "node-opcua": "^2.182.2",
     "nodemailer": "^9.1.1",
     "playwright": "1.64.1",
+    "tsx": "^4.23.15",
     "ws": "^8.18.3"
+  },
+  "devDependencies": {
+    "@types/express": "^4.17.25",
+    "@types/node": "^22.20.8",
+    "@types/ws": "^8.18.2",
+    "typescript": "~5.9.3"
   }
 }

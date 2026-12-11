@@ -1,11 +1,11 @@
 'use strict';
 
 const express=require('express');
-const boards=require('../services/kanban-node-store');
-const cards=require('../services/kanban-node-cards');
-const extras=require('../services/kanban-node-extras');
-const attachments=require('../services/kanban-node-attachments');
-const {assertSchema,KanbanError}=require('../services/kanban-node');
+const boards=require('../services/kanban-node-store.cts');
+const cards=require('../services/kanban-node-cards.cts');
+const extras=require('../services/kanban-node-extras.cts');
+const attachments=require('../services/kanban-node-attachments.cts');
+const {assertSchema,KanbanError}=require('../services/kanban-node.cts');
 
 const router=express.Router();
 const XLSX='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
@@ -88,7 +88,7 @@ async function boardExport(req,res,boardId){
 async function myExport(req,res){
   const data=await extras.myCards(req.query.done_days||7),l=lang(req),ru=l==='ru';
   const names=new Map(data.people.map(p=>[p.id,p.username]));
-  const boardMap=new Map(data.boards.map(b=>[b.id,b]));
+  const boardMap=new Map<number, {name:string, columns:{id:number,name:string,is_done:boolean}[]}>(data.boards.map(b=>[b.id,b]));
   const headers=ru?['Доска','Этап','Задача','Кто','Срок','Просрочена','Важность','Шаги выполнены','Выполнена']:
     ['Board','Stage','Task','Who','Due','Late','Importance','Steps done','Finished'];
   const today=new Date();today.setHours(0,0,0,0);

@@ -1,0 +1,222 @@
+import type { RowDataPacket } from 'mysql2/promise';
+import { RequestError, pool } from './workspace-search.cts';
+
+const steps = ['open_dashboard', 'change_filter', 'find_record', 'ask_question', 'save_question'];
+type Kind = 'question' | 'dashboard';
+async function rows(sql: string, args: unknown[] = []) {
+  return (await pool('NOTES').query<RowDataPacket[]>(sql, args))[0];
+}
+function object(v: unknown): v is Record<string, unknown> {
+  return !!v && typeof v === 'object' && !Array.isArray(v);
+}
+function readJson(s: unknown) {
+  try {
+    return typeof s === 'string' ? JSON.parse(s) : null;
+  } catch {
+    return null;
+  }
+}
+export async function prefs() {
+  const [user] = await rows('SELECT prefs FROM mbs_users WHERE id=1');
+  return readJson(user?.prefs) ?? {};
+}
+export async function updatePrefs(change: (before: Record<string, unknown>) => Record<string, unknown>) {
+  const conn = await pool('NOTES').getConnection();
+  try {
+    await conn.beginTransaction();
+    const [users] = await conn.query<RowDataPacket[]>('SELECT prefs FROM mbs_users WHERE id=1 FOR UPDATE');
+    const before = readJson(users[0]?.prefs) ?? {};
+    const after = change(before);
+    const encoded = JSON.stringify(after);
+    const depth = (v: unknown, n = 0): boolean =>
+      n <= 6 && (!v || typeof v !== 'object' || Object.values(v).every((child) => depth(child, n + 1)));
+    if (Buffer.byteLength(encoded) > 8192 || !depth(after))
+      throw new RequestError(400, 'Invalid preference size or nesting');
+    const checklist = after.checklist;
+    if (
+      checklist != null &&
+      (!object(checklist) ||
+        (checklist.hidden != null && typeof checklist.hidden !== 'boolean') ||
+        (checklist.done != null &&
+          (!Array.isArray(checklist.done) || !checklist.done.every((s) => steps.includes(s)))))
+    )
+      throw new RequestError(400, 'Invalid checklist');
+    if (users.length) await conn.execute('UPDATE mbs_users SET prefs=? WHERE id=1', [encoded]);
+    else
+      await conn.execute(
+        "INSERT INTO mbs_users (id,username,password_hash,role,is_active,allowed_connections,created_at,prefs) VALUES (1,'MBS','disabled','user',1,'*',?,?)",
+        [Date.now() / 1000, encoded],
+      );
+    await conn.commit();
+    return after;
+  } catch (e) {
+    await conn.rollback();
+    throw e;
+  } finally {
+    conn.release();
+  }
+}
+export async function collections() {
+  const [all, grants] = await Promise.all([
+    rows('SELECT * FROM mbs_collections'),
+    rows('SELECT collection_id,user_id,role,level FROM mbs_permissions'),
+  ]);
+  const byId = new Map(all.map((c) => [c.id, c]));
+  const visible = new Map<number, { row: RowDataPacket; access: string; shared: boolean }>();
+  for (const col of all) {
+    const chain: RowDataPacket[] = [],
+      seen = new Set<number>();
+    let cur = col;
+    while (cur && !seen.has(cur.id)) {
+      seen.add(cur.id);
+      chain.push(cur);
+      cur = byId.get(cur.parent_id);
+    }
+    if (chain.some((c) => c.archived)) continue;
+    const personal = chain.find((c) => c.personal_owner_id != null);
+    const inherited = grants.filter((g) => seen.has(g.collection_id));
+    const applicable = inherited.filter((g) => g.user_id === 1 || ['all', 'user'].includes(g.role));
+    const edit = chain.some((c) => c.owner_id === 1) || applicable.some((g) => g.level === 'edit');
+    const access = personal
+      ? personal.personal_owner_id === 1
+        ? 'edit'
+        : null
+      : edit
+        ? 'edit'
+        : applicable.length
+          ? 'view'
+          : null;
+    if (access) visible.set(col.id, { row: col, access, shared: inherited.length > 0 });
+  }
+  return visible;
+}
+async function catalog(
+  kind: Kind,
+  visible: Awaited<ReturnType<typeof collections>>,
+  params: Record<string, unknown> = {},
+) {
+  const ids = [...visible.keys()];
+  if (params.collection != null && !visible.has(Number(params.collection)))
+    throw new RequestError(404, 'Collection not found');
+  if (!ids.length) return [];
+  const isQuestion = kind === 'question';
+  const columns = isQuestion ? 'i.kind,i.connection,i.model,' : '';
+  const filter = ['i.archived=0', 'i.collection_id IN (?)'],
+    args: unknown[] = [kind, kind, ids];
+  if (params.collection != null) {
+    filter.push('i.collection_id=?');
+    args.push(Number(params.collection));
+  }
+  if (params.models === 'true' && isQuestion) filter.push('i.model=1');
+  if (params.favorites === 'true') filter.push('f.item_id IS NOT NULL');
+  if (params.q) {
+    filter.push("(i.name LIKE ? OR COALESCE(i.description,'') LIKE ?)");
+    args.push('%' + params.q + '%', '%' + params.q + '%');
+  }
+  const limit = params.limit == null ? null : Number(params.limit);
+  if (limit != null && (!Number.isSafeInteger(limit) || limit < 1 || limit > 1000))
+    throw new RequestError(422, 'Invalid limit');
+  const records = await rows(
+    `SELECT i.id,i.name,i.description,i.collection_id,i.owner_id,i.created_at,i.updated_at,i.updated_by,i.import_key,
+    i.verified_by,i.verified_at,${columns} u.username AS owner,f.created_at AS favorited_at,v.viewed_at
+    FROM ${isQuestion ? 'mbs_questions' : 'mbs_dashboards'} i LEFT JOIN mbs_users u ON u.id=i.owner_id
+    LEFT JOIN mbs_favorites f ON f.item_id=i.id AND f.user_id=1 AND f.item_type=?
+    LEFT JOIN mbs_item_views v ON v.item_id=i.id AND v.user_id=1 AND v.item_type=?
+    WHERE ${filter.join(' AND ')} ORDER BY ${!isQuestion || params.q || params.collection ? 'i.verified_by IS NULL,' : ''}i.updated_at DESC` +
+      (limit ? ' LIMIT ?' : ''),
+    limit ? [...args, limit] : args,
+  );
+  return records.map((r) => {
+    const col = visible.get(r.collection_id)!;
+    return {
+      type: kind,
+      id: r.id,
+      name: r.name,
+      description: r.description,
+      collection_id: r.collection_id,
+      collection: { id: r.collection_id, name: col.row.name, mine: col.row.personal_owner_id === 1 },
+      access: col.access,
+      owner: r.owner,
+      owned: r.owner_id === 1,
+      archived: false,
+      favorite: r.favorited_at != null,
+      favorited_at: r.favorited_at,
+      viewed_at: r.viewed_at,
+      verified: r.verified_by ? { by: r.verified_by, at: r.verified_at } : null,
+      imported: r.import_key != null,
+      updated_by: r.updated_by,
+      created_at: r.created_at,
+      updated_at: r.updated_at,
+      ...(isQuestion ? { model: !!r.model, kind: r.kind, connection: r.connection } : {}),
+    };
+  });
+}
+export async function listItems(kind: Kind, params: Record<string, unknown>) {
+  return catalog(kind, await collections(), { ...params, limit: params.limit ?? 200 });
+}
+export async function home() {
+  const visible = await collections();
+  const [dashboards, questions, settings, stored, flags] = await Promise.all([
+    catalog('dashboard', visible),
+    catalog('question', visible),
+    rows("SELECT value FROM mbs_app_settings WHERE `key`='start_here_collection'"),
+    prefs(),
+    rows(`SELECT EXISTS(SELECT 1 FROM mbs_item_views WHERE user_id=1 AND item_type='dashboard') AS open_dashboard,
+      EXISTS(SELECT 1 FROM mbs_questions WHERE owner_id=1) AS save_question,
+      EXISTS(SELECT 1 FROM mbs_audit_log WHERE username='MBS' AND action IN ('search','browse')) AS find_record,
+      EXISTS(SELECT 1 FROM mbs_audit_log WHERE username='MBS' AND action IN ('query','sql','federated')
+      AND (CASE WHEN JSON_VALID(options) THEN COALESCE(JSON_EXTRACT(options,'$.question_id'),JSON_EXTRACT(options,'$.dashboard_id'),JSON_EXTRACT(options,'$.subscription_id')) END) IS NULL) AS ask_question`),
+  ]);
+  const items = [...dashboards, ...questions],
+    recent = items
+      .filter((i) => i.viewed_at != null)
+      .sort((a, b) => b.viewed_at - a.viewed_at)
+      .slice(0, 12);
+  const ranked = dashboards
+    .filter((d) => d.favorite || d.viewed_at != null || d.owned)
+    .sort(
+      (a, b) =>
+        Number(b.favorite) - Number(a.favorite) ||
+        (b.favorited_at ?? 0) - (a.favorited_at ?? 0) ||
+        (b.viewed_at ?? 0) - (a.viewed_at ?? 0) ||
+        b.updated_at - a.updated_at,
+    )
+    .slice(0, 6);
+  const start = readJson(settings[0]?.value),
+    entry = visible.get(start?.collection_id);
+  let start_here = null;
+  if (entry && (start.created_at == null || Math.abs(entry.row.created_at - start.created_at) < 0.000001)) {
+    const c = entry.row,
+      children = items
+        .filter((i) => i.collection_id === c.id)
+        .sort(
+          (a, b) =>
+            Number(!!b.verified) - Number(!!a.verified) ||
+            Number(a.type === 'question') - Number(b.type === 'question') ||
+            a.name.localeCompare(b.name),
+        );
+    start_here = {
+      id: c.id,
+      name: c.name,
+      description: c.description,
+      shared: entry.shared,
+      items: children.slice(0, 24),
+      total: children.length,
+    };
+  }
+  let check = stored.checklist ?? {};
+  if (!check.hidden && steps.some((s) => flags[0][s] && !check.done?.includes(s))) {
+    const updated = await updatePrefs((current) => {
+      const c = object(current.checklist) ? current.checklist : {};
+      const done = Array.isArray(c.done) ? c.done : [];
+      return { ...current, checklist: { ...c, done: steps.filter((s) => done.includes(s) || flags[0][s]) } };
+    });
+    check = updated.checklist;
+  }
+  return {
+    recent,
+    start_here,
+    dashboards: ranked,
+    checklist: { steps, done: check.done ?? [], hidden: check.hidden === true },
+  };
+}

@@ -1,8 +1,8 @@
 'use strict';
 
 const {WebSocket}=require('ws');
-const {events,positiveId}=require('./kanban-node');
-const {access}=require('./kanban-node-store');
+const {events,positiveId}=require('./kanban-node.cts');
+const {access}=require('./kanban-node-store.cts');
 
 function handleKanbanWebSocket(_req,ws){
   let boardId=null,listener=null,ping=null,closed=false;
