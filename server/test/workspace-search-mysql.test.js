@@ -147,11 +147,15 @@ test(
           [table, c.insertId, JSON.stringify({ source: { table } }), now, now],
         );
         qid = q.insertId;
-        const [d] = await local.execute(
-          "INSERT INTO mbs_dashboards(name,collection_id,owner_id,archived,filters,tabs,settings,created_at,updated_at) VALUES (?,?,1,0,'[]','[]','{}',?,?)",
-          [table, c.insertId, now, now],
-        );
-        did = d.insertId;
+        const creation = await api('/api/dashboards', {
+          method: 'POST',
+          body: JSON.stringify({ name: ' ' + table + ' ', collection_id: c.insertId }),
+        });
+        const created = await creation.json();
+        assert.equal(creation.status, 200, JSON.stringify(created));
+        did = created.id;
+        assert.equal(created.name, table);
+        assert.deepEqual(created.cards, []);
         await local.execute(
           "INSERT INTO mbs_dashboard_cards(dashboard_id,card_key,kind,question_id,layout,mappings,position) VALUES (?,'quality','question',?,'{}','{}',0)",
           [did, qid],
@@ -171,6 +175,7 @@ test(
               ],
             ],
           ]) {
+            if (kind === 'dashboard' && version === 1) continue;
             await local.execute(
               'INSERT INTO mbs_content_versions(item_type,item_id,version,data,summary,saved_by,saved_at) VALUES (?,?,?,?,?,?,?)',
               [kind, id, version, JSON.stringify(content), JSON.stringify(changes), 'MBS', now],
@@ -189,8 +194,12 @@ test(
           const old = await (await api(path + '/1')).json();
           assert.equal(old.current, false);
           assert.equal(old.summary, 'Created');
-          assert.deepEqual(old.data, content);
-          if (kind === 'dashboard') assert.equal(old.questions[qid].state, 'ok');
+          if (kind === 'dashboard') {
+            assert.deepEqual(old.data.cards, []);
+            assert.equal(old.data.name, table);
+            const latest = await (await api(path + '/2')).json();
+            assert.equal(latest.questions[qid].state, 'ok');
+          } else assert.deepEqual(old.data, content);
           assert.equal((await api(path + '/3')).status, 404);
         }
         const dash = await (await api('/api/dashboards/' + did)).json();

@@ -5,7 +5,7 @@ import { Worker } from 'node:worker_threads';
 import type { Request } from 'express';
 import type { PoolConnection, RowDataPacket, ResultSetHeader } from 'mysql2/promise';
 import type { ImportOptions } from './workspace-ingest.cts';
-import { collections, breadcrumbs } from './workspace-catalog.cts';
+import { collections, breadcrumbs, personalId } from './workspace-catalog.cts';
 import { pool, RequestError } from './workspace-search.cts';
 
 const directory = path.resolve(__dirname, '../../data/workspaces/datasets');
@@ -29,16 +29,6 @@ function text(s: unknown) {
   if (s != null && (typeof s !== 'string' || s.length > 5000))
     throw new RequestError(422, 'Invalid description');
   return typeof s === 'string' ? s.trim() || null : null;
-}
-export async function personalId() {
-  await db().execute(
-    'INSERT INTO mbs_collections(name,owner_id,personal_owner_id,archived,created_at,updated_at) VALUES (?,1,1,0,?,?) ON DUPLICATE KEY UPDATE id=id',
-    ["MBS's collection", Date.now() / 1000, Date.now() / 1000],
-  );
-  return Number(
-    (await db().execute<RowDataPacket[]>('SELECT id FROM mbs_collections WHERE personal_owner_id=1'))[0][0]
-      .id,
-  );
 }
 export async function collectionList() {
   const personal_id = await personalId(),

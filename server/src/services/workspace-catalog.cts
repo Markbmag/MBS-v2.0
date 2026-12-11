@@ -1,5 +1,5 @@
 import { historySummary } from './workspace-history.cts';
-import type { Pool, RowDataPacket } from 'mysql2/promise';
+import type { Pool, RowDataPacket, ResultSetHeader } from 'mysql2/promise';
 import { RequestError, pool } from './workspace-search.cts';
 
 const steps = ['open_dashboard', 'change_filter', 'find_record', 'ask_question', 'save_question'];
@@ -65,7 +65,14 @@ export async function collections(includeArchived = false, reader: Pick<Pool, 'q
   const byId = new Map(all.map((c) => [c.id, c]));
   const visible = new Map<
     number,
-    { row: RowDataPacket; access: string; shared: boolean; manage: boolean; ancestors: number[] }
+    {
+      row: RowDataPacket;
+      access: string;
+      shared: boolean;
+      hidden: boolean;
+      manage: boolean;
+      ancestors: number[];
+    }
   >();
   for (const col of all) {
     const chain: RowDataPacket[] = [],
@@ -76,7 +83,8 @@ export async function collections(includeArchived = false, reader: Pick<Pool, 'q
       chain.push(cur);
       cur = byId.get(cur.parent_id);
     }
-    if (!includeArchived && chain.some((c) => c.archived)) continue;
+    const hidden = chain.some((c) => c.archived);
+    if (!includeArchived && hidden) continue;
     const personal = chain.find((c) => c.personal_owner_id != null);
     const inherited = grants.filter((g) => seen.has(g.collection_id));
     const applicable = inherited.filter((g) => g.user_id === 1 || ['all', 'user'].includes(g.role));
@@ -93,6 +101,7 @@ export async function collections(includeArchived = false, reader: Pick<Pool, 'q
     if (access)
       visible.set(col.id, {
         row: col,
+        hidden,
         access,
         shared: inherited.length > 0,
         manage: personal
@@ -407,4 +416,64 @@ export async function itemHistory(kind: Kind, raw: unknown, language: string, ve
     };
   }
   return { ...result, questions };
+}
+
+export async function personalId() {
+  await pool('NOTES').execute(
+    'INSERT INTO mbs_collections(name,owner_id,personal_owner_id,archived,created_at,updated_at) VALUES (?,1,1,0,?,?) ON DUPLICATE KEY UPDATE id=id',
+    ["MBS's collection", Date.now() / 1000, Date.now() / 1000],
+  );
+  return Number(
+    (
+      await pool('NOTES').execute<RowDataPacket[]>('SELECT id FROM mbs_collections WHERE personal_owner_id=1')
+    )[0][0].id,
+  );
+}
+
+export async function createDashboard(body: Record<string, unknown>) {
+  if (typeof body.name !== 'string' || !body.name.length || [...body.name].length > 200)
+    throw new RequestError(422, 'Enter a name of up to 200 characters');
+  const name = body.name.trim();
+  if (!name) throw new RequestError(400, 'A name is required');
+  if (
+    body.description != null &&
+    (typeof body.description !== 'string' || [...body.description].length > 5000)
+  )
+    throw new RequestError(422, 'Invalid description');
+  const description = typeof body.description === 'string' ? body.description.trim() || null : null;
+  const collectionId = body.collection_id == null ? await personalId() : positive(body.collection_id);
+  const conn = await pool('NOTES').getConnection();
+  let id: number;
+  try {
+    await conn.beginTransaction();
+    const visible = await collections(true, conn);
+    const collection = visible.get(collectionId);
+    if (!collection) throw new RequestError(404, 'Collection not found');
+    if (collection.access !== 'edit') throw new RequestError(403, 'Editing this collection is not allowed');
+    if (collection.hidden) throw new RequestError(409, 'Restore the archived collection first');
+    const now = Date.now() / 1000;
+    const [insert] = await conn.execute<ResultSetHeader>(
+      "INSERT INTO mbs_dashboards(name,description,collection_id,owner_id,archived,filters,tabs,settings,created_at,updated_at,updated_by) VALUES (?,?,?,1,0,'[]','[]','{}',?,?,'MBS')",
+      [name, description, collectionId, now, now],
+    );
+    id = insert.insertId;
+    const snapshot = { name, description, filters: [], tabs: [], cards: [], settings: {} };
+    await conn.execute(
+      "INSERT INTO mbs_content_versions(item_type,item_id,version,data,summary,saved_by,saved_at) VALUES ('dashboard',?,1,?,?,'MBS',?)",
+      [id, JSON.stringify(snapshot), JSON.stringify([['created']]), now],
+    );
+    await conn.commit();
+  } catch (error) {
+    await conn.rollback();
+    throw error;
+  } finally {
+    conn.release();
+  }
+  const visible = await collections(true),
+    item = await summary('dashboard', id, visible);
+  return {
+    ...item,
+    path: breadcrumbs(visible, collectionId),
+    ...(await definition('dashboard', id, visible)),
+  };
 }

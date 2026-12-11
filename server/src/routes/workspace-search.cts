@@ -9,6 +9,7 @@ import {
   openItem,
   favorite,
   itemHistory,
+  createDashboard,
 } from '../services/workspace-catalog.cts';
 import express = require('express');
 import type { Request, Response } from 'express';
@@ -93,6 +94,20 @@ router.get(
 router.get(
   '/api/dashboards',
   route(async (req, res) => res.json({ dashboards: await listItems('dashboard', req.query) })),
+);
+router.post(
+  '/api/dashboards',
+  route(async (req, res) => {
+    let body;
+    try {
+      body = Buffer.isBuffer(req.body) ? JSON.parse(req.body.toString('utf8')) : req.body;
+    } catch {
+      throw new RequestError(422, 'Invalid JSON');
+    }
+    if (!body || typeof body !== 'object' || Array.isArray(body))
+      throw new RequestError(422, 'Expected a dashboard');
+    return res.json(await createDashboard(body));
+  }),
 );
 for (const [prefix, kind] of [
   ['questions', 'question'],
