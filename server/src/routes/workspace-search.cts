@@ -1,10 +1,10 @@
+import { collectionList, datasets, dataset, upload, changeDataset } from '../services/workspace-datasets.cts';
 import { glossary, metrics } from '../services/workspace-glossary.cts';
 import { describe, tableNames as names } from '../services/workspace-schema.cts';
-import { home, prefs, updatePrefs, listItems } from '../services/workspace-catalog.cts';
+import { home, prefs, updatePrefs, listItems, openItem, favorite } from '../services/workspace-catalog.cts';
 import express = require('express');
 import type { Request, Response } from 'express';
 import type { WebSocket } from 'ws';
-import type { RowDataPacket } from 'mysql2/promise';
 import {
   RequestError,
   source,
@@ -85,6 +85,63 @@ router.get(
 router.get(
   '/api/dashboards',
   route(async (req, res) => res.json({ dashboards: await listItems('dashboard', req.query) })),
+);
+for (const [prefix, kind] of [
+  ['questions', 'question'],
+  ['dashboards', 'dashboard'],
+] as const) {
+  const item = '/api/' + prefix + '/:id(\\d+)';
+  router.get(
+    item,
+    route(async (req, res) => res.json(await openItem(kind, req.params.id))),
+  );
+  router.put(
+    item + '/favorite',
+    route(async (req, res) => res.json(await favorite(kind, req.params.id, true))),
+  );
+  router.delete(
+    item + '/favorite',
+    route(async (req, res) => res.json(await favorite(kind, req.params.id, false))),
+  );
+}
+router.get(
+  '/api/collections',
+  route(async (_req, res) => res.json(await collectionList())),
+);
+router.get(
+  '/api/datasets',
+  route(async (req, res) => res.json({ datasets: await datasets(req.query) })),
+);
+router.get(
+  '/api/datasets/:id(\\d+)',
+  route(async (req, res) => res.json(await dataset(Number(req.params.id)))),
+);
+router.post('/api/datasets', (req, res, next) => {
+  // Older installations can still read files with their existing BI runtime.
+  try {
+    require('@duckdb/node-api');
+  } catch {
+    return next('route');
+  }
+  return route(async (req, res) => res.json(await upload(req)))(req, res, next);
+});
+router.patch(
+  '/api/datasets/:id(\\d+)',
+  route(async (req, res) => {
+    let changes;
+    try {
+      changes = JSON.parse(req.body.toString());
+    } catch {
+      throw new RequestError(422, 'Invalid JSON');
+    }
+    if (!changes || typeof changes !== 'object' || Array.isArray(changes))
+      throw new RequestError(422, 'Expected dataset changes');
+    res.json(await changeDataset(Number(req.params.id), changes));
+  }),
+);
+router.delete(
+  '/api/datasets/:id(\\d+)',
+  route(async (req, res) => res.json(await changeDataset(Number(req.params.id), null))),
 );
 router.get('/api/auth/me', (_req, res) => res.json({ username: 'MBS', role: 'user', email: null }));
 router.get('/api/engines', (_req, res) =>
@@ -231,7 +288,8 @@ router.get(
     if (![';', ','].includes(delimiter)) throw new RequestError(422, 'Invalid delimiter');
     const field = (value: unknown) => {
       let s = String(value ?? '');
-      if (/^[=+@\-\t\r]/.test(s) && !/^[-+]?\d+(?:\.\d+)?$/.test(s)) s = "'" + s;
+      if (/^[=+@\-\t\r]/.test(s) && !/^[+-]?(?:\d+(?:[.,]\d*)?|[.,]\d+)(?:[eE][+-]?\d+)?$/.test(s))
+        s = "'" + s;
       return /["\r\n]/.test(s) || s.includes(delimiter) ? '"' + s.replaceAll('"', '""') + '"' : s;
     };
     const conn = await pool(key).getConnection();

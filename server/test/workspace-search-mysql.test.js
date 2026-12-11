@@ -126,6 +126,105 @@ test(
     assert.ok((await (await api(endpoint + 'structure?table=' + table)).json()).columns[0].primary_key);
     assert.match(await (await api(endpoint + 'export?table=' + table)).text(), /9007199254740993;Деталь_10%/);
     assert.equal((await api(endpoint + 'structure?table=nonexistent')).status, 404);
+    await t.test('published dashboard, saved question, favorite and recently viewed', async () => {
+      const now = Date.now() / 1000;
+      const [c] = await local.execute(
+        'INSERT INTO mbs_collections(name,owner_id,archived,created_at,updated_at) VALUES (?,1,0,?,?)',
+        [table, now, now],
+      );
+      let did, qid;
+      try {
+        const [q] = await local.execute(
+          "INSERT INTO mbs_questions(name,collection_id,connection,kind,spec,parameters,owner_id,archived,model,created_at,updated_at) VALUES (?,?,'NOTES','builder',?,'[]',1,0,0,?,?)",
+          [table, c.insertId, JSON.stringify({ source: { table } }), now, now],
+        );
+        qid = q.insertId;
+        const [d] = await local.execute(
+          "INSERT INTO mbs_dashboards(name,collection_id,owner_id,archived,filters,tabs,settings,created_at,updated_at) VALUES (?,?,1,0,'[]','[]','{}',?,?)",
+          [table, c.insertId, now, now],
+        );
+        did = d.insertId;
+        await local.execute(
+          "INSERT INTO mbs_dashboard_cards(dashboard_id,card_key,kind,question_id,layout,mappings,position) VALUES (?,'quality','question',?,'{}','{}',0)",
+          [did, qid],
+        );
+        const dash = await (await api('/api/dashboards/' + did)).json();
+        assert.equal(dash.cards[0].question.name, table);
+        assert.equal(dash.cards[0].question.state, 'ok');
+        assert.equal(dash.path.at(-1).id, c.insertId);
+        assert.deepEqual((await (await api('/api/questions/' + qid)).json()).spec, { source: { table } });
+        assert.equal((await api('/api/dashboards/' + did + '/favorite', { method: 'PUT' })).status, 200);
+        assert.ok((await (await api('/api/home')).json()).dashboards.some((d) => d.id === did && d.favorite));
+        assert.equal((await api('/api/dashboards/' + did + '/favorite', { method: 'DELETE' })).status, 200);
+      } finally {
+        for (const [kind, id] of [
+          ['question', qid],
+          ['dashboard', did],
+        ])
+          if (id) {
+            await local.execute('DELETE FROM mbs_item_views WHERE user_id=1 AND item_type=? AND item_id=?', [
+              kind,
+              id,
+            ]);
+            await local.execute('DELETE FROM mbs_favorites WHERE user_id=1 AND item_type=? AND item_id=?', [
+              kind,
+              id,
+            ]);
+          }
+        if (did) {
+          await local.execute('DELETE FROM mbs_dashboard_cards WHERE dashboard_id=?', [did]);
+          await local.execute('DELETE FROM mbs_dashboards WHERE id=?', [did]);
+        }
+        if (qid) await local.execute('DELETE FROM mbs_questions WHERE id=?', [qid]);
+        await local.execute('DELETE FROM mbs_collections WHERE id=?', [c.insertId]);
+      }
+    });
+    await t.test('CSV, Excel and Parquet round trip through NOTES', async () => {
+      const { Workbook } = require('exceljs'),
+        book = new Workbook(),
+        sheet = book.addWorksheet('Details');
+      sheet.addRow(['part', 'total']);
+      sheet.addRow(['Крыло', 7]);
+      const input = await book.xlsx.writeBuffer();
+      const fs = require('node:fs/promises'),
+        path = require('node:path');
+      const ids = [];
+      let parquet;
+      try {
+        for (const ext of ['csv', 'xlsx', 'parquet']) {
+          const file =
+            ext === 'csv' ? Buffer.from('part;total\nКрыло;12,5\n') : ext === 'xlsx' ? input : parquet;
+          const response = await api('/api/datasets?filename=' + table + '.' + ext + '&delimiter=semicolon', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/octet-stream' },
+            body: file,
+          });
+          const d = await response.json();
+          assert.equal(response.status, 200, JSON.stringify(d));
+          ids.push(d.id);
+          assert.equal(d.row_count, 1);
+          assert.equal(d.columns[1].type, 'number');
+          if (ext === 'csv') {
+            assert.equal(d.read_as.number_format, 'comma');
+            const [[record]] = await local.execute('SELECT file FROM mbs_datasets WHERE id=?', [d.id]);
+            parquet = await fs.readFile(path.join(__dirname, '../data/workspaces/datasets', record.file));
+          }
+          assert.ok(
+            (await (await api('/api/datasets?q=' + table)).json()).datasets.some((row) => row.id === d.id),
+          );
+          assert.equal((await api('/api/datasets/' + d.id, { method: 'DELETE' })).status, 409);
+        }
+      } finally {
+        for (const id of ids) {
+          assert.equal(
+            (await api('/api/datasets/' + id, { method: 'PATCH', body: JSON.stringify({ archived: true }) }))
+              .status,
+            200,
+          );
+          assert.equal((await api('/api/datasets/' + id, { method: 'DELETE' })).status, 200);
+        }
+      }
+    });
     assert.equal(fallback, 0, 'native routes must not load Python');
   },
 );

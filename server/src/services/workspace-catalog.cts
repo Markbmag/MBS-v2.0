@@ -56,13 +56,16 @@ export async function updatePrefs(change: (before: Record<string, unknown>) => R
     conn.release();
   }
 }
-export async function collections() {
+export async function collections(includeArchived = false) {
   const [all, grants] = await Promise.all([
     rows('SELECT * FROM mbs_collections'),
     rows('SELECT collection_id,user_id,role,level FROM mbs_permissions'),
   ]);
   const byId = new Map(all.map((c) => [c.id, c]));
-  const visible = new Map<number, { row: RowDataPacket; access: string; shared: boolean }>();
+  const visible = new Map<
+    number,
+    { row: RowDataPacket; access: string; shared: boolean; manage: boolean; ancestors: number[] }
+  >();
   for (const col of all) {
     const chain: RowDataPacket[] = [],
       seen = new Set<number>();
@@ -72,7 +75,7 @@ export async function collections() {
       chain.push(cur);
       cur = byId.get(cur.parent_id);
     }
-    if (chain.some((c) => c.archived)) continue;
+    if (!includeArchived && chain.some((c) => c.archived)) continue;
     const personal = chain.find((c) => c.personal_owner_id != null);
     const inherited = grants.filter((g) => seen.has(g.collection_id));
     const applicable = inherited.filter((g) => g.user_id === 1 || ['all', 'user'].includes(g.role));
@@ -86,7 +89,16 @@ export async function collections() {
         : applicable.length
           ? 'view'
           : null;
-    if (access) visible.set(col.id, { row: col, access, shared: inherited.length > 0 });
+    if (access)
+      visible.set(col.id, {
+        row: col,
+        access,
+        shared: inherited.length > 0,
+        manage: personal
+          ? personal.personal_owner_id === 1 && col.personal_owner_id == null
+          : chain.some((c) => c.owner_id === 1),
+        ancestors: chain.map((c) => c.id),
+      });
   }
   return visible;
 }
@@ -94,6 +106,7 @@ async function catalog(
   kind: Kind,
   visible: Awaited<ReturnType<typeof collections>>,
   params: Record<string, unknown> = {},
+  itemId?: number,
 ) {
   const ids = [...visible.keys()];
   if (params.collection != null && !visible.has(Number(params.collection)))
@@ -101,8 +114,13 @@ async function catalog(
   if (!ids.length) return [];
   const isQuestion = kind === 'question';
   const columns = isQuestion ? 'i.kind,i.connection,i.model,' : '';
-  const filter = ['i.archived=0', 'i.collection_id IN (?)'],
+  const filter = ['i.collection_id IN (?)'],
     args: unknown[] = [kind, kind, ids];
+  if (itemId === undefined) filter.push('i.archived=0');
+  else {
+    filter.push('i.id=?');
+    args.push(itemId);
+  }
   if (params.collection != null) {
     filter.push('i.collection_id=?');
     args.push(Number(params.collection));
@@ -117,7 +135,7 @@ async function catalog(
   if (limit != null && (!Number.isSafeInteger(limit) || limit < 1 || limit > 1000))
     throw new RequestError(422, 'Invalid limit');
   const records = await rows(
-    `SELECT i.id,i.name,i.description,i.collection_id,i.owner_id,i.created_at,i.updated_at,i.updated_by,i.import_key,
+    `SELECT i.id,i.name,i.description,i.collection_id,i.owner_id,i.archived,i.created_at,i.updated_at,i.updated_by,i.import_key,
     i.verified_by,i.verified_at,${columns} u.username AS owner,f.created_at AS favorited_at,v.viewed_at
     FROM ${isQuestion ? 'mbs_questions' : 'mbs_dashboards'} i LEFT JOIN mbs_users u ON u.id=i.owner_id
     LEFT JOIN mbs_favorites f ON f.item_id=i.id AND f.user_id=1 AND f.item_type=?
@@ -138,7 +156,7 @@ async function catalog(
       access: col.access,
       owner: r.owner,
       owned: r.owner_id === 1,
-      archived: false,
+      archived: Boolean(r.archived),
       favorite: r.favorited_at != null,
       favorited_at: r.favorited_at,
       viewed_at: r.viewed_at,
@@ -219,4 +237,124 @@ export async function home() {
     dashboards: ranked,
     checklist: { steps, done: check.done ?? [], hidden: check.hidden === true },
   };
+}
+
+function positive(raw: unknown) {
+  const id = Number(raw);
+  if (!Number.isSafeInteger(id) || id < 1) throw new RequestError(422, 'Invalid item id');
+  return id;
+}
+type Visible = Awaited<ReturnType<typeof collections>>;
+async function summary(kind: Kind, id: number, visible: Visible) {
+  const [item] = await catalog(kind, visible, {}, id);
+  if (!item) throw new RequestError(404, 'Item not found');
+  const { owned, viewed_at, favorited_at, type, collection, ...shared } = item;
+  return { ...shared, collection: { id: collection.id, name: collection.name } };
+}
+export function breadcrumbs(visible: Visible, collectionId: number) {
+  const result: { id: number; name: string }[] = [],
+    seen = new Set<number>();
+  let col = visible.get(collectionId);
+  while (col && !seen.has(col.row.id)) {
+    seen.add(col.row.id);
+    result.unshift({ id: col.row.id, name: col.row.name });
+    col = visible.get(col.row.parent_id);
+  }
+  return result;
+}
+async function questionFields(id: number) {
+  const [r] = await rows('SELECT spec,viz,parameters FROM mbs_questions WHERE id=?', [id]);
+  if (!r) throw new RequestError(404, 'Question not found');
+  return { spec: readJson(r.spec) ?? {}, viz: readJson(r.viz), parameters: readJson(r.parameters) ?? [] };
+}
+async function cardQuestion(id: number | null, visible: Visible) {
+  if (id == null) return { state: 'deleted' };
+  const [q] = await catalog('question', visible, {}, id);
+  if (!q) return { state: 'hidden' };
+  const { spec, viz, parameters } = await questionFields(id);
+  const tables =
+    q.kind === 'builder'
+      ? [spec.source, ...(spec.joins ?? [])]
+          .filter(Boolean)
+          .map((s) => s.alias || s.table)
+          .filter(Boolean)
+      : [];
+  return {
+    state: q.archived ? 'archived' : 'ok',
+    id: q.id,
+    name: q.name,
+    kind: q.kind,
+    connection: q.connection,
+    parameters,
+    viz,
+    tables,
+    fields: q.kind === 'federated' ? (spec.result_columns ?? []).filter((c) => c?.name) : [],
+    description: q.description,
+    spec: q.kind === 'builder' ? spec : null,
+  };
+}
+async function definition(kind: Kind, id: number, visible: Visible) {
+  if (kind === 'question') return questionFields(id);
+  const [r] = await rows('SELECT filters,tabs,settings FROM mbs_dashboards WHERE id=?', [id]);
+  if (!r) throw new RequestError(404, 'Dashboard not found');
+  const raw = await rows('SELECT * FROM mbs_dashboard_cards WHERE dashboard_id=? ORDER BY position', [id]);
+  const questions = new Map<number, Awaited<ReturnType<typeof cardQuestion>>>();
+  for (const qid of new Set<number>(
+    raw.filter((c) => c.kind === 'question' && c.question_id !== null).map((c) => c.question_id),
+  ))
+    questions.set(qid, await cardQuestion(qid, visible));
+  const cards = raw.map((c) => ({
+    key: c.card_key,
+    kind: c.kind,
+    question_id: c.question_id,
+    tab: c.tab,
+    layout: readJson(c.layout) ?? {},
+    viz: readJson(c.viz),
+    title: c.title,
+    text: c.text,
+    mappings: readJson(c.mappings) ?? {},
+    ...(c.kind === 'question'
+      ? { question: c.question_id == null ? { state: 'deleted' } : questions.get(c.question_id) }
+      : {}),
+  }));
+  return {
+    filters: readJson(r.filters) ?? [],
+    tabs: readJson(r.tabs) ?? [],
+    settings: readJson(r.settings) ?? {},
+    cards,
+  };
+}
+export async function openItem(kind: Kind, raw: unknown) {
+  const id = positive(raw),
+    visible = await collections(true),
+    item = await summary(kind, id, visible);
+  const full = await definition(kind, id, visible);
+  const db = pool('NOTES');
+  try {
+    await db.execute(
+      'INSERT INTO mbs_item_views(user_id,item_type,item_id,viewed_at) VALUES (1,?,?,?) ON DUPLICATE KEY UPDATE viewed_at=VALUES(viewed_at)',
+      [kind, id, Date.now() / 1000],
+    );
+    await db.query(
+      'DELETE FROM mbs_item_views WHERE user_id=1 AND viewed_at < (SELECT oldest FROM (SELECT viewed_at AS oldest FROM mbs_item_views WHERE user_id=1 ORDER BY viewed_at DESC LIMIT 1 OFFSET 49) cutoff)',
+    );
+  } catch {
+    console.warn('[MBS] Could not update recently viewed items');
+  }
+  return { ...item, path: breadcrumbs(visible, item.collection_id), ...full };
+}
+export async function favorite(kind: Kind, raw: unknown, on: boolean) {
+  const id = positive(raw);
+  await summary(kind, id, await collections(true));
+  if (on)
+    await pool('NOTES').execute(
+      'INSERT INTO mbs_favorites(user_id,item_type,item_id,created_at) VALUES (1,?,?,?) ON DUPLICATE KEY UPDATE created_at=VALUES(created_at)',
+      [kind, id, Date.now() / 1000],
+    );
+  else
+    await pool('NOTES').execute('DELETE FROM mbs_favorites WHERE user_id=1 AND item_type=? AND item_id=?', [
+      kind,
+      id,
+    ]);
+  return { favorite: on };
 }

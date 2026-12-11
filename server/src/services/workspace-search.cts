@@ -176,9 +176,12 @@ export async function selectRows(
   const primary = selected.filter((c) => c.pk).map((c) => c.name);
   const order = result.sort ? [result.sort] : primary.length ? primary : names.slice(0, 1);
   // Table and column identifiers are resolved from information_schema by the caller.
-  const projection = selected.map((c) =>
-    c.data_type === 'bigint' ? 'CAST(' + quote(c.name) + ' AS CHAR) AS ' + quote(c.name) : quote(c.name),
-  );
+  const projection = selected.map((c) => {
+    const name = quote(c.name);
+    if (c.data_type === 'bigint') return 'CAST(' + name + ' AS CHAR) AS ' + name;
+    if (clip && (textColumn(c) || c.data_type === 'json')) return 'LEFT(' + name + ',10001) AS ' + name;
+    return name;
+  });
   const sql =
     'SELECT /*+ MAX_EXECUTION_TIME(20000) */ ' +
     projection.join(',') +
@@ -194,10 +197,16 @@ export async function selectRows(
     offset;
   const [rows] = await reader.execute<RowDataPacket[]>(sql, filter.phrase ? condition.map(() => param) : []);
   result.has_more = rows.length > limit;
+  const bigInts = new Set(selected.filter((c) => c.data_type === 'bigint').map((c) => c.name));
   result.rows = rows.slice(0, limit).map((raw) => {
     const values = Object.fromEntries(
       Object.entries(raw).map(([k, v]) => {
-        const value = v !== null && typeof v === 'object' ? JSON.stringify(v) : v;
+        const value =
+          bigInts.has(k) && v != null && Number.isSafeInteger(Number(v))
+            ? Number(v)
+            : v !== null && typeof v === 'object'
+              ? JSON.stringify(v)
+              : v;
         return [
           k,
           clip && typeof value === 'string' && value.length > 10000 ? value.slice(0, 10000) + '…' : value,
@@ -230,6 +239,7 @@ export class Task {
   errors: { table: string; error: string }[] = [];
   truncated_tables: string[] = [];
   results: Hit[] = [];
+  resultBytes = 0;
   readonly changes = new EventEmitter();
   constructor(readonly opts: Options) {}
   snapshot(includeResults: boolean) {
@@ -320,13 +330,20 @@ async function run(task: Task) {
                 ),
               )
               .find(Boolean);
-            task.results.push({
+            const hit: Hit = {
               table,
               row: row.values,
               cols: batch.columns,
               matched_columns: row.matched,
               id_column: id ?? null,
-            });
+            };
+            const size = Buffer.byteLength(JSON.stringify(hit));
+            if (task.resultBytes + size > 12 * 1024 * 1024) {
+              task.results_capped = true;
+              break;
+            }
+            task.results.push(hit);
+            task.resultBytes += size;
           }
         } catch {
           task.errors.push({ table, error: 'Could not read the table' });
@@ -342,6 +359,17 @@ async function run(task: Task) {
     task.message = audit ? 'Could not read the database structure' : 'Could not start the search in NOTES';
   } finally {
     task.ended = Date.now();
+    // Bound retained results across all clients sharing the MBS identity.
+    let bytes = [...tasks.values()].reduce((sum, t) => sum + t.resultBytes, 0);
+    for (const [id, old] of tasks) {
+      if (bytes <= 64 * 1024 * 1024) break;
+      if (old !== task && old.ended) {
+        tasks.delete(id);
+        bytes -= old.resultBytes;
+      }
+    }
+    const expiry = setTimeout(() => tasks.delete(task.task_id), 3600000);
+    expiry.unref();
     task.changes.emit('change');
     if (audit)
       await pool('NOTES')
