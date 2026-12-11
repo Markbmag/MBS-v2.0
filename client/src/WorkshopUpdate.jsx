@@ -3,99 +3,225 @@ import React, { useState, useEffect, useMemo, useRef, useCallback, memo } from '
 
 const API_BASE = '';
 
-/* ===================== ХУК ДЕБАУНСА ===================== */
+/* ============================= ХУК ============================= */
 function useDebounce(value, delay) {
-  const [debouncedValue, setDebouncedValue] = useState(value);
+  const [v, setV] = useState(value);
   useEffect(() => {
-    const handler = setTimeout(() => setDebouncedValue(value), delay);
-    return () => clearTimeout(handler);
+    const t = setTimeout(() => setV(value), delay);
+    return () => clearTimeout(t);
   }, [value, delay]);
-  return debouncedValue;
+  return v;
 }
 
-/* ===================== СТИЛИ ===================== */
-const containerStyle = {
-  padding: '20px',
-  fontFamily: 'Inter, Segoe UI, Arial, sans-serif',
-  width: '100%',
-  minHeight: '100vh',
-  boxSizing: 'border-box',
-  backgroundColor: '#F8FAFC',
-  display: 'flex',
-  flexDirection: 'column',
+/* ============================= ИКОНКИ ============================= */
+const Icon = ({ d, size = 16, style }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="none"
+    stroke="currentColor" strokeWidth="2" strokeLinecap="round"
+    strokeLinejoin="round" style={style}><path d={d} /></svg>
+);
+const I = {
+  sync: 'M21 12a9 9 0 1 1-2.64-6.36M21 3v6h-6',
+  upload: 'M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12',
+  download: 'M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3',
+  save: 'M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2zM17 21v-8H7v8M7 3v5h8',
+  plus: 'M12 5v14M5 12h14',
+  trash: 'M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2m3 0v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6',
+  search: 'M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16zM21 21l-4.35-4.35',
+  check: 'M20 6L9 17l-5-5',
+  x: 'M18 6L6 18M6 6l12 12',
+  alert: 'M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0zM12 9v4M12 17h.01',
+  link: 'M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71',
+  undo: 'M3 7v6h6M21 17a9 9 0 0 0-15-6.7L3 13',
+  edit: 'M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z',
+  clone: 'M8 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h9a2 2 0 0 0 2-2v-3M8 8h11a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-9a2 2 0 0 1-2-2V8z',
+  cut: 'M6 9a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM6 21a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM20 4L8.12 15.88M14.47 14.48L20 20M8.12 8.12L12 12',
+  file: 'M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6',
+  help: 'M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3M12 17h.01M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0z',
+  broom: 'M13 11l8 8M3 21h8M5 21l4-9M9 12l-4-1M13 8l-4-4M17 12l4-4',
+  info: 'M12 16v-4M12 8h.01M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0z',
 };
 
-const headerStyle = {
-  display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-  marginBottom: '20px', flexWrap: 'wrap', gap: '12px',
-  position: 'sticky', top: 0, zIndex: 100,
-  backgroundColor: 'rgba(248, 250, 252, 0.95)', backdropFilter: 'blur(8px)',
-  padding: '16px 0', margin: '-16px 0 20px 0', borderBottom: '1px solid #E2E8F0'
-};
+/* ============================= CSS ============================= */
+const css = `
+.ws-root { --bg:#F1F5F9; --card:#FFFFFF; --ink:#0F172A; --mut:#64748B; --line:#E2E8F0;
+  --acc:#2563EB; --acc-soft:#EFF6FF; --ok:#10B981; --warn:#F59E0B; --bad:#EF4444;
+  font-family:'Inter','Segoe UI',Arial,sans-serif; background:var(--bg); color:var(--ink);
+  min-height:100vh; padding:20px; box-sizing:border-box; padding-bottom: 100px; }
+.ws-root * { box-sizing:border-box; }
+.ws-head { display:flex; align-items:flex-start; justify-content:space-between; gap:16px; flex-wrap:wrap; margin-bottom:16px; }
+.ws-title { font-size:1.7rem; font-weight:900; margin:0; letter-spacing:-0.02em; }
+.ws-sub { color:var(--mut); font-size:.85rem; margin-top:4px; }
+.ws-actions { display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
+.btn { display:inline-flex; align-items:center; gap:6px; border:none; cursor:pointer;
+  padding:9px 14px; border-radius:10px; font-weight:700; font-size:.85rem; transition:.15s; white-space:nowrap; }
+.btn:disabled { opacity:.5; cursor:not-allowed; }
+.btn-primary { background:var(--acc); color:#fff; box-shadow:0 4px 14px rgba(37,99,235,.35); }
+.btn-primary:hover:not(:disabled){ transform:translateY(-1px); }
+.btn-ghost { background:var(--card); color:var(--ink); border:1px solid var(--line); }
+.btn-ghost:hover:not(:disabled){ border-color:var(--acc); color:var(--acc); }
+.btn-success { background:var(--ok); color:#fff; box-shadow:0 4px 14px rgba(16,185,129,.35); }
+.btn-success:hover:not(:disabled){ transform:translateY(-1px); }
+.btn-danger { background:#FEF2F2; color:var(--bad); border:1px solid #FECACA; }
+.btn-danger:hover:not(:disabled){ border-color:var(--bad); }
+.btn-warn { background:#FFFBEB; color:#92400E; border:1px solid #FDE68A; }
+.btn-violet { background:#8B5CF6; color:#fff; box-shadow:0 4px 14px rgba(139,92,246,.35); }
+.btn-violet:hover:not(:disabled){ transform:translateY(-1px); }
 
-const titleStyle = { fontSize: '2.2rem', fontWeight: 900, color: '#1E293B', margin: 0 };
+/* Плавающая панель действий */
+.floating-bar { position:fixed; bottom:20px; left:50%; transform:translateX(-50%);
+  background:var(--ink); color:#fff; border-radius:16px; padding:12px 20px;
+  display:flex; align-items:center; gap:16px; box-shadow:0 10px 40px rgba(0,0,0,.3); z-index:800;
+  animation:slideUp .3s ease; }
+@keyframes slideUp { from{opacity:0; transform:translate(-50%, 20px);} to{opacity:1; transform:translate(-50%, 0);} }
+.floating-bar .counts { font-size:.9rem; font-weight:600; display:flex; gap:12px; }
+.floating-bar .counts span { display:inline-flex; align-items:center; gap:4px; }
+.floating-bar .counts b { background:rgba(255,255,255,.2); padding:2px 8px; border-radius:8px; }
+.floating-bar .divider { width:1px; height:24px; background:rgba(255,255,255,.2); }
+.floating-bar .btn-ghost { background:transparent; color:#fff; border:1px solid rgba(255,255,255,.3); }
+.floating-bar .btn-ghost:hover { background:rgba(255,255,255,.1); color:#fff; }
 
-const filterButtonStyle = (active, activeColor = '#2563EB', disabled = false) => ({
-  padding: '10px 22px', borderRadius: '12px', border: 'none',
-  fontWeight: 700, fontSize: '0.95rem',
-  background: active ? activeColor : '#FFFFFF',
-  color: active ? '#FFFFFF' : '#64748B',
-  cursor: disabled ? 'not-allowed' : 'pointer',
-  boxShadow: '0 4px 12px rgba(0,0,0,0.08)',
-  transition: 'all 0.2s',
-  opacity: disabled ? 0.4 : 1,
-  display: 'flex', alignItems: 'center', gap: 6,
+/* Баннер инструкции */
+.onboarding { background:#EFF6FF; border:1px solid #BFDBFE; border-radius:14px; padding:14px 18px;
+  display:flex; align-items:flex-start; gap:12px; margin-bottom:16px; color:#1E40AF; font-size:.88rem; line-height:1.5; }
+.onboarding svg { flex-shrink:0; margin-top:2px; }
+.onboarding button { background:none; border:none; color:#1E40AF; font-weight:700; cursor:pointer; font-size:1.1rem; line-height:1; margin-left:auto; }
+
+.kpis { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:10px; margin-bottom:16px; }
+.kpi { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:12px 16px; }
+.kpi .n { font-size:1.5rem; font-weight:900; line-height:1.1; }
+.kpi .t { color:var(--mut); font-size:.7rem; font-weight:600; text-transform:uppercase; letter-spacing:.04em; margin-top:2px; }
+.badge { background:rgba(100,116,139,.15); color:inherit; border-radius:999px; padding:1px 8px; font-size:.72rem; }
+.toolbar { display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin-bottom:12px; }
+.search { position:relative; flex:1; min-width:200px; max-width:380px; }
+.search svg { position:absolute; left:12px; top:50%; transform:translateY(-50%); color:var(--mut); pointer-events: none; }
+.search input { width:100%; padding:9px 12px 9px 36px; border-radius:10px; border:1px solid var(--line);
+  font-size:.85rem; background:var(--card); outline:none; }
+.search input:focus { border-color:var(--acc); box-shadow:0 0 0 3px var(--acc-soft); }
+.grid-3 { display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:12px; }
+@media (max-width: 1100px) { .grid-3 { grid-template-columns:1fr; } }
+.card { background:var(--card); border:1px solid var(--line); border-radius:14px; overflow:hidden; display:flex; flex-direction:column; min-width:0; }
+.card-head { padding:12px 14px; border-bottom:1px solid var(--line); display:flex; flex-direction:column; gap:8px; }
+.card-title { font-size:.95rem; font-weight:800; margin:0; display:flex; align-items:center; justify-content:space-between; gap:8px; }
+.card-title .cnt { font-weight:600; color:var(--mut); font-size:.8rem; }
+.card-tools { display:flex; gap:6px; align-items:center; }
+.card-tools input[type=text] { flex:1; padding:7px 10px; border-radius:8px; border:1px solid var(--line);
+  font-size:.8rem; outline:none; }
+.card-tools input[type=text]:focus { border-color:var(--acc); box-shadow:0 0 0 2px var(--acc-soft); }
+.card-tools label { display:flex; align-items:center; gap:4px; font-size:.72rem; color:var(--mut); cursor:pointer; white-space:nowrap; }
+.tbl-wrap { max-height:480px; overflow:auto; }
+table.ws { width:100%; border-collapse:collapse; font-size:.8rem; }
+.ws th { text-align:left; padding:8px 8px; background:#F8FAFC; color:var(--mut); font-size:.65rem;
+  text-transform:uppercase; letter-spacing:.05em; border-bottom:1px solid var(--line); position:sticky; top:0; z-index:1; white-space:nowrap; font-weight:700; }
+.ws td { padding:4px 8px; border-bottom:1px solid #F1F5F9; vertical-align:middle; }
+.ws tr { transition: background-color .15s ease; cursor: pointer; }
+.ws input.cell { width:100%; padding:5px 7px; border-radius:6px; border:1px solid transparent;
+  background:transparent; font:inherit; color:inherit; font-size:.8rem; }
+.ws input.cell:hover { border-color:var(--line); background:#fff; }
+.ws input.cell:focus { border-color:var(--acc); background:#fff; outline:none; box-shadow:0 0 0 2px var(--acc-soft); }
+.ws input.cell.empty { border-color:#FECACA; }
+.ws code.code { font-family:ui-monospace,Consolas,monospace; background:rgba(100,116,139,.12); padding:2px 6px;
+  border-radius:5px; font-size:.74rem; white-space:nowrap; }
+.iconbtn { border:none; background:transparent; cursor:pointer; color:var(--mut); padding:4px;
+  border-radius:6px; display:inline-flex; align-items:center; }
+.iconbtn:hover { background:#F1F5F9; color:var(--ink); }
+.iconbtn.danger:hover { color:var(--bad); }
+.iconbtn.acc:hover { color:var(--acc); }
+.linkbtn { border:none; cursor:pointer; padding:2px 8px; border-radius:10px; font-weight:700;
+  font-size:.72rem; display:inline-flex; align-items:center; gap:3px; white-space:nowrap; }
+.linkbtn.has { background:#E0F2FE; color:#0369A1; }
+.linkbtn.no { background:#F1F5F9; color:#94A3B8; }
+.toast-wrap { position:fixed; bottom:20px; right:20px; display:flex; flex-direction:column; gap:10px; z-index:1000; }
+.toast { display:flex; align-items:center; gap:10px; background:var(--ink); color:#fff; padding:12px 18px;
+  border-radius:12px; font-size:.9rem; font-weight:600; box-shadow:0 10px 30px rgba(0,0,0,.25);
+  animation:wsIn .25s ease; max-width:420px; }
+.toast.ok { background:#065F46; } .toast.err { background:#991B1B; } .toast.warn { background:#92400E; } .toast.info { background:#1E40AF; }
+@keyframes wsIn { from{opacity:0; transform:translateY(10px);} to{opacity:1; transform:none;} }
+.dropzone { border:2px dashed var(--line); border-radius:14px; padding:14px; text-align:center;
+  color:var(--mut); font-weight:600; font-size:.85rem; margin-bottom:14px; transition:.15s; background:var(--card); }
+.dropzone.over { border-color:var(--acc); background:var(--acc-soft); color:var(--acc); }
+.modal-back { position:fixed; inset:0; background:rgba(15,23,42,.55); display:flex; align-items:center;
+  justify-content:center; z-index:900; padding:20px; }
+.modal { background:var(--card); border-radius:20px; max-width:720px; width:100%; max-height:85vh;
+  overflow:auto; padding:24px; box-shadow:0 25px 60px rgba(0,0,0,.3); }
+.modal h3 { margin:0 0 16px; font-size:1.2rem; font-weight:900; }
+.field { margin-bottom:12px; }
+.field label { display:block; font-size:.85rem; color:#475569; margin-bottom:4px; font-weight:600; }
+.field input { width:100%; padding:10px 14px; border-radius:10px; border:1px solid #E2E8F0;
+  font-size:.95rem; outline:none; background:#fff; }
+.field input:focus { border-color:var(--acc); box-shadow:0 0 0 3px var(--acc-soft); }
+.field input.error { border-color: var(--bad); box-shadow: 0 0 0 3px #FEF2F2; }
+.spinner { width:14px; height:14px; border:2px solid rgba(255,255,255,.35); border-top-color:#fff;
+  border-radius:50%; animation:wsspin .7s linear infinite; display:inline-block; }
+@keyframes wsspin { to{transform:rotate(360deg);} }
+.empty { padding:40px; text-align:center; color:var(--mut); font-size:.85rem; }
+.dirty-pill { background:#FEF3C7; color:#92400E; border-radius:999px; padding:3px 10px; font-size:.74rem; font-weight:800; margin-left:8px; }
+.login-wrap { display:flex; align-items:center; justify-content:center; min-height:100vh; background:var(--bg); padding:20px; }
+.login-card { background:var(--card); border-radius:20px; padding:32px; max-width:420px; width:100%;
+  box-shadow:0 20px 50px rgba(0,0,0,.1); border:1px solid var(--line); }
+.login-card h2 { margin:0 0 20px; text-align:center; font-size:1.4rem; font-weight:900; }
+
+/* Стили для Diff / Предпросмотра */
+.diff-grid { display:flex; flex-direction:column; gap:16px; margin-top:12px; }
+.diff-block { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:16px; }
+.diff-head { display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; padding-bottom:8px; border-bottom:1px solid var(--line); }
+.diff-head h3 { margin:0; font-size:1rem; color:var(--ink); display:flex; align-items:center; gap:8px; }
+.diff-list { display:flex; flex-direction:column; gap:8px; max-height:350px; overflow-y:auto; padding-right:4px; }
+.diff-item { display:flex; justify-content:space-between; align-items:flex-start; gap:12px; padding:10px 14px; border-radius:8px; font-size:.85rem; border-left:4px solid transparent; }
+.diff-item.added { background:#ECFDF5; border-left-color:#10B981; color:#065F46; }
+.diff-item.removed { background:#FEF2F2; border-left-color:#EF4444; color:#991B1B; }
+.diff-item.modified { background:#FFFBEB; border-left-color:#F59E0B; color:#92400E; }
+.diff-item .old { text-decoration:line-through; color:#EF4444; margin-right:6px; }
+.diff-item .new { font-weight:700; color:#10B981; }
+.diff-revert { background:#FFF; border:1px solid #CBD5E1; border-radius:6px; padding:4px 8px; cursor:pointer; font-size:.75rem; display:flex; align-items:center; gap:4px; color:#64748B; transition:.15s; flex-shrink:0; }
+.diff-revert:hover { background:#F1F5F9; color:#EF4444; border-color:#FECACA; }
+`;
+
+/* ============================= КОМПОНЕНТЫ ВВОДА (ОПТИМИЗАЦИЯ) ============================= */
+const SearchInput = memo(({ value, onChange, placeholder }) => {
+  const [local, setLocal] = useState(value);
+  useEffect(() => { setLocal(value); }, [value]);
+  useEffect(() => {
+    const t = setTimeout(() => { if (local !== value) onChange(local); }, 300);
+    return () => clearTimeout(t);
+  }, [local, onChange, value]);
+  return <input type="text" placeholder={placeholder} value={local} onChange={e => setLocal(e.target.value)} />;
 });
 
-const reportBlockStyle = {
-  background: '#FFFFFF', borderRadius: '16px', padding: '16px',
-  boxShadow: '0 4px 16px rgba(0,0,0,0.05)',
-  border: '1px solid #F1F5F9', marginBottom: '16px',
-};
+const EditableCell = memo(({ value, onSave }) => {
+  const [local, setLocal] = useState(value || '');
+  useEffect(() => { setLocal(value || ''); }, [value]);
 
-const thStyleSmall = {
-  padding: '10px 12px', textAlign: 'left', fontWeight: 700, color: '#475569',
-  background: '#F8FAFC', fontSize: '0.8rem', textTransform: 'uppercase',
-  borderBottom: '2px solid #E2E8F0', position: 'sticky', top: 0, zIndex: 2,
-  whiteSpace: 'nowrap',
-};
+  const handleBlur = () => {
+    if (local !== (value || '')) onSave(local);
+  };
 
-const tdStyleSmall = {
-  padding: '10px 12px', borderBottom: '1px solid #F1F5F9',
-  color: '#1E293B', fontSize: '0.85rem',
-};
-
-const inputStyle = {
-  width: '100%', padding: '10px 14px', borderRadius: '10px',
-  border: '1px solid #E2E8F0', fontSize: '0.95rem',
-  outline: 'none', boxSizing: 'border-box',
-  background: '#FFF',
-};
-
-const badgeStyle = (color, textColor = '#FFF') => ({
-  display: 'inline-block', padding: '2px 8px', borderRadius: '10px',
-  fontSize: '0.7rem', fontWeight: 700, background: color, color: textColor,
-  marginLeft: 8,
+  return (
+    <input
+      className={`cell${!local.trim() ? ' empty' : ''}`}
+      value={local}
+      onChange={e => setLocal(e.target.value)}
+      onBlur={handleBlur}
+      onKeyDown={e => { if (e.key === 'Enter') e.target.blur(); }}
+    />
+  );
 });
 
-/* ===================== МОДАЛКА ===================== */
+/* ============================= МОДАЛКА ============================= */
 const Modal = memo(({ title, children, onClose, width = 500 }) => {
   useEffect(() => {
     document.body.style.overflow = 'hidden';
     return () => { document.body.style.overflow = 'unset'; };
   }, []);
-
   useEffect(() => {
-    const onKey = (e) => { if (e.key === 'Escape') onClose(); };
+    const onKey = e => { if (e.key === 'Escape') onClose(); };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [onClose]);
-
   return (
-    <div onClick={onClose} style={{ position: 'fixed', inset: 0, background: 'rgba(15,23,42,0.6)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 5000, padding: 20 }}>
-      <div onClick={(e) => e.stopPropagation()} style={{ background: '#FFF', borderRadius: 16, padding: 24, width, maxWidth: '100%', maxHeight: '90vh', overflowY: 'auto', boxShadow: '0 25px 50px -12px rgba(0,0,0,0.4)' }}>
+    <div className="modal-back" onClick={onClose}>
+      <div className="modal" style={{ maxWidth: width }} onClick={e => e.stopPropagation()}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
-          <h3 style={{ margin: 0, fontSize: '1.2rem', color: '#1E293B' }}>{title}</h3>
+          <h3 style={{ margin: 0 }}>{title}</h3>
           <button onClick={onClose} style={{ border: 'none', background: 'transparent', fontSize: 22, cursor: 'pointer', color: '#64748B' }}>×</button>
         </div>
         {children}
@@ -104,298 +230,91 @@ const Modal = memo(({ title, children, onClose, width = 500 }) => {
   );
 });
 
-/* ===================== ТОСТ ===================== */
-function Toast({ message, type = 'success', onClose }) {
-  useEffect(() => {
-    const t = setTimeout(onClose, 4000);
-    return () => clearTimeout(t);
-  }, [onClose]);
-
-  const colors = { success: '#10B981', error: '#EF4444', info: '#2563EB' };
-  const icons = { success: '✓', error: '✕', info: 'ℹ' };
-
-  return (
-    <div style={{ position: 'fixed', bottom: 24, right: 24, padding: '14px 20px', borderRadius: 12, background: colors[type], color: '#FFF', fontWeight: 600, fontSize: '0.95rem', zIndex: 6000, boxShadow: '0 10px 30px rgba(0,0,0,0.2)', display: 'flex', alignItems: 'center', gap: 10, maxWidth: 450 }}>
-      <span style={{ fontSize: 18 }}>{icons[type]}</span>
-      {message}
-    </div>
-  );
-}
-
-/* ===================== ТАБЛИЦА ===================== */
-const Table = memo(({
-  title, totalCount, data, columns, selected, onSelect, onSelectAll, onEdit, onViewLinks, onRowClick,
-  showLinksButton, links, searchValue, onSearchChange, highlighted, focusedCode, showHideEmptyToggle, hideEmpty, onToggleHideEmpty
-}) => {
-  const isAllSelected = data.length > 0 && data.every(row => selected.has(row.code));
-  const tableMinWidth = showLinksButton ? 560 : 480;
-
-  return (
-    <div style={{ ...reportBlockStyle, display: 'flex', flexDirection: 'column', minWidth: 0 }}>
-
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 10, marginBottom: 12 }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
-          <div style={{ fontSize: '1.1rem', fontWeight: 800, color: '#1E293B' }}>{title}</div>
-          {showHideEmptyToggle && (
-            <label style={{ display: 'flex', alignItems: 'center', gap: 4, fontSize: '0.75rem', color: '#64748B', cursor: 'pointer', background: '#F1F5F9', padding: '4px 8px', borderRadius: 6, whiteSpace: 'nowrap' }} title="Скрыть строки, где код совпадает с описанием">
-              <input type="checkbox" checked={hideEmpty} onChange={onToggleHideEmpty} />
-              Скрыть пустые
-            </label>
-          )}
-        </div>
-
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10, width: '100%' }}>
-          <input
-            type="text"
-            placeholder="Фильтр..."
-            value={searchValue}
-            onChange={onSearchChange}
-            style={{ ...inputStyle, flex: 1, padding: '8px 12px', fontSize: '0.85rem' }}
-          />
-          <div style={{ fontSize: '0.75rem', color: '#94A3B8', whiteSpace: 'nowrap' }}>{data.length} из {totalCount}</div>
-        </div>
-      </div>
-
-      <div style={{ height: '450px', overflow: 'auto', border: '1px solid #F1F5F9', borderRadius: '8px' }}>
-        <table style={{ width: '100%', minWidth: tableMinWidth, borderCollapse: 'collapse', tableLayout: 'fixed' }}>
-          <colgroup>
-            <col style={{ width: 40 }} />
-            {columns.map(c => (
-              <col key={c.key} style={{ width: c.key === 'desc_text' ? 'auto' : 120 }} />
-            ))}
-            {showLinksButton && <col style={{ width: 80 }} />}
-            <col style={{ width: 60 }} />
-          </colgroup>
-
-          <thead>
-            <tr>
-              <th style={{ ...thStyleSmall, textAlign: 'center' }} title="Выбрать все видимые">
-                <input
-                  type="checkbox"
-                  checked={isAllSelected}
-                  onChange={(e) => onSelectAll(e.target.checked, data)}
-                  disabled={data.length === 0}
-                />
-              </th>
-              {columns.map(c => (
-                <th key={c.key} style={{ ...thStyleSmall, ...(c.key === 'desc_text' ? { whiteSpace: 'normal' } : {}) }}>
-                  {c.label}
-                </th>
-              ))}
-              {showLinksButton && <th style={{ ...thStyleSmall, textAlign: 'center' }}>Связи</th>}
-              <th style={{ ...thStyleSmall, textAlign: 'center' }}>Действия</th>
-            </tr>
-          </thead>
-          <tbody>
-            {data.length === 0 ? (
-              <tr>
-                <td colSpan={columns.length + 3} style={{ textAlign: 'center', padding: '40px 20px', color: '#94A3B8' }}>
-                  <div style={{ fontSize: '2rem', marginBottom: 8 }}>📭</div>
-                  Нет данных.
-                </td>
-              </tr>
-            ) : data.map((row, i) => {
-              const isSelected = selected.has(row.code);
-              const isFocused = focusedCode === row.code;
-              const isHighlighted = highlighted && highlighted.has(row.code);
-              const linkCount = showLinksButton && links ? links.partIncidents.filter(li => li.part_code === row.code).length : 0;
-
-              let rowBg = i % 2 === 0 ? '#FFFFFF' : '#F8FAFC';
-              let borderLeft = '4px solid transparent';
-
-              if (isSelected) rowBg = '#DBEAFE';
-              else if (isFocused) {
-                rowBg = '#F1F5F9';
-                borderLeft = '4px solid #1E293B';
-              } else if (isHighlighted) {
-                rowBg = '#FEF3C7';
-                borderLeft = '4px solid #F59E0B';
-              }
-
-              const isSameText = row.desc_text && row.code.toLowerCase() === row.desc_text.toLowerCase();
-
-              return (
-                <tr
-                  key={row.code}
-                  onClick={() => onRowClick && onRowClick(row.code)}
-                  style={{
-                    backgroundColor: rowBg,
-                    transition: 'background-color 0.2s ease',
-                    cursor: 'pointer',
-                    borderLeft
-                  }}
-                >
-                  <td style={{ ...tdStyleSmall, textAlign: 'center' }} onClick={e => e.stopPropagation()}>
-                    <input type="checkbox" checked={isSelected} onChange={() => onSelect(row.code)} />
-                  </td>
-                  {columns.map(c => {
-                    const isDesc = c.key === 'desc_text';
-                    const isCode = c.key === 'code';
-
-                    return (
-                      <td
-                        key={c.key}
-                        style={{
-                          ...tdStyleSmall,
-                          ...(isDesc
-                            ? { whiteSpace: 'normal', wordBreak: 'normal', overflowWrap: 'break-word' }
-                            : { whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }),
-                          color: isDesc && isSameText ? '#94A3B8' : '#1E293B'
-                        }}
-                        title={isCode ? row[c.key] : undefined}
-                      >
-                        {c.render ? c.render(row) : (row[c.key] ?? '—')}
-                      </td>
-                    );
-                  })}
-
-                  {showLinksButton && (
-                    <td style={{ ...tdStyleSmall, textAlign: 'center', padding: '10px 4px' }} onClick={e => e.stopPropagation()}>
-                      <span
-                        style={{
-                          cursor: 'pointer', padding: '4px 6px', borderRadius: 12,
-                          background: linkCount > 0 ? '#E0F2FE' : '#F1F5F9',
-                          color: linkCount > 0 ? '#0369A1' : '#94A3B8',
-                          fontWeight: 600, fontSize: '0.75rem',
-                          display: 'inline-flex', alignItems: 'center', gap: 2, whiteSpace: 'nowrap'
-                        }}
-                        onClick={() => onViewLinks(row)}
-                        title="Управление связями"
-                      >
-                        {linkCount} <span>🔗</span>
-                      </span>
-                    </td>
-                  )}
-
-                  <td style={{ ...tdStyleSmall, textAlign: 'center' }} onClick={e => e.stopPropagation()}>
-                    <button onClick={() => onEdit(row)} title="Редактировать" style={{ background: 'transparent', border: 'none', cursor: 'pointer', fontSize: '1rem', padding: 4 }}>✏️</button>
-                  </td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
-      </div>
-    </div>
-  );
-});
-
-/* ===================== МОДАЛКА СВЯЗЕЙ ===================== */
+/* ============================= СВЯЗИ (модалка) ============================= */
 const LinkManagerModal = memo(({ partCode, draftData, onUpdateDraft, onClose }) => {
-  const [incidentSearch, setIncidentSearch] = useState('');
-  const [positionSearch, setPositionSearch] = useState('');
+  const [incSearch, setIncSearch] = useState('');
+  const [posSearch, setPosSearch] = useState('');
+  const dInc = useDebounce(incSearch, 200);
+  const dPos = useDebounce(posSearch, 200);
 
-  const debouncedIncSearch = useDebounce(incidentSearch, 200);
-  const debouncedPosSearch = useDebounce(positionSearch, 200);
+  const linkedIncidents = draftData.links.partIncidents
+    .filter(li => li.part_code === partCode)
+    .map(li => draftData.incidents.find(i => i.code === li.problem_code))
+    .filter(Boolean);
+  const linkedPositions = draftData.links.partPositions
+    .filter(lp => lp.part_code === partCode)
+    .map(lp => draftData.positions.find(p => p.code === lp.position_code))
+    .filter(Boolean);
 
-  const linkedIncidents = draftData.links.partIncidents.filter(li => li.part_code === partCode).map(li => draftData.incidents.find(i => i.code === li.problem_code)).filter(Boolean);
-  const linkedPositions = draftData.links.partPositions.filter(lp => lp.part_code === partCode).map(lp => draftData.positions.find(p => p.code === lp.position_code)).filter(Boolean);
-
-  const availableIncidents = useMemo(() => {
-    if (!debouncedIncSearch) return [];
+  const availInc = useMemo(() => {
+    if (!dInc) return [];
     return draftData.incidents.filter(i =>
       !linkedIncidents.find(li => li.code === i.code) &&
-      (i.code.toLowerCase().includes(debouncedIncSearch.toLowerCase()) || (i.desc_text || '').toLowerCase().includes(debouncedIncSearch.toLowerCase()))
+      (i.code.toLowerCase().includes(dInc.toLowerCase()) || (i.desc_text || '').toLowerCase().includes(dInc.toLowerCase()))
     );
-  }, [draftData.incidents, linkedIncidents, debouncedIncSearch]);
+  }, [draftData.incidents, linkedIncidents, dInc]);
 
-  const availablePositions = useMemo(() => {
-    if (!debouncedPosSearch) return [];
+  const availPos = useMemo(() => {
+    if (!dPos) return [];
     return draftData.positions.filter(p =>
       !linkedPositions.find(lp => lp.code === p.code) &&
-      (p.code.toLowerCase().includes(debouncedPosSearch.toLowerCase()) || (p.desc_text || '').toLowerCase().includes(debouncedPosSearch.toLowerCase()))
+      (p.code.toLowerCase().includes(dPos.toLowerCase()) || (p.desc_text || '').toLowerCase().includes(dPos.toLowerCase()))
     );
-  }, [draftData.positions, linkedPositions, debouncedPosSearch]);
+  }, [draftData.positions, linkedPositions, dPos]);
 
-  const handleAddIncident = (incCode) => {
-    onUpdateDraft(prev => ({
-      ...prev,
-      links: { ...prev.links, partIncidents: [...prev.links.partIncidents, { part_code: partCode, problem_code: incCode }] }
-    }));
+  const addInc = code => onUpdateDraft(prev => ({ ...prev, links: { ...prev.links, partIncidents: [...prev.links.partIncidents, { part_code: partCode, problem_code: code }] } }));
+  const addAllInc = () => {
+    const links = availInc.map(i => ({ part_code: partCode, problem_code: i.code }));
+    onUpdateDraft(prev => ({ ...prev, links: { ...prev.links, partIncidents: [...prev.links.partIncidents, ...links] } }));
+    setIncSearch('');
   };
+  const rmInc = code => onUpdateDraft(prev => ({ ...prev, links: { ...prev.links, partIncidents: prev.links.partIncidents.filter(li => !(li.part_code === partCode && li.problem_code === code)) } }));
+  const clearInc = () => onUpdateDraft(prev => ({ ...prev, links: { ...prev.links, partIncidents: prev.links.partIncidents.filter(li => li.part_code !== partCode) } }));
 
-  const handleAddAllIncidents = () => {
-    const newLinks = availableIncidents.map(i => ({ part_code: partCode, problem_code: i.code }));
-    onUpdateDraft(prev => ({
-      ...prev,
-      links: { ...prev.links, partIncidents: [...prev.links.partIncidents, ...newLinks] }
-    }));
-    setIncidentSearch('');
+  const addPos = code => onUpdateDraft(prev => ({ ...prev, links: { ...prev.links, partPositions: [...prev.links.partPositions, { part_code: partCode, position_code: code }] } }));
+  const addAllPos = () => {
+    const links = availPos.map(p => ({ part_code: partCode, position_code: p.code }));
+    onUpdateDraft(prev => ({ ...prev, links: { ...prev.links, partPositions: [...prev.links.partPositions, ...links] } }));
+    setPosSearch('');
   };
-
-  const handleRemoveIncident = (incCode) => {
-    onUpdateDraft(prev => ({
-      ...prev,
-      links: { ...prev.links, partIncidents: prev.links.partIncidents.filter(li => !(li.part_code === partCode && li.problem_code === incCode)) }
-    }));
-  };
-
-  const handleAddPosition = (posCode) => {
-    onUpdateDraft(prev => ({
-      ...prev,
-      links: { ...prev.links, partPositions: [...prev.links.partPositions, { part_code: partCode, position_code: posCode }] }
-    }));
-  };
-
-  const handleAddAllPositions = () => {
-    const newLinks = availablePositions.map(p => ({ part_code: partCode, position_code: p.code }));
-    onUpdateDraft(prev => ({
-      ...prev,
-      links: { ...prev.links, partPositions: [...prev.links.partPositions, ...newLinks] }
-    }));
-    setPositionSearch('');
-  };
-
-  const handleRemovePosition = (posCode) => {
-    onUpdateDraft(prev => ({
-      ...prev,
-      links: { ...prev.links, partPositions: prev.links.partPositions.filter(lp => !(lp.part_code === partCode && lp.position_code === posCode)) }
-    }));
-  };
+  const rmPos = code => onUpdateDraft(prev => ({ ...prev, links: { ...prev.links, partPositions: prev.links.partPositions.filter(lp => !(lp.part_code === partCode && lp.position_code === code)) } }));
+  const clearPos = () => onUpdateDraft(prev => ({ ...prev, links: { ...prev.links, partPositions: prev.links.partPositions.filter(lp => lp.part_code !== partCode) } }));
 
   return (
-    <Modal title={`Управление связями: ${partCode}`} onClose={onClose} width={700}>
+    <Modal title={`Управление связями: ${partCode}`} onClose={onClose} width={720}>
+      {/* Дефекты */}
       <div style={{ marginBottom: 24 }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
-          <h4 style={{ fontSize: '0.95rem', color: '#475569', margin: 0 }}>Дефекты ({linkedIncidents.length})</h4>
+          <h4 style={{ fontSize: '.95rem', color: '#475569', margin: 0 }}>Дефекты ({linkedIncidents.length})</h4>
           {linkedIncidents.length > 0 && (
-            <button onClick={() => onUpdateDraft(prev => ({ ...prev, links: { ...prev.links, partIncidents: prev.links.partIncidents.filter(li => li.part_code !== partCode) } }))} style={{ background: 'none', border: 'none', color: '#EF4444', fontSize: '0.8rem', cursor: 'pointer' }}>Очистить все</button>
+            <button onClick={clearInc} style={{ background: 'none', border: 'none', color: '#EF4444', fontSize: '.8rem', cursor: 'pointer', fontWeight: 600 }}>Очистить все</button>
           )}
         </div>
-
         <div style={{ maxHeight: 160, overflowY: 'auto', border: '1px solid #E2E8F0', borderRadius: 8, padding: 8, marginBottom: 12, background: '#F8FAFC' }}>
           {linkedIncidents.map(i => (
-            <div key={i.code} style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.85rem', padding: '6px 8px', borderBottom: '1px solid #E2E8F0', background: '#FFF', borderRadius: 4, marginBottom: 4 }}>
+            <div key={i.code} style={{ display: 'flex', justifyContent: 'space-between', fontSize: '.85rem', padding: '6px 8px', borderBottom: '1px solid #E2E8F0', background: '#FFF', borderRadius: 4, marginBottom: 4 }}>
               <span><b>{i.code}</b> — {i.desc_text}</span>
-              <button onClick={() => handleRemoveIncident(i.code)} style={{ border: 'none', background: 'transparent', cursor: 'pointer', color: '#EF4444', fontWeight: 700 }} title="Отвязать">×</button>
+              <button onClick={() => rmInc(i.code)} style={{ border: 'none', background: 'transparent', cursor: 'pointer', color: '#EF4444', fontWeight: 700 }}>×</button>
             </div>
           ))}
-          {linkedIncidents.length === 0 && <div style={{ color: '#94A3B8', fontSize: '0.85rem', textAlign: 'center', padding: 10 }}>Нет привязанных дефектов</div>}
+          {linkedIncidents.length === 0 && <div style={{ color: '#94A3B8', fontSize: '.85rem', textAlign: 'center', padding: 10 }}>Нет привязанных дефектов</div>}
         </div>
-
-        <div style={{ position: 'relative' }} onClick={e => e.stopPropagation()}>
-          <input
-            type="text"
-            placeholder="🔍 Введите название или код дефекта для поиска..."
-            value={incidentSearch}
-            onChange={e => setIncidentSearch(e.target.value)}
-            style={{ ...inputStyle, padding: '10px 12px', fontSize: '0.9rem', border: '1px solid #7C3AED' }}
-          />
-          {availableIncidents.length > 0 && (
-            <div style={{ position: 'absolute', top: '100%', left: 0, right: 0, border: '1px solid #E2E8F0', borderRadius: '0 0 8px 8px', background: '#FFF', zIndex: 10, boxShadow: '0 10px 20px rgba(0,0,0,0.1)', maxHeight: 300, overflowY: 'auto' }}>
+        <div style={{ position: 'relative' }}>
+          <input type="text" placeholder="🔍 Поиск дефекта по коду или названию…" value={incSearch}
+            onChange={e => setIncSearch(e.target.value)}
+            style={{ width: '100%', padding: '10px 12px', fontSize: '.9rem', border: '1px solid #7C3AED', borderRadius: 8, outline: 'none', boxSizing: 'border-box' }} />
+          {availInc.length > 0 && (
+            <div style={{ position: 'absolute', top: '100%', left: 0, right: 0, border: '1px solid #E2E8F0', borderRadius: '0 0 8px 8px', background: '#FFF', zIndex: 10, boxShadow: '0 10px 20px rgba(0,0,0,.1)', maxHeight: 260, overflowY: 'auto' }}>
               <div style={{ padding: 8, background: '#F3E8FF', borderBottom: '1px solid #E9D5FF', position: 'sticky', top: 0 }}>
-                <button onClick={handleAddAllIncidents} style={{ width: '100%', padding: '8px', background: '#7C3AED', color: '#FFF', border: 'none', borderRadius: 6, fontWeight: 700, cursor: 'pointer' }}>
-                  + Привязать все найденные ({availableIncidents.length})
+                <button onClick={addAllInc} style={{ width: '100%', padding: 8, background: '#7C3AED', color: '#FFF', border: 'none', borderRadius: 6, fontWeight: 700, cursor: 'pointer' }}>
+                  + Привязать все найденные ({availInc.length})
                 </button>
               </div>
-              {availableIncidents.slice(0, 50).map(i => (
-                <div
-                  key={i.code}
-                  onClick={() => handleAddIncident(i.code)}
-                  style={{ padding: '10px 12px', cursor: 'pointer', fontSize: '0.85rem', display: 'flex', justifyContent: 'space-between', borderBottom: '1px solid #F1F5F9' }}
+              {availInc.slice(0, 50).map(i => (
+                <div key={i.code} onClick={() => addInc(i.code)}
+                  style={{ padding: '10px 12px', cursor: 'pointer', fontSize: '.85rem', display: 'flex', justifyContent: 'space-between', borderBottom: '1px solid #F1F5F9' }}
                   onMouseEnter={e => e.currentTarget.style.background = '#F8FAFC'}
-                  onMouseLeave={e => e.currentTarget.style.background = 'transparent'}
-                >
+                  onMouseLeave={e => e.currentTarget.style.background = 'transparent'}>
                   <span><b>{i.code}</b> — {i.desc_text}</span>
                   <span style={{ color: '#7C3AED', fontWeight: 600 }}>+ Привязать</span>
                 </div>
@@ -405,47 +324,39 @@ const LinkManagerModal = memo(({ partCode, draftData, onUpdateDraft, onClose }) 
         </div>
       </div>
 
+      {/* Локации */}
       <div>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
-          <h4 style={{ fontSize: '0.95rem', color: '#475569', margin: 0 }}>Локации ({linkedPositions.length})</h4>
+          <h4 style={{ fontSize: '.95rem', color: '#475569', margin: 0 }}>Локации ({linkedPositions.length})</h4>
           {linkedPositions.length > 0 && (
-            <button onClick={() => onUpdateDraft(prev => ({ ...prev, links: { ...prev.links, partPositions: prev.links.partPositions.filter(lp => lp.part_code !== partCode) } }))} style={{ background: 'none', border: 'none', color: '#EF4444', fontSize: '0.8rem', cursor: 'pointer' }}>Очистить все</button>
+            <button onClick={clearPos} style={{ background: 'none', border: 'none', color: '#EF4444', fontSize: '.8rem', cursor: 'pointer', fontWeight: 600 }}>Очистить все</button>
           )}
         </div>
-
         <div style={{ maxHeight: 160, overflowY: 'auto', border: '1px solid #E2E8F0', borderRadius: 8, padding: 8, marginBottom: 12, background: '#F8FAFC' }}>
           {linkedPositions.map(p => (
-            <div key={p.code} style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.85rem', padding: '6px 8px', borderBottom: '1px solid #E2E8F0', background: '#FFF', borderRadius: 4, marginBottom: 4 }}>
+            <div key={p.code} style={{ display: 'flex', justifyContent: 'space-between', fontSize: '.85rem', padding: '6px 8px', borderBottom: '1px solid #E2E8F0', background: '#FFF', borderRadius: 4, marginBottom: 4 }}>
               <span><b>{p.code}</b> — {p.desc_text}</span>
-              <button onClick={() => handleRemovePosition(p.code)} style={{ border: 'none', background: 'transparent', cursor: 'pointer', color: '#EF4444', fontWeight: 700 }} title="Отвязать">×</button>
+              <button onClick={() => rmPos(p.code)} style={{ border: 'none', background: 'transparent', cursor: 'pointer', color: '#EF4444', fontWeight: 700 }}>×</button>
             </div>
           ))}
-          {linkedPositions.length === 0 && <div style={{ color: '#94A3B8', fontSize: '0.85rem', textAlign: 'center', padding: 10 }}>Нет привязанных локаций</div>}
+          {linkedPositions.length === 0 && <div style={{ color: '#94A3B8', fontSize: '.85rem', textAlign: 'center', padding: 10 }}>Нет привязанных локаций</div>}
         </div>
-
-        <div style={{ position: 'relative' }} onClick={e => e.stopPropagation()}>
-          <input
-            type="text"
-            placeholder="🔍 Введите код или название локации..."
-            value={positionSearch}
-            onChange={e => setPositionSearch(e.target.value)}
-            style={{ ...inputStyle, padding: '10px 12px', fontSize: '0.9rem', border: '1px solid #2563EB' }}
-          />
-          {availablePositions.length > 0 && (
-            <div style={{ position: 'absolute', top: '100%', left: 0, right: 0, border: '1px solid #E2E8F0', borderRadius: '0 0 8px 8px', background: '#FFF', zIndex: 10, boxShadow: '0 10px 20px rgba(0,0,0,0.1)', maxHeight: 300, overflowY: 'auto' }}>
-               <div style={{ padding: 8, background: '#DBEAFE', borderBottom: '1px solid #BFDBFE', position: 'sticky', top: 0 }}>
-                <button onClick={handleAddAllPositions} style={{ width: '100%', padding: '8px', background: '#2563EB', color: '#FFF', border: 'none', borderRadius: 6, fontWeight: 700, cursor: 'pointer' }}>
-                  + Привязать все найденные ({availablePositions.length})
+        <div style={{ position: 'relative' }}>
+          <input type="text" placeholder="🔍 Поиск локации по коду или названию…" value={posSearch}
+            onChange={e => setPosSearch(e.target.value)}
+            style={{ width: '100%', padding: '10px 12px', fontSize: '.9rem', border: '1px solid #2563EB', borderRadius: 8, outline: 'none', boxSizing: 'border-box' }} />
+          {availPos.length > 0 && (
+            <div style={{ position: 'absolute', top: '100%', left: 0, right: 0, border: '1px solid #E2E8F0', borderRadius: '0 0 8px 8px', background: '#FFF', zIndex: 10, boxShadow: '0 10px 20px rgba(0,0,0,.1)', maxHeight: 260, overflowY: 'auto' }}>
+              <div style={{ padding: 8, background: '#DBEAFE', borderBottom: '1px solid #BFDBFE', position: 'sticky', top: 0 }}>
+                <button onClick={addAllPos} style={{ width: '100%', padding: 8, background: '#2563EB', color: '#FFF', border: 'none', borderRadius: 6, fontWeight: 700, cursor: 'pointer' }}>
+                  + Привязать все найденные ({availPos.length})
                 </button>
               </div>
-              {availablePositions.slice(0, 50).map(p => (
-                <div
-                  key={p.code}
-                  onClick={() => handleAddPosition(p.code)}
-                  style={{ padding: '10px 12px', cursor: 'pointer', fontSize: '0.85rem', display: 'flex', justifyContent: 'space-between', borderBottom: '1px solid #F1F5F9' }}
+              {availPos.slice(0, 50).map(p => (
+                <div key={p.code} onClick={() => addPos(p.code)}
+                  style={{ padding: '10px 12px', cursor: 'pointer', fontSize: '.85rem', display: 'flex', justifyContent: 'space-between', borderBottom: '1px solid #F1F5F9' }}
                   onMouseEnter={e => e.currentTarget.style.background = '#F8FAFC'}
-                  onMouseLeave={e => e.currentTarget.style.background = 'transparent'}
-                >
+                  onMouseLeave={e => e.currentTarget.style.background = 'transparent'}>
                   <span><b>{p.code}</b> — {p.desc_text}</span>
                   <span style={{ color: '#2563EB', fontWeight: 600 }}>+ Привязать</span>
                 </div>
@@ -458,72 +369,233 @@ const LinkManagerModal = memo(({ partCode, draftData, onUpdateDraft, onClose }) 
   );
 });
 
-/* ===================== ПРЕДПРОСМОТР ===================== */
-const PreviewBlock = memo(({ title, items, originalItems, type }) => {
-  const changed = items.filter(i => {
-    const orig = originalItems.find(o => o.code === i.code);
-    if (i.isNew) return true;
-    if (!orig) return true;
-    if (i.desc_text !== orig.desc_text) return true;
-    if (type === 'position' && (i.export_code || '') !== (orig.export_code || '')) return true;
-    return false;
+/* ============================= ПРЕДПРОСМОТР (DIFF) ============================= */
+const DiffSection = memo(({ title, items, origItems, type, onRevert }) => {
+  const added = items.filter(i => !origItems.some(o => o.code === i.code));
+  const modified = items.filter(i => {
+    const o = origItems.find(x => x.code === i.code);
+    if (!o) return false;
+    return (i.desc_text || '') !== (o.desc_text || '') || !!i.is_deleted !== !!o.is_deleted;
   });
 
+  const total = added.length + modified.length;
+  if (!total) return null;
+
   return (
-    <div style={reportBlockStyle}>
-      <h3 style={{ margin: '0 0 10px 0', fontSize: '1rem', color: '#475569' }}>
-        {title} <span style={{ color: '#94A3B8', fontWeight: 500 }}>(изменено: {changed.length})</span>
-      </h3>
-      <div style={{ maxHeight: 300, overflowY: 'auto' }}>
-        <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+    <div className="diff-block">
+      <div className="diff-head">
+        <h3>{title} <span className="badge">{total}</span></h3>
+        <button className="btn btn-ghost" style={{ fontSize: '.75rem', padding: '4px 8px' }} onClick={() => {
+          added.forEach(i => onRevert(type, i.code));
+          modified.forEach(i => onRevert(type, i.code));
+        }}>Отменить все</button>
+      </div>
+      <div className="diff-list">
+        {added.map(i => (
+          <div key={'add_' + i.code} className="diff-item added">
+            <div className="diff-content"><b>Добавлен:</b> {i.code} — {i.desc_text}</div>
+            <button className="diff-revert" onClick={() => onRevert(type, i.code)}><Icon d={I.undo} size={14} /> Отменить</button>
+          </div>
+        ))}
+        {modified.map(i => {
+          const o = origItems.find(x => x.code === i.code);
+          const descChanged = (i.desc_text || '') !== (o.desc_text || '');
+          const delChanged = !!i.is_deleted !== !!o.is_deleted;
+          return (
+            <div key={'mod_' + i.code} className="diff-item modified">
+              <div className="diff-content">
+                <b>Изменен:</b> {i.code}
+                {descChanged && (
+                  <div style={{ marginTop: 4, fontSize: '.8rem' }}>
+                    Описание: <span className="old">{o.desc_text || '(пусто)'}</span> → <span className="new">{i.desc_text || '(пусто)'}</span>
+                  </div>
+                )}
+                {delChanged && (
+                  <div style={{ marginTop: 4, fontSize: '.8rem' }}>
+                    Статус: {i.is_deleted ? 'Помечен на удаление' : 'Восстановлен'}
+                  </div>
+                )}
+              </div>
+              <button className="diff-revert" onClick={() => onRevert(type, i.code)}><Icon d={I.undo} size={14} /> Отменить</button>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+});
+
+const LinkDiff = memo(({ draft, original, onRevert }) => {
+  const origInc = new Set(original.links.partIncidents.map(l => `${l.part_code}|${l.problem_code}`));
+  const draftInc = new Set(draft.links.partIncidents.map(l => `${l.part_code}|${l.problem_code}`));
+  const addedInc = draft.links.partIncidents.filter(l => !origInc.has(`${l.part_code}|${l.problem_code}`));
+  const removedInc = original.links.partIncidents.filter(l => !draftInc.has(`${l.part_code}|${l.problem_code}`));
+
+  const origPos = new Set(original.links.partPositions.map(l => `${l.part_code}|${l.position_code}`));
+  const draftPos = new Set(draft.links.partPositions.map(l => `${l.part_code}|${l.position_code}`));
+  const addedPos = draft.links.partPositions.filter(l => !origPos.has(`${l.part_code}|${l.position_code}`));
+  const removedPos = original.links.partPositions.filter(l => !draftPos.has(`${l.part_code}|${l.position_code}`));
+
+  const total = addedInc.length + removedInc.length + addedPos.length + removedPos.length;
+  if (!total) return null;
+
+  const getPart = code => draft.parts.find(p => p.code === code)?.desc_text || code;
+  const getInc = code => draft.incidents.find(i => i.code === code)?.desc_text || code;
+  const getPos = code => draft.positions.find(p => p.code === code)?.desc_text || code;
+
+  return (
+    <div className="diff-block" style={{ border: '2px solid #8B5CF6' }}>
+      <div className="diff-head">
+        <h3 style={{ color: '#8B5CF6' }}>Изменения в связях <span className="badge">{total}</span></h3>
+        <button className="btn btn-ghost" style={{ fontSize: '.75rem', padding: '4px 8px' }} onClick={() => {
+          addedInc.forEach(l => onRevert('partIncidents', l.part_code, l.problem_code));
+          removedInc.forEach(l => onRevert('partIncidents', l.part_code, l.problem_code));
+          addedPos.forEach(l => onRevert('partPositions', l.part_code, l.position_code));
+          removedPos.forEach(l => onRevert('partPositions', l.part_code, l.position_code));
+        }}>Отменить все</button>
+      </div>
+      <div className="diff-list">
+        {addedInc.map((l, i) => (
+          <div key={'ai'+i} className="diff-item added">
+            <div className="diff-content"><b>Дефект привязан:</b> {getPart(l.part_code)} 🔗 {getInc(l.problem_code)}</div>
+            <button className="diff-revert" onClick={() => onRevert('partIncidents', l.part_code, l.problem_code)}><Icon d={I.undo} size={14} /> Отменить</button>
+          </div>
+        ))}
+        {removedInc.map((l, i) => (
+          <div key={'ri'+i} className="diff-item removed">
+            <div className="diff-content"><b>Дефект отвязан:</b> {getPart(l.part_code)} ✂️ {getInc(l.problem_code)}</div>
+            <button className="diff-revert" onClick={() => onRevert('partIncidents', l.part_code, l.problem_code)}><Icon d={I.undo} size={14} /> Отменить</button>
+          </div>
+        ))}
+        {addedPos.map((l, i) => (
+          <div key={'ap'+i} className="diff-item added">
+            <div className="diff-content"><b>Локация привязана:</b> {getPart(l.part_code)} 🔗 {getPos(l.position_code)}</div>
+            <button className="diff-revert" onClick={() => onRevert('partPositions', l.part_code, l.position_code)}><Icon d={I.undo} size={14} /> Отменить</button>
+          </div>
+        ))}
+        {removedPos.map((l, i) => (
+          <div key={'rp'+i} className="diff-item removed">
+            <div className="diff-content"><b>Локация отвязана:</b> {getPart(l.part_code)} ✂️ {getPos(l.position_code)}</div>
+            <button className="diff-revert" onClick={() => onRevert('partPositions', l.part_code, l.position_code)}><Icon d={I.undo} size={14} /> Отменить</button>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+});
+
+/* ============================= ТАБЛИЦА ============================= */
+const DataTable = memo(({
+  type, title, rows, totalCount,
+  selection, onToggleSel, onSelectAll,
+  focusedRow, highlighted,
+  onRowClick, onEdit, onToggleDeleted, onUpdateRow,
+  links, showLinks, onViewLinks,
+  search, onSearchChange,
+  hideEmptyToggle, hideEmpty, onToggleHideEmpty,
+  loading,
+}) => {
+  const allSel = rows.length > 0 && rows.every(r => selection.has(r.code));
+
+  const renderRow = (row, i) => {
+    const isSel = selection.has(row.code);
+    const isFocused = focusedRow?.type === type && focusedRow?.code === row.code;
+    const isHL = highlighted.has(row.code);
+
+    let bg = i % 2 === 1 ? '#FAFBFC' : '#FFF';
+    let borderLeft = '4px solid transparent';
+    if (isSel) { bg = '#DBEAFE'; borderLeft = '4px solid #2563EB'; }
+    else if (isFocused) { bg = '#E2E8F0'; borderLeft = '4px solid #1E293B'; }
+    else if (isHL) { bg = '#FEF3C7'; borderLeft = '4px solid #F59E0B'; }
+
+    const linkCount = type === 'part' && links
+      ? links.partIncidents.filter(l => l.part_code === row.code).length
+        + links.partPositions.filter(l => l.part_code === row.code).length
+      : 0;
+
+    return (
+      <tr key={row.code}
+        onClick={() => onRowClick(type, row.code)}
+        style={{
+          background: bg,
+          borderLeft,
+          opacity: row.is_deleted ? 0.45 : 1,
+          textDecoration: row.is_deleted ? 'line-through' : 'none',
+        }}>
+        <td style={{ textAlign: 'center', width: 28 }} onClick={e => e.stopPropagation()}>
+          <input type="checkbox" checked={isSel} onChange={() => onToggleSel(type, row.code)} />
+        </td>
+        <td style={{ width: 90 }} title={row.code}>
+          <code className="code">{row.code}</code>
+        </td>
+        <td onClick={e => e.stopPropagation()}>
+          <EditableCell 
+            value={row.desc_text} 
+            onSave={(val) => onUpdateRow(type, row.code, 'desc_text', val)} 
+          />
+        </td>
+        {showLinks && (
+          <td style={{ width: 44, textAlign: 'center' }} onClick={e => e.stopPropagation()}>
+            <button className={`linkbtn ${linkCount ? 'has' : 'no'}`} onClick={() => onViewLinks(row.code)} title="Связи">
+              {linkCount} <Icon d={I.link} size={10} />
+            </button>
+          </td>
+        )}
+        <td style={{ width: 56, textAlign: 'center', whiteSpace: 'nowrap' }} onClick={e => e.stopPropagation()}>
+          <button className="iconbtn acc" title="Редактировать"
+            onClick={() => onEdit(type, row)}>
+            <Icon d={I.edit} size={13} />
+          </button>
+          <button className="iconbtn danger" title={row.is_deleted ? 'Вернуть' : 'Удалить'}
+            onClick={() => onToggleDeleted(type, row.code)}>
+            <Icon d={row.is_deleted ? I.undo : I.trash} size={13} />
+          </button>
+        </td>
+      </tr>
+    );
+  };
+
+  return (
+    <div className="card">
+      <div className="card-head">
+        <h3 className="card-title">
+          <span>{title}</span>
+          <span className="cnt">{rows.length} / {totalCount}</span>
+        </h3>
+        <div className="card-tools">
+          <SearchInput 
+            placeholder="Фильтр…" 
+            value={search} 
+            onChange={onSearchChange} 
+          />
+          {hideEmptyToggle && (
+            <label title="Скрыть строки, где код = описание">
+              <input type="checkbox" checked={hideEmpty} onChange={onToggleHideEmpty} />
+              скрыть
+            </label>
+          )}
+        </div>
+      </div>
+      <div className="tbl-wrap">
+        <table className="ws">
+          <thead>
+            <tr>
+              <th style={{ width: 28, textAlign: 'center' }}>
+                <input type="checkbox" checked={allSel} disabled={!rows.length}
+                  onChange={e => onSelectAll(type, e.target.checked, rows)} />
+              </th>
+              <th>Код</th>
+              <th>Описание</th>
+              {showLinks && <th style={{ textAlign: 'center' }}>🔗</th>}
+              <th style={{ textAlign: 'center' }}>•••</th>
+            </tr>
+          </thead>
           <tbody>
-            {changed.length === 0 ? (
-              <tr><td style={{ padding: 10, color: '#94A3B8', fontSize: '0.85rem' }}>Нет изменений</td></tr>
-            ) : changed.map(i => {
-              const orig = originalItems.find(o => o.code === i.code) || {};
-              const isNew = i.isNew;
-              const descChanged = orig.desc_text !== i.desc_text;
-              const codeChanged = type === 'position' && (orig.export_code || '') !== (i.export_code || '');
-
-              const effectiveCode = i.export_code
-                ? i.export_code
-                : (/^\d+$/.test(i.code) ? i.code : '(не задан)');
-
-              return (
-                <tr key={i.code} style={{ backgroundColor: isNew ? '#DCFCE7' : '#FEF9C3', borderBottom: '1px solid #E2E8F0' }}>
-                  <td style={{ padding: 8, fontSize: '0.85rem', width: 90, fontWeight: 700, verticalAlign: 'top' }}>{i.code}</td>
-                  <td style={{ padding: 8, fontSize: '0.85rem' }}>
-                    {isNew ? (
-                      i.desc_text
-                    ) : descChanged ? (
-                      <div>
-                        <span style={{ color: '#EF4444', textDecoration: 'line-through', marginRight: 6 }}>{orig.desc_text || '(пусто)'}</span>
-                        <span style={{ color: '#10B981', fontWeight: 700 }}>→ {i.desc_text}</span>
-                      </div>
-                    ) : (
-                      i.desc_text
-                    )}
-
-                    {type === 'position' && (
-                      <div style={{ marginTop: 4, fontSize: '0.75rem' }}>
-                        <span style={{ color: '#64748B' }}>Код системы: </span>
-                        {isNew ? (
-                          <b>{effectiveCode}</b>
-                        ) : codeChanged ? (
-                          <>
-                            <span style={{ color: '#EF4444', textDecoration: 'line-through', marginRight: 6 }}>{orig.export_code || '(пусто)'}</span>
-                            <span style={{ color: '#10B981', fontWeight: 700 }}>→ {effectiveCode}</span>
-                          </>
-                        ) : (
-                          <b>{effectiveCode}</b>
-                        )}
-                      </div>
-                    )}
-                    {isNew && <span style={badgeStyle('#10B981')}>НОВЫЙ</span>}
-                  </td>
-                </tr>
-              );
-            })}
+            {loading ? (
+              <tr><td colSpan={6} style={{ textAlign: 'center', padding: 30, color: '#94A3B8' }}>Загрузка…</td></tr>
+            ) : rows.length === 0 ? (
+              <tr><td colSpan={6} style={{ textAlign: 'center', padding: 30, color: '#94A3B8' }}>Ничего не найдено</td></tr>
+            ) : rows.map(renderRow)}
           </tbody>
         </table>
       </div>
@@ -531,218 +603,408 @@ const PreviewBlock = memo(({ title, items, originalItems, type }) => {
   );
 });
 
-/* ===================== ГЛАВНЫЙ КОМПОНЕНТ ===================== */
+/* ============================= ГЛАВНЫЙ КОМПОНЕНТ ============================= */
 export default function WorkshopUpdate() {
+  /* ----- авторизация ----- */
   const [password, setPassword] = useState('');
-  const [isAuthenticated, setIsAuthenticated] = useState(false);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState(null);
+  const [isAuth, setIsAuth] = useState(false);
+  const [authErr, setAuthErr] = useState('');
 
-  // Поиски
+  /* ----- данные ----- */
+  const [original, setOriginal] = useState({ parts: [], incidents: [], positions: [], links: { partIncidents: [], partPositions: [] } });
+  const [draft, setDraft] = useState({ parts: [], incidents: [], positions: [], links: { partIncidents: [], partPositions: [] } });
+
+  const [loading, setLoading] = useState(false);
+  const [busy, setBusy] = useState(null);
+
+  /* ----- поиски ----- */
   const [globalSearch, setGlobalSearch] = useState('');
   const [partSearch, setPartSearch] = useState('');
-  const [incidentSearch, setIncidentSearch] = useState('');
-  const [positionSearch, setPositionSearch] = useState('');
+  const [incSearch, setIncSearch] = useState('');
+  const [posSearch, setPosSearch] = useState('');
   const [hideEmptyParts, setHideEmptyParts] = useState(true);
-  const [showHelp, setShowHelp] = useState(false);
-
-  // Фокус (для подсветки связей кликом по строке)
+  const [showOnboarding, setShowOnboarding] = useState(true);
+  const [showPreview, setShowPreview] = useState(false);
   const [focusedRow, setFocusedRow] = useState(null);
 
-  // Дебаунсы
-  const debouncedGlobalSearch = useDebounce(globalSearch, 300);
-  const debouncedPartSearch = useDebounce(partSearch, 300);
-  const debouncedIncidentSearch = useDebounce(incidentSearch, 300);
-  const debouncedPositionSearch = useDebounce(positionSearch, 300);
+  /* ----- выделение ----- */
+  const [selParts, setSelParts] = useState(new Set());
+  const [selIncidents, setSelIncidents] = useState(new Set());
+  const [selPositions, setSelPositions] = useState(new Set());
 
-  const [toast, setToast] = useState(null);
-
-  const [originalData, setOriginalData] = useState({ parts: [], incidents: [], positions: [], links: { partIncidents: [], partPositions: [] } });
-  const [draftData, setDraftData] = useState({ parts: [], incidents: [], positions: [], links: { partIncidents: [], partPositions: [] } });
-
-  const [selectedParts, setSelectedParts] = useState(new Set());
-  const [selectedIncidents, setSelectedIncidents] = useState(new Set());
-  const [selectedPositions, setSelectedPositions] = useState(new Set());
-
+  /* ----- модалки ----- */
   const [modal, setModal] = useState(null);
   const [modalForm, setModalForm] = useState({ code: '', desc: '', cloneWithLinks: true });
-  const [modalError, setModalError] = useState('');
+  const [modalErr, setModalErr] = useState('');
+  const [linkFor, setLinkFor] = useState(null);
 
-  const [viewLinksFor, setViewLinksFor] = useState(null);
-
-  const fileInputRef = useRef(null);
-
-  // Установка масштаба 75% при открытии
-  useEffect(() => {
-    const html = document.documentElement;
-    const prevZoom = html.style.zoom;
-    html.style.zoom = '0.75';
-    return () => {
-      html.style.zoom = prevZoom;
-    };
+  /* ----- тосты ----- */
+  const [toasts, setToasts] = useState([]);
+  const toastId = useRef(0);
+  const showToast = useCallback((msg, type = '') => {
+    const id = ++toastId.current;
+    setToasts(t => [...t, { id, msg, type }]);
+    setTimeout(() => setToasts(t => t.filter(x => x.id !== id)), 4500);
   }, []);
 
-  const showToast = useCallback((message, type = 'success') => {
-    setToast({ message, type, id: Date.now() });
-  }, []);
+  /* ----- dropzone ----- */
+  const [dragOver, setDragOver] = useState(false);
+  const fileRef = useRef(null);
 
-  useEffect(() => {
-    setSelectedParts(new Set());
-    setSelectedIncidents(new Set());
-    setSelectedPositions(new Set());
-    setFocusedRow(null);
-  }, [debouncedGlobalSearch, debouncedPartSearch, debouncedIncidentSearch, debouncedPositionSearch]);
-
+  /* ============ вычисления ============ */
   const hasChanges = useMemo(() => {
-    const normParts = (arr) => JSON.stringify([...arr].sort((a, b) => a.code.localeCompare(b.code)).map(x => ({ c: x.code, d: x.desc_text, hc: !!x.have_child, del: !!x.is_deleted })));
-    const normIncidents = (arr) => JSON.stringify([...arr].sort((a, b) => a.code.localeCompare(b.code)).map(x => ({ c: x.code, d: x.desc_text, del: !!x.is_deleted })));
-    const normPositions = (arr) => JSON.stringify([...arr].sort((a, b) => a.code.localeCompare(b.code)).map(x => ({ c: x.code, d: x.desc_text, ec: x.export_code || '', del: !!x.is_deleted })));
-    const normLinks = (l) => JSON.stringify({
+    const normP = arr => JSON.stringify([...arr].sort((a, b) => a.code.localeCompare(b.code)).map(x => ({ c: x.code, d: x.desc_text, del: !!x.is_deleted })));
+    const normI = arr => JSON.stringify([...arr].sort((a, b) => a.code.localeCompare(b.code)).map(x => ({ c: x.code, d: x.desc_text, del: !!x.is_deleted })));
+    const normPo = arr => JSON.stringify([...arr].sort((a, b) => a.code.localeCompare(b.code)).map(x => ({ c: x.code, d: x.desc_text, del: !!x.is_deleted })));
+    const normL = l => JSON.stringify({
       pi: [...(l.partIncidents || [])].sort((a, b) => `${a.part_code}|${a.problem_code}`.localeCompare(`${b.part_code}|${b.problem_code}`)),
       pp: [...(l.partPositions || [])].sort((a, b) => `${a.part_code}|${a.position_code}`.localeCompare(`${b.part_code}|${b.position_code}`)),
     });
-    return (
-      normParts(draftData.parts) !== normParts(originalData.parts) ||
-      normIncidents(draftData.incidents) !== normIncidents(originalData.incidents) ||
-      normPositions(draftData.positions) !== normPositions(originalData.positions) ||
-      normLinks(draftData.links) !== normLinks(originalData.links)
-    );
-  }, [draftData, originalData]);
+    return normP(draft.parts) !== normP(original.parts)
+      || normI(draft.incidents) !== normI(original.incidents)
+      || normPo(draft.positions) !== normPo(original.positions)
+      || normL(draft.links) !== normL(original.links);
+  }, [draft, original]);
 
   const changeCount = useMemo(() => {
-    let count = 0;
-    draftData.parts.forEach(p => {
-      const orig = originalData.parts.find(o => o.code === p.code);
-      if (p.isNew || !orig || p.desc_text !== orig.desc_text || !!p.have_child !== !!orig.have_child) count++;
+    let n = 0;
+    draft.parts.forEach(p => {
+      const o = original.parts.find(x => x.code === p.code);
+      if (p.isNew || !o || (p.desc_text || '') !== (o.desc_text || '') || !!p.is_deleted !== !!o.is_deleted) n++;
     });
-    draftData.incidents.forEach(i => {
-      const orig = originalData.incidents.find(o => o.code === i.code);
-      if (i.isNew || !orig || i.desc_text !== orig.desc_text) count++;
+    draft.incidents.forEach(i => {
+      const o = original.incidents.find(x => x.code === i.code);
+      if (i.isNew || !o || (i.desc_text || '') !== (o.desc_text || '') || !!i.is_deleted !== !!o.is_deleted) n++;
     });
-    draftData.positions.forEach(p => {
-      const orig = originalData.positions.find(o => o.code === p.code);
-      if (p.isNew || !orig || p.desc_text !== orig.desc_text || (p.export_code || '') !== (orig.export_code || '')) count++;
+    draft.positions.forEach(p => {
+      const o = original.positions.find(x => x.code === p.code);
+      if (p.isNew || !o || (p.desc_text || '') !== (o.desc_text || '') || !!p.is_deleted !== !!o.is_deleted) n++;
     });
+    const a1 = new Set(original.links.partIncidents.map(l => `${l.part_code}|${l.problem_code}`));
+    const b1 = new Set(draft.links.partIncidents.map(l => `${l.part_code}|${l.problem_code}`));
+    b1.forEach(k => { if (!a1.has(k)) n++; });
+    a1.forEach(k => { if (!b1.has(k)) n++; });
+    const a2 = new Set(original.links.partPositions.map(l => `${l.part_code}|${l.position_code}`));
+    const b2 = new Set(draft.links.partPositions.map(l => `${l.part_code}|${l.position_code}`));
+    b2.forEach(k => { if (!a2.has(k)) n++; });
+    a2.forEach(k => { if (!b2.has(k)) n++; });
+    return n;
+  }, [draft, original]);
 
-    const oldIncSet = new Set(originalData.links.partIncidents.map(l => `${l.part_code}|${l.problem_code}`));
-    const newIncSet = new Set(draftData.links.partIncidents.map(l => `${l.part_code}|${l.problem_code}`));
-    newIncSet.forEach(k => { if (!oldIncSet.has(k)) count++; });
-    oldIncSet.forEach(k => { if (!newIncSet.has(k)) count++; });
+  const stats = useMemo(() => {
+    const activePos = draft.positions.filter(p => !p.is_deleted);
+    return {
+      parts: draft.parts.filter(p => !p.is_deleted).length,
+      incidents: draft.incidents.filter(i => !i.is_deleted).length,
+      positions: activePos.length,
+      links: draft.links.partPositions.length,
+    };
+  }, [draft]);
 
-    const oldPosSet = new Set(originalData.links.partPositions.map(l => `${l.part_code}|${l.position_code}`));
-    const newPosSet = new Set(draftData.links.partPositions.map(l => `${l.part_code}|${l.position_code}`));
-    newPosSet.forEach(k => { if (!oldPosSet.has(k)) count++; });
-    oldPosSet.forEach(k => { if (!newPosSet.has(k)) count++; });
+  /* ============ подсветка связей ============ */
+  const anySelected = selParts.size > 0 || selIncidents.size > 0 || selPositions.size > 0;
 
-    return count;
-  }, [draftData, originalData]);
-
-  /* ===================== ПОДСВЕТКА И ФОКУС ===================== */
-  const isAnyCheckboxSelected = selectedParts.size > 0 || selectedIncidents.size > 0 || selectedPositions.size > 0;
-
-  const highlightedParts = useMemo(() => {
-    if (isAnyCheckboxSelected) return new Set();
-    const set = new Set();
+  const hlParts = useMemo(() => {
+    if (anySelected) return new Set();
+    const s = new Set();
     if (focusedRow?.type === 'incident') {
-      draftData.links.partIncidents.forEach(li => { if (li.problem_code === focusedRow.code) set.add(li.part_code); });
+      draft.links.partIncidents.forEach(li => { if (li.problem_code === focusedRow.code) s.add(li.part_code); });
     }
     if (focusedRow?.type === 'position') {
-      draftData.links.partPositions.forEach(lp => { if (lp.position_code === focusedRow.code) set.add(lp.part_code); });
+      draft.links.partPositions.forEach(lp => { if (lp.position_code === focusedRow.code) s.add(lp.part_code); });
     }
-    return set;
-  }, [focusedRow, draftData.links, isAnyCheckboxSelected]);
+    return s;
+  }, [focusedRow, draft.links, anySelected]);
 
-  const highlightedIncidents = useMemo(() => {
-    if (isAnyCheckboxSelected) return new Set();
-    const set = new Set();
+  const hlIncidents = useMemo(() => {
+    if (anySelected) return new Set();
+    const s = new Set();
     if (focusedRow?.type === 'part') {
-      draftData.links.partIncidents.forEach(li => { if (li.part_code === focusedRow.code) set.add(li.problem_code); });
+      draft.links.partIncidents.forEach(li => { if (li.part_code === focusedRow.code) s.add(li.problem_code); });
     }
-    return set;
-  }, [focusedRow, draftData.links, isAnyCheckboxSelected]);
+    return s;
+  }, [focusedRow, draft.links, anySelected]);
 
-  const highlightedPositions = useMemo(() => {
-    if (isAnyCheckboxSelected) return new Set();
-    const set = new Set();
+  const hlPositions = useMemo(() => {
+    if (anySelected) return new Set();
+    const s = new Set();
     if (focusedRow?.type === 'part') {
-      draftData.links.partPositions.forEach(lp => { if (lp.part_code === focusedRow.code) set.add(lp.position_code); });
+      draft.links.partPositions.forEach(lp => { if (lp.part_code === focusedRow.code) s.add(lp.position_code); });
     }
-    return set;
-  }, [focusedRow, draftData.links, isAnyCheckboxSelected]);
+    return s;
+  }, [focusedRow, draft.links, anySelected]);
 
-  // Клик по строке (Фокус) - сбрасывает массовый выбор
-  const handleRowClick = (type, code) => {
-    setSelectedParts(new Set());
-    setSelectedIncidents(new Set());
-    setSelectedPositions(new Set());
+  const onRowClick = useCallback((type, code) => {
+    setSelParts(new Set()); setSelIncidents(new Set()); setSelPositions(new Set());
     setFocusedRow({ type, code });
+  }, []);
+
+  /* ============ колбэки для поиска (ВЫНЕСЕНЫ НАВЕРХ, ЧТОБЫ НЕ ЛОМАТЬ ХУКИ) ============ */
+  const handlePartSearch = useCallback((val) => { setPartSearch(val); setGlobalSearch(''); }, []);
+  const handleIncSearch = useCallback((val) => { setIncSearch(val); setGlobalSearch(''); }, []);
+  const handlePosSearch = useCallback((val) => { setPosSearch(val); setGlobalSearch(''); }, []);
+
+  /* ============ фильтры ============ */
+  const filtered = useMemo(() => {
+    let parts = draft.parts, incidents = draft.incidents, positions = draft.positions;
+
+    if (hideEmptyParts) {
+      parts = parts.filter(p => p.code.toLowerCase() !== (p.desc_text || '').toLowerCase());
+    }
+
+    if (globalSearch.trim()) {
+      const q = globalSearch.toLowerCase().trim();
+      const mp = new Set(draft.parts.filter(p => p.code.toLowerCase().includes(q) || (p.desc_text || '').toLowerCase().includes(q)).map(p => p.code));
+      const mi = new Set(draft.incidents.filter(i => i.code.toLowerCase().includes(q) || (i.desc_text || '').toLowerCase().includes(q)).map(i => i.code));
+      const mpo = new Set(draft.positions.filter(p => p.code.toLowerCase().includes(q) || (p.desc_text || '').toLowerCase().includes(q)).map(p => p.code));
+      const addParts = draft.links.partIncidents.filter(li => mi.has(li.problem_code)).map(li => li.part_code);
+      const addInc = draft.links.partIncidents.filter(li => mp.has(li.part_code)).map(li => li.problem_code);
+      const addPos = draft.links.partPositions.filter(lp => mp.has(lp.part_code)).map(lp => lp.position_code);
+      const fp = new Set([...mp, ...addParts]);
+      const fi = new Set([...mi, ...addInc]);
+      const fpo = new Set([...mpo, ...addPos]);
+      parts = draft.parts.filter(p => fp.has(p.code));
+      incidents = draft.incidents.filter(i => fi.has(i.code));
+      positions = draft.positions.filter(p => fpo.has(p.code));
+    }
+    if (partSearch.trim()) {
+      const q = partSearch.toLowerCase().trim();
+      parts = parts.filter(p => p.code.toLowerCase().includes(q) || (p.desc_text || '').toLowerCase().includes(q));
+    }
+    if (incSearch.trim()) {
+      const q = incSearch.toLowerCase().trim();
+      incidents = incidents.filter(i => i.code.toLowerCase().includes(q) || (i.desc_text || '').toLowerCase().includes(q));
+    }
+    if (posSearch.trim()) {
+      const q = posSearch.toLowerCase().trim();
+      positions = positions.filter(p => p.code.toLowerCase().includes(q) || (p.desc_text || '').toLowerCase().includes(q));
+    }
+
+    const sortByFocus = (arr, hl, focusCode) => [...arr].sort((a, b) => {
+      if (focusCode === a.code) return -1;
+      if (focusCode === b.code) return 1;
+      return (hl.has(b.code) ? 1 : 0) - (hl.has(a.code) ? 1 : 0);
+    });
+
+    return {
+      parts: sortByFocus(parts, hlParts, focusedRow?.type === 'part' ? focusedRow.code : null),
+      incidents: sortByFocus(incidents, hlIncidents, focusedRow?.type === 'incident' ? focusedRow.code : null),
+      positions: sortByFocus(positions, hlPositions, focusedRow?.type === 'position' ? focusedRow.code : null),
+    };
+  }, [draft, globalSearch, partSearch, incSearch, posSearch, hideEmptyParts, hlParts, hlIncidents, hlPositions, focusedRow]);
+
+  /* ============ загрузка/сохранение ============ */
+  const normalize = d => ({
+    parts: d.parts || [], incidents: d.incidents || [], positions: d.positions || [],
+    links: d.links || { partIncidents: [], partPositions: [] },
+  });
+
+  const fetchOnly = useCallback(async () => {
+    setLoading(true);
+    try {
+      const res = await fetch(`${API_BASE}/api/workshop/data`);
+      if (!res.ok) throw new Error((await res.json()).error || res.statusText);
+      const data = normalize(await res.json());
+      setOriginal(data); setDraft(data);
+      setSelParts(new Set()); setSelIncidents(new Set()); setSelPositions(new Set()); setFocusedRow(null);
+    } catch (e) { showToast('Ошибка загрузки: ' + e.message, 'err'); }
+    finally { setLoading(false); }
+  }, [showToast]);
+
+  const syncIOT = async () => {
+    if (hasChanges && !window.confirm('Есть несохранённые изменения. Синхронизация их перезапишет. Продолжить?')) return;
+    setBusy('sync');
+    try {
+      const r = await fetch(`${API_BASE}/api/workshop/sync-iot`, { method: 'POST' });
+      const j = await r.json();
+      if (!r.ok) throw new Error(j.error || r.statusText);
+      showToast(`Синхронизировано дефектов: ${j.synced}`, 'ok');
+      await fetchOnly();
+    } catch (e) { showToast('Ошибка синхронизации: ' + e.message, 'err'); }
+    finally { setBusy(null); }
   };
 
-  /* ===================== ДЕЙСТВИЯ ===================== */
-  const handleLogin = async (e) => {
-    e.preventDefault();
-    const result = await checkPassword('main', password);
-    if (result === 'ok') {
-      setIsAuthenticated(true);
-      syncAndFetch(true);
+  const saveChanges = async (silent = false) => {
+    if (!silent && !window.confirm(`Сохранить ${changeCount} изменений в базу данных?`)) return false;
+    setBusy('save');
+    try {
+      const r = await fetch(`${API_BASE}/api/workshop/save`, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(draft),
+      });
+      if (!r.ok) throw new Error((await r.json()).error || r.statusText);
+      await fetchOnly();
+      if (!silent) showToast('Изменения сохранены', 'ok');
+      return true;
+    } catch (e) { showToast('Ошибка сохранения: ' + e.message, 'err'); return false; }
+    finally { setBusy(null); }
+  };
+
+  const resetChanges = () => {
+    if (!window.confirm('Отменить ВСЕ изменения?')) return;
+    setDraft(JSON.parse(JSON.stringify(original)));
+    setSelParts(new Set()); setSelIncidents(new Set()); setSelPositions(new Set()); setFocusedRow(null);
+    showToast('Все изменения отменены', 'info');
+  };
+
+  /* ============ импорт/экспорт ============ */
+  const exportZIP = async () => {
+    if (hasChanges) {
+      const ok = await saveChanges(true);
+      if (!ok) return;
+    }
+    
+    setBusy('export');
+    try {
+      const r = await fetch(`${API_BASE}/api/workshop/export`);
+      if (!r.ok) throw new Error(`Сервер вернул ${r.status}`);
+      const blob = await r.blob();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = 'Workshop_Dictionaries.zip';
+      document.body.appendChild(a); a.click(); a.remove();
+      URL.revokeObjectURL(url);
+      showToast('ZIP выгружен', 'ok');
+    } catch (e) { showToast('Ошибка экспорта: ' + e.message, 'err'); }
+    finally { setBusy(null); }
+  };
+
+  const importFile = async (file) => {
+    if (!file) return;
+    if (!/\.zip$/i.test(file.name)) { showToast('Нужен ZIP-архив', 'err'); return; }
+    if (!window.confirm('Импорт перезапишет текущие справочники. Продолжить?')) return;
+    setBusy('import');
+    try {
+      const b64 = await new Promise((res, rej) => {
+        const fr = new FileReader();
+        fr.onload = () => res(String(fr.result).split(',')[1]);
+        fr.onerror = rej;
+        fr.readAsDataURL(file);
+      });
+      const r = await fetch(`${API_BASE}/api/workshop/import`, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ data: b64 }),
+      });
+      const j = await r.json();
+      if (!r.ok) throw new Error(j.error || r.statusText);
+      if (j.skippedPositionCodes?.length) {
+        showToast(`Импорт завершён. Пропущено позиций: ${j.skippedPositionCodes.length}`, 'warn');
+      } else showToast('Импорт завершён успешно', 'ok');
+      await fetchOnly();
+    } catch (e) { showToast('Ошибка импорта: ' + e.message, 'err'); }
+    finally { setBusy(null); if (fileRef.current) fileRef.current.value = ''; }
+  };
+
+  /* ============ мутации draft ============ */
+  const handleUpdateRow = useCallback((type, code, field, value) => {
+    const listKey = type === 'part' ? 'parts' : type === 'incident' ? 'incidents' : 'positions';
+    setDraft(d => ({ ...d, [listKey]: d[listKey].map(r => r.code === code ? { ...r, [field]: value } : r) }));
+  }, []);
+
+  const handleToggleDeleted = useCallback((type, code) => {
+    const listKey = type === 'part' ? 'parts' : type === 'incident' ? 'incidents' : 'positions';
+    setDraft(d => ({ ...d, [listKey]: d[listKey].map(r => r.code === code ? { ...r, is_deleted: !r.is_deleted } : r) }));
+  }, []);
+
+  /* ============ отмена конкретных изменений ============ */
+  const handleRevertEntity = (type, code) => {
+    const listKey = type === 'part' ? 'parts' : type === 'incident' ? 'incidents' : 'positions';
+    const orig = original[listKey].find(x => x.code === code);
+    if (!orig) {
+      setDraft(d => ({ ...d, [listKey]: d[listKey].filter(x => x.code !== code) }));
     } else {
-      setError(passwordErrorText(result));
+      setDraft(d => ({
+        ...d,
+        [listKey]: d[listKey].map(x => x.code === code ? { ...x, desc_text: orig.desc_text, is_deleted: orig.is_deleted } : x)
+      }));
     }
+    showToast('Изменение отменено', 'info');
   };
 
-  const syncAndFetch = async (skipConfirm = false) => {
-    if (!skipConfirm && hasChanges) {
-      if (!window.confirm('Есть несохранённые изменения. Синхронизация перезапишет их. Продолжить?')) return;
-    }
-    setLoading(true);
-    setError(null);
-    try {
-      await fetch(`${API_BASE}/api/workshop/sync-iot`, { method: 'POST' });
-      const res = await fetch(`${API_BASE}/api/workshop/data`);
-      const data = await res.json();
+  const handleRevertLink = (linkType, partCode, subCode) => {
+    const key = linkType === 'partIncidents' ? 'problem_code' : 'position_code';
+    const origLinks = original.links[linkType];
+    const draftLinks = draft.links[linkType];
+    const isInOrig = origLinks.some(l => l.part_code === partCode && l[key] === subCode);
+    const isInDraft = draftLinks.some(l => l.part_code === partCode && l[key] === subCode);
 
-      const normalize = (d) => ({
-        parts: d.parts || [], incidents: d.incidents || [], positions: d.positions || [],
-        links: d.links || { partIncidents: [], partPositions: [] },
-      });
-
-      setOriginalData(normalize(data));
-      setDraftData(normalize(data));
-      setSelectedParts(new Set());
-      setSelectedIncidents(new Set());
-      setSelectedPositions(new Set());
-      setFocusedRow(null);
-      showToast('Данные синхронизированы', 'success');
-    } catch (err) {
-      setError(err.message);
-      showToast(err.message, 'error');
-    } finally {
-      setLoading(false);
+    if (isInOrig && !isInDraft) {
+      setDraft(d => ({ ...d, links: { ...d.links, [linkType]: [...d.links[linkType], { part_code: partCode, [key]: subCode }] } }));
+    } else if (!isInOrig && isInDraft) {
+      setDraft(d => ({ ...d, links: { ...d.links, [linkType]: d.links[linkType].filter(l => !(l.part_code === partCode && l[key] === subCode)) } }));
     }
+    showToast('Связь восстановлена', 'info');
   };
 
-  const fetchOnly = async () => {
-    setLoading(true);
-    try {
-      const res = await fetch(`${API_BASE}/api/workshop/data`);
-      const data = await res.json();
-      const normalize = (d) => ({
-        parts: d.parts || [], incidents: d.incidents || [], positions: d.positions || [],
-        links: d.links || { partIncidents: [], partPositions: [] },
-      });
-      setOriginalData(normalize(data));
-      setDraftData(normalize(data));
-      setSelectedParts(new Set());
-      setSelectedIncidents(new Set());
-      setSelectedPositions(new Set());
-      setFocusedRow(null);
-    } catch (err) {
-      showToast(err.message, 'error');
-    } finally {
-      setLoading(false);
+  /* ============ выделение ============ */
+  const toggleSel = useCallback((type, code) => {
+    setFocusedRow(null);
+    if (type === 'part') {
+      setSelParts(prev => { const n = new Set(prev); n.has(code) ? n.delete(code) : n.add(code); return n; });
+    } else if (type === 'incident') {
+      setSelIncidents(prev => { const n = new Set(prev); n.has(code) ? n.delete(code) : n.add(code); return n; });
+    } else {
+      setSelPositions(prev => { const n = new Set(prev); n.has(code) ? n.delete(code) : n.add(code); return n; });
     }
+  }, []);
+
+  const selectAll = useCallback((type, checked, visible) => {
+    setFocusedRow(null);
+    const apply = (prev) => {
+      const n = new Set(prev);
+      visible.forEach(r => checked ? n.add(r.code) : n.delete(r.code));
+      return n;
+    };
+    if (type === 'part') setSelParts(apply);
+    else if (type === 'incident') setSelIncidents(apply);
+    else setSelPositions(apply);
+  }, []);
+
+  const clearSelection = () => {
+    setSelParts(new Set()); setSelIncidents(new Set()); setSelPositions(new Set()); setFocusedRow(null);
+    showToast('Выделение сброшено', 'info');
   };
 
+  /* ============ массовые операции ============ */
+  const bulkLink = () => {
+    if (selParts.size === 0) return showToast('Выберите хотя бы один компонент', 'err');
+    if (selIncidents.size === 0 && selPositions.size === 0) return showToast('Выберите дефекты или локации', 'err');
+    const newInc = [], newPos = [];
+    const exInc = new Set(draft.links.partIncidents.map(l => `${l.part_code}|${l.problem_code}`));
+    const exPos = new Set(draft.links.partPositions.map(l => `${l.part_code}|${l.position_code}`));
+    selParts.forEach(p => {
+      selIncidents.forEach(i => { if (!exInc.has(`${p}|${i}`)) newInc.push({ part_code: p, problem_code: i }); });
+      selPositions.forEach(pos => { if (!exPos.has(`${p}|${pos}`)) newPos.push({ part_code: p, position_code: pos }); });
+    });
+    if (!newInc.length && !newPos.length) return showToast('Все выбранные связи уже существуют', 'info');
+    setDraft(d => ({ ...d, links: { partIncidents: [...d.links.partIncidents, ...newInc], partPositions: [...d.links.partPositions, ...newPos] } }));
+    showToast(`Создано: дефекты (${newInc.length}), локации (${newPos.length})`, 'ok');
+    clearSelection();
+  };
+
+  const bulkUnlink = () => {
+    if (selParts.size === 0) return showToast('Выберите хотя бы один компонент', 'err');
+    if (selIncidents.size === 0 && selPositions.size === 0) return showToast('Выберите хотя бы один дефект или локацию', 'err');
+    let rInc = 0, rPos = 0;
+    const uInc = draft.links.partIncidents.filter(li => {
+      const rm = selParts.has(li.part_code) && selIncidents.has(li.problem_code);
+      if (rm) rInc++;
+      return !rm;
+    });
+    const uPos = draft.links.partPositions.filter(lp => {
+      const rm = selParts.has(lp.part_code) && selPositions.has(lp.position_code);
+      if (rm) rPos++;
+      return !rm;
+    });
+    if (!rInc && !rPos) return showToast('Связей для отвязки нет', 'info');
+    setDraft(d => ({ ...d, links: { partIncidents: uInc, partPositions: uPos } }));
+    showToast(`Отвязано: дефекты (${rInc}), локации (${rPos})`, 'info');
+    clearSelection();
+  };
+
+  const canClone = selParts.size === 1;
+
+  /* ============ модалка add/edit/clone ============ */
   const validateCode = (code, list) => {
     const c = (code || '').trim();
     if (c.length < 2) return 'Код минимум 2 символа';
@@ -751,645 +1013,364 @@ export default function WorkshopUpdate() {
     if (list.some(x => x.code.toUpperCase() === c.toUpperCase())) return 'Такой код уже существует';
     return '';
   };
-
-  const validateDesc = (desc) => {
+  const validateDesc = desc => {
     const d = (desc || '').trim();
     if (d.length < 2) return 'Описание минимум 2 символа';
     if (d.length > 255) return 'Описание слишком длинное';
     return '';
   };
 
-  const openAddModal = (type) => {
+  const openAdd = type => {
     setModal({ type, mode: 'add' });
     setModalForm({ code: '', desc: '', cloneWithLinks: true });
-    setModalError('');
+    setModalErr('');
   };
-
-  const openEditModal = (type, item) => {
+  const openEdit = (type, item) => {
     setModal({ type, mode: 'edit', original: item });
     setModalForm({ code: item.code, desc: item.desc_text, cloneWithLinks: true });
-    setModalError('');
+    setModalErr('');
+  };
+  const openClone = () => {
+    if (!canClone) return showToast('Выберите ровно один компонент', 'err');
+    const part = draft.parts.find(p => p.code === Array.from(selParts)[0]);
+    if (!part) return;
+    setModal({ type: 'part', mode: 'clone', original: part });
+    setModalForm({ code: '', desc: part.desc_text, cloneWithLinks: true });
+    setModalErr('');
   };
 
-  const openCloneModal = (sourceItem) => {
-    setModal({ type: 'part', mode: 'clone', original: sourceItem });
-    setModalForm({ code: '', desc: sourceItem.desc_text, cloneWithLinks: true });
-    setModalError('');
-  };
-
-  const handleModalSubmit = () => {
-    const { type, mode, original } = modal;
-
+  const submitModal = () => {
+    const { type, mode, original: orig } = modal;
     if (mode === 'add' || mode === 'clone') {
-      const list = type === 'part' ? draftData.parts : draftData.incidents;
-      const codeErr = validateCode(modalForm.code, list);
-      if (codeErr) return setModalError(codeErr);
+      const list = type === 'part' ? draft.parts : draft.incidents;
+      const e = validateCode(modalForm.code, list);
+      if (e) return setModalErr(e);
     }
-    const descErr = validateDesc(modalForm.desc);
-    if (descErr) return setModalError(descErr);
+    const de = validateDesc(modalForm.desc);
+    if (de) return setModalErr(de);
 
     if (mode === 'add') {
-      const newItem = type === 'part'
-        ? { code: modalForm.code.trim(), desc_text: modalForm.desc.trim(), have_child: false, isNew: true }
+      const item = type === 'part'
+        ? { code: modalForm.code.trim(), desc_text: modalForm.desc.trim(), isNew: true }
         : { code: modalForm.code.trim(), desc_text: modalForm.desc.trim(), isNew: true };
-      setDraftData(prev => ({
-        ...prev,
-        [type === 'part' ? 'parts' : 'incidents']: [...prev[type === 'part' ? 'parts' : 'incidents'], newItem],
-      }));
-      showToast('Добавлено', 'success');
+      setDraft(d => ({ ...d, [type === 'part' ? 'parts' : 'incidents']: [...d[type === 'part' ? 'parts' : 'incidents'], item] }));
+      showToast('Добавлено', 'ok');
     } else if (mode === 'edit') {
-      setDraftData(prev => {
-        const targetArr = type === 'part' ? prev.parts : prev.incidents;
-        const updated = targetArr.map(x => x.code === original.code ? { ...x, desc_text: modalForm.desc.trim() } : x);
-        return { ...prev, [type === 'part' ? 'parts' : 'incidents']: updated };
+      setDraft(d => {
+        const key = type === 'part' ? 'parts' : 'incidents';
+        return { ...d, [key]: d[key].map(x => x.code === orig.code ? { ...x, desc_text: modalForm.desc.trim() } : x) };
       });
-      showToast('Изменено', 'success');
+      showToast('Изменено', 'ok');
     } else if (mode === 'clone') {
-      setDraftData(prev => {
+      setDraft(d => {
         const newCode = modalForm.code.trim();
-        const newItem = {
-          code: newCode, desc_text: modalForm.desc.trim(), have_child: original.have_child || false, isNew: true,
-        };
-        const srcIncidentLinks = modalForm.cloneWithLinks ? prev.links.partIncidents.filter(li => li.part_code === original.code).map(li => ({ part_code: newCode, problem_code: li.problem_code })) : [];
-        const srcPositionLinks = modalForm.cloneWithLinks ? prev.links.partPositions.filter(lp => lp.part_code === original.code).map(lp => ({ part_code: newCode, position_code: lp.position_code })) : [];
+        const newItem = { code: newCode, desc_text: modalForm.desc.trim(), isNew: true };
+        const srcInc = modalForm.cloneWithLinks ? d.links.partIncidents.filter(li => li.part_code === orig.code).map(li => ({ part_code: newCode, problem_code: li.problem_code })) : [];
+        const srcPos = modalForm.cloneWithLinks ? d.links.partPositions.filter(lp => lp.part_code === orig.code).map(lp => ({ part_code: newCode, position_code: lp.position_code })) : [];
         return {
-          ...prev,
-          parts: [...prev.parts, newItem],
-          links: { partIncidents: [...prev.links.partIncidents, ...srcIncidentLinks], partPositions: [...prev.links.partPositions, ...srcPositionLinks] },
+          ...d,
+          parts: [...d.parts, newItem],
+          links: { partIncidents: [...d.links.partIncidents, ...srcInc], partPositions: [...d.links.partPositions, ...srcPos] },
         };
       });
-      showToast('Клонировано', 'success');
+      showToast('Клонировано', 'ok');
     }
     setModal(null);
   };
 
-  const toggleSelectPart = (code) => {
-    setFocusedRow(null); // Сбрасываем фокус при выборе чекбокса
-    const next = new Set(selectedParts);
-    if (next.has(code)) next.delete(code); else next.add(code);
-    setSelectedParts(next);
+  /* ============ login ============ */
+  const handleLogin = async e => {
+    e.preventDefault();
+    const r = await checkPassword('main', password);
+    if (r === 'ok') { setIsAuth(true); await fetchOnly(); }
+    else setAuthErr(passwordErrorText(r));
   };
 
-  const toggleSelectIncident = (code) => {
-    setFocusedRow(null);
-    const next = new Set(selectedIncidents);
-    if (next.has(code)) next.delete(code); else next.add(code);
-    setSelectedIncidents(next);
-  };
-
-  const toggleSelectPosition = (code) => {
-    setFocusedRow(null);
-    const next = new Set(selectedPositions);
-    if (next.has(code)) next.delete(code); else next.add(code);
-    setSelectedPositions(next);
-  };
-
-  const handleSelectAll = (type, checked, visibleRows) => {
-    setFocusedRow(null);
-    if (type === 'part') {
-      const next = new Set(selectedParts);
-      visibleRows.forEach(r => checked ? next.add(r.code) : next.delete(r.code));
-      setSelectedParts(next);
-    } else if (type === 'incident') {
-      const next = new Set(selectedIncidents);
-      visibleRows.forEach(r => checked ? next.add(r.code) : next.delete(r.code));
-      setSelectedIncidents(next);
-    } else if (type === 'position') {
-      const next = new Set(selectedPositions);
-      visibleRows.forEach(r => checked ? next.add(r.code) : next.delete(r.code));
-      setSelectedPositions(next);
-    }
-  };
-
-  const clearSelection = () => {
-    setSelectedParts(new Set());
-    setSelectedIncidents(new Set());
-    setSelectedPositions(new Set());
-    setFocusedRow(null);
-    showToast('Выделения сброшены', 'info');
-  };
-
-  const handleLinkDefects = () => {
-    if (selectedParts.size === 0) return showToast('Выберите хотя бы один компонент (галочкой слева)', 'error');
-    if (selectedIncidents.size === 0 && selectedPositions.size === 0) return showToast('Выберите дефекты или локации для привязки', 'error');
-
-    const newIncidentLinks = [];
-    const existingIncidentLinks = new Set(draftData.links.partIncidents.map(l => `${l.part_code}|${l.problem_code}`));
-
-    selectedParts.forEach(partCode => {
-      selectedIncidents.forEach(incCode => {
-        const key = `${partCode}|${incCode}`;
-        if (!existingIncidentLinks.has(key)) {
-          newIncidentLinks.push({ part_code: partCode, problem_code: incCode });
-        }
-      });
-    });
-
-    const newPositionLinks = [];
-    const existingPositionLinks = new Set(draftData.links.partPositions.map(l => `${l.part_code}|${l.position_code}`));
-
-    selectedParts.forEach(partCode => {
-      selectedPositions.forEach(posCode => {
-        const key = `${partCode}|${posCode}`;
-        if (!existingPositionLinks.has(key)) {
-          newPositionLinks.push({ part_code: partCode, position_code: posCode });
-        }
-      });
-    });
-
-    if (newIncidentLinks.length === 0 && newPositionLinks.length === 0) {
-      return showToast('Все выбранные связи уже существуют', 'info');
-    }
-
-    setDraftData(prev => ({
-      ...prev,
-      links: {
-        partIncidents: [...prev.links.partIncidents, ...newIncidentLinks],
-        partPositions: [...prev.links.partPositions, ...newPositionLinks]
-      }
-    }));
-    showToast(`Создано связей: Дефекты (${newIncidentLinks.length}), Локации (${newPositionLinks.length})`, 'success');
-    clearSelection();
-  };
-
-  const handleUnlinkDefects = () => {
-    if (selectedParts.size === 0) return showToast('Выберите хотя бы один компонент', 'error');
-    if (selectedIncidents.size === 0 && selectedPositions.size === 0) return showToast('Выберите хотя бы один дефект или локацию', 'error');
-
-    let removedInc = 0;
-    let removedPos = 0;
-
-    const updatedPartIncidents = draftData.links.partIncidents.filter(li => {
-      const shouldRemove = selectedParts.has(li.part_code) && selectedIncidents.has(li.problem_code);
-      if (shouldRemove) removedInc++;
-      return !shouldRemove;
-    });
-
-    const updatedPartPositions = draftData.links.partPositions.filter(lp => {
-      const shouldRemove = selectedParts.has(lp.part_code) && selectedPositions.has(lp.position_code);
-      if (shouldRemove) removedPos++;
-      return !shouldRemove;
-    });
-
-    if (removedInc === 0 && removedPos === 0) return showToast('Связей для отвязки не найдено', 'info');
-
-    setDraftData(prev => ({
-      ...prev,
-      links: {
-        partIncidents: updatedPartIncidents,
-        partPositions: updatedPartPositions
-      }
-    }));
-    showToast(`Отвязано: Дефекты (${removedInc}), Локации (${removedPos})`, 'info');
-    clearSelection();
-  };
-
-  const handleSave = async (silent = false) => {
-    if (!silent && !window.confirm(`Сохранить ${changeCount} изменений в базу данных?`)) return false;
-    setLoading(true);
-    try {
-      const res = await fetch(`${API_BASE}/api/workshop/save`, {
-        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(draftData),
-      });
-      if (!res.ok) throw new Error('Ошибка сервера');
-
-      const dataRes = await fetch(`${API_BASE}/api/workshop/data`);
-      const data = await dataRes.json();
-      const normalize = (d) => ({ parts: d.parts || [], incidents: d.incidents || [], positions: d.positions || [], links: d.links || { partIncidents: [], partPositions: [] } });
-
-      setOriginalData(normalize(data));
-      setDraftData(normalize(data));
-      if (!silent) showToast('Изменения сохранены в базу', 'success');
-      return true;
-    } catch (err) {
-      showToast(err.message, 'error');
-      return false;
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const handleReset = () => {
-    if (!window.confirm('Отменить все изменения?')) return;
-    setDraftData(JSON.parse(JSON.stringify(originalData)));
-    clearSelection();
-    showToast('Изменения отменены', 'info');
-  };
-
-  const handleExport = async () => {
-    if (hasChanges) {
-      const saved = await handleSave(true);
-      if (!saved) return;
-    }
-
-    let check = { readyToExport: true, unmappedPositions: [], lostLinks: 0 };
-
-    // Пытаемся сделать проверку, но если её нет (404) или она падает — просто пропускаем
-    try {
-      const res = await fetch(`${API_BASE}/api/workshop/export-check`);
-      if (res.ok) {
-        check = await res.json();
-      } else {
-        console.warn(`⚠️ Проверка перед экспортом вернула ${res.status}. Пропускаем проверку.`);
-      }
-    } catch (err) {
-      console.warn('⚠️ Ошибка сети при проверке (export-check). Пропускаем проверку.');
-    }
-
-    if (!check.readyToExport && check.unmappedPositions && check.unmappedPositions.length > 0) {
-      const preview = check.unmappedPositions.slice(0, 5).map(p => `  • ${p.code}`).join('\n');
-      const msg = `⚠️ ${check.unmappedPositions.length} текстовых позиций без кода.\nСвязей будет потеряно: ${check.lostLinks}.\n\nБез кода:\n${preview}${check.unmappedPositions.length > 5 ? '\n  ...' : ''}\n\nВсё равно выгрузить ZIP?`;
-      if (!window.confirm(msg)) return;
-    }
-
-    setLoading(true);
-    try {
-      const res = await fetch(`${API_BASE}/api/workshop/export`);
-
-      // Если сервер вернул 404, 500 или другую ошибку
-      if (!res.ok) {
-        let errMsg = `Ошибка сервера (${res.status}) при скачивании файла`;
-        try {
-          const errData = await res.json();
-          if (errData && errData.error) errMsg += `: ${errData.error}`;
-        } catch (e) {}
-        throw new Error(errMsg);
-      }
-
-      const blob = await res.blob();
-      const url = window.URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `Workshop_Dictionaries.zip`;
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      window.URL.revokeObjectURL(url);
-
-      showToast('ZIP-архив успешно скачан', 'success');
-    } catch (err) {
-      showToast(err.message, 'error');
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const handleImport = async (e) => {
-    const file = e.target.files[0];
-    if (!file) return;
-    e.target.value = '';
-    if (!window.confirm('Импорт перезапишет текущие справочники. Продолжить?')) return;
-
-    const reader = new FileReader();
-    reader.onload = async (ev) => {
-      setLoading(true);
-      try {
-        const base64 = ev.target.result.split(',')[1];
-        const res = await fetch(`${API_BASE}/api/workshop/import`, {
-          method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ data: base64 }),
-        });
-        const json = await res.json();
-        if (!res.ok) throw new Error(json.error || 'Ошибка импорта');
-
-        if (json.skippedPositionCodes && json.skippedPositionCodes.length > 0) {
-          showToast(`Импортировано. Пропущено позиций: ${json.skippedPositionCodes.length}`, 'info');
-        } else {
-          showToast('ZIP успешно импортирован', 'success');
-        }
-        await fetchOnly();
-      } catch (err) {
-        showToast(err.message, 'error');
-      } finally {
-        setLoading(false);
-      }
-    };
-    reader.readAsDataURL(file);
-  };
-
+  /* ============ эффекты ============ */
   useEffect(() => {
-    const handler = (e) => { if (hasChanges) { e.preventDefault(); e.returnValue = ''; } };
-    window.addEventListener('beforeunload', handler);
-    return () => window.removeEventListener('beforeunload', handler);
+    if (hasChanges) {
+      const h = e => { e.preventDefault(); e.returnValue = ''; };
+      window.addEventListener('beforeunload', h);
+      return () => window.removeEventListener('beforeunload', h);
+    }
   }, [hasChanges]);
 
-  const filteredData = useMemo(() => {
-    let parts = draftData.parts;
-    let incidents = draftData.incidents;
-    let positions = draftData.positions;
-
-    if (hideEmptyParts) {
-      parts = parts.filter(p => p.code.toLowerCase() !== (p.desc_text || '').toLowerCase());
-    }
-
-    if (debouncedGlobalSearch.trim()) {
-      const q = debouncedGlobalSearch.toLowerCase().trim();
-
-      const matchedParts = draftData.parts.filter(p => p.code.toLowerCase().includes(q) || (p.desc_text || '').toLowerCase().includes(q));
-      const matchedPartCodes = new Set(matchedParts.map(p => p.code));
-
-      const matchedIncidents = draftData.incidents.filter(i => i.code.toLowerCase().includes(q) || (i.desc_text || '').toLowerCase().includes(q));
-      const matchedIncidentCodes = new Set(matchedIncidents.map(i => i.code));
-
-      const matchedPositions = draftData.positions.filter(pos => pos.code.toLowerCase().includes(q) || (pos.desc_text || '').toLowerCase().includes(q));
-      const matchedPositionCodes = new Set(matchedPositions.map(p => p.code));
-
-      const partsLinkedToMatchedIncidents = draftData.links.partIncidents.filter(li => matchedIncidentCodes.has(li.problem_code)).map(li => li.part_code);
-      const incidentsLinkedToMatchedParts = draftData.links.partIncidents.filter(li => matchedPartCodes.has(li.part_code)).map(li => li.problem_code);
-      const positionsLinkedToMatchedParts = draftData.links.partPositions.filter(lp => matchedPartCodes.has(lp.part_code)).map(lp => lp.position_code);
-
-      const finalPartCodes = new Set([...matchedPartCodes, ...partsLinkedToMatchedIncidents]);
-      const finalIncidentCodes = new Set([...matchedIncidentCodes, ...incidentsLinkedToMatchedParts]);
-      const finalPositionCodes = new Set([...matchedPositionCodes, ...positionsLinkedToMatchedParts]);
-
-      parts = draftData.parts.filter(p => finalPartCodes.has(p.code));
-      incidents = draftData.incidents.filter(i => finalIncidentCodes.has(i.code));
-      positions = draftData.positions.filter(p => finalPositionCodes.has(p.code));
-    }
-
-    if (debouncedPartSearch.trim()) {
-      const q = debouncedPartSearch.toLowerCase().trim();
-      parts = draftData.parts.filter(p => p.code.toLowerCase().includes(q) || (p.desc_text || '').toLowerCase().includes(q));
-    }
-    if (debouncedIncidentSearch.trim()) {
-      const q = debouncedIncidentSearch.toLowerCase().trim();
-      incidents = draftData.incidents.filter(i => i.code.toLowerCase().includes(q) || (i.desc_text || '').toLowerCase().includes(q));
-    }
-    if (debouncedPositionSearch.trim()) {
-      const q = debouncedPositionSearch.toLowerCase().trim();
-      positions = draftData.positions.filter(p => p.code.toLowerCase().includes(q) || (p.desc_text || '').toLowerCase().includes(q));
-    }
-
-    const sortByHighlight = (arr, highlightedSet, focusedCode) => {
-      return [...arr].sort((a, b) => {
-        if (focusedCode === a.code) return -1;
-        if (focusedCode === b.code) return 1;
-        const aHigh = highlightedSet.has(a.code) ? 1 : 0;
-        const bHigh = highlightedSet.has(b.code) ? 1 : 0;
-        return bHigh - aHigh;
-      });
-    };
-
-    return {
-      parts: sortByHighlight(parts, highlightedParts, focusedRow?.type === 'part' ? focusedRow.code : null),
-      incidents: sortByHighlight(incidents, highlightedIncidents, focusedRow?.type === 'incident' ? focusedRow.code : null),
-      positions: sortByHighlight(positions, highlightedPositions, focusedRow?.type === 'position' ? focusedRow.code : null),
-      links: draftData.links
-    };
-  }, [draftData, debouncedGlobalSearch, debouncedPartSearch, debouncedIncidentSearch, debouncedPositionSearch, hideEmptyParts, highlightedParts, highlightedIncidents, highlightedPositions, focusedRow]);
-
-  const potentialLinksCount = (selectedParts.size * selectedIncidents.size) + (selectedParts.size * selectedPositions.size);
-  const existingLinksCount = useMemo(() => {
-    let count = 0;
-    selectedParts.forEach(p => {
-      selectedIncidents.forEach(i => {
-        if (draftData.links.partIncidents.some(li => li.part_code === p && li.problem_code === i)) count++;
-      });
-      selectedPositions.forEach(pos => {
-        if (draftData.links.partPositions.some(lp => lp.part_code === p && lp.position_code === pos)) count++;
-      });
+  /* ============ хуки ДО раннего return ============ */
+  const existingLinks = useMemo(() => {
+    let n = 0;
+    selParts.forEach(p => {
+      selIncidents.forEach(i => { if (draft.links.partIncidents.some(l => l.part_code === p && l.problem_code === i)) n++; });
+      selPositions.forEach(pos => { if (draft.links.partPositions.some(l => l.part_code === p && l.position_code === pos)) n++; });
     });
-    return count;
-  }, [selectedParts, selectedIncidents, selectedPositions, draftData.links]);
+    return n;
+  }, [selParts, selIncidents, selPositions, draft.links]);
 
-  const canClone = selectedParts.size === 1;
-  const hasSelection = selectedParts.size > 0 || selectedIncidents.size > 0 || selectedPositions.size > 0;
-
-  if (!isAuthenticated) {
+  /* ============ рендер: логин ============ */
+  if (!isAuth) {
     return (
-      <div style={{ ...containerStyle, alignItems: 'center', justifyContent: 'center' }}>
-        <div style={{ ...reportBlockStyle, width: 400, textAlign: 'center' }}>
-          <h2 style={{ color: '#1E293B', marginBottom: 20 }}>Вход в Workshop Service</h2>
+      <div className="login-wrap ws-root" style={{ background: '#F1F5F9' }}>
+        <style>{css}</style>
+        <div className="login-card">
+          <h2>Вход в Workshop Service</h2>
           <form onSubmit={handleLogin}>
-            <input type="password" placeholder="Введите пароль" value={password} onChange={e => setPassword(e.target.value)} style={inputStyle} />
-            {error && <div style={{ color: '#EF4444', fontSize: '0.85rem', marginTop: 8 }}>{error}</div>}
-            <button type="submit" style={{ ...filterButtonStyle(true), width: '100%', marginTop: 16, justifyContent: 'center' }}>Войти</button>
+            <div className="field">
+              <input type="password" placeholder="Пароль" value={password} onChange={e => setPassword(e.target.value)} autoFocus />
+            </div>
+            {authErr && <div style={{ color: '#EF4444', fontSize: '.85rem', marginBottom: 8 }}>{authErr}</div>}
+            <button type="submit" className="btn btn-primary" style={{ width: '100%', justifyContent: 'center' }}>Войти</button>
           </form>
         </div>
       </div>
     );
   }
 
+  /* ============ рендер: основной ============ */
+  const potentialLinks = selParts.size * selIncidents.size + selParts.size * selPositions.size;
+
   return (
-    <div style={containerStyle}>
-      <div style={headerStyle}>
-        <h1 style={titleStyle}>Обновление справочников</h1>
-        <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'center' }}>
-          <input
-            type="text"
-            placeholder="🔍 Общий поиск (связи)..."
-            value={globalSearch}
-            onChange={e => {
-              setGlobalSearch(e.target.value);
-              setPartSearch('');
-              setIncidentSearch('');
-              setPositionSearch('');
-            }}
-            style={{ ...inputStyle, width: 250 }}
-          />
-          <button onClick={() => syncAndFetch()} style={filterButtonStyle(false)} disabled={loading}>🔄 Обновить из IOT</button>
-          <button onClick={() => fileInputRef.current?.click()} style={filterButtonStyle(false, '#8B5CF6')}>📥 Импорт</button>
-          <input type="file" accept=".zip" ref={fileInputRef} style={{ display: 'none' }} onChange={handleImport} />
+    <div className="ws-root">
+      <style>{css}</style>
 
-          <button onClick={handleExport} style={filterButtonStyle(false, '#10B981')} disabled={loading}>
-            📤 Скачать ZIP (Excel)
+      {/* Шапка */}
+      <div className="ws-head">
+        <div>
+          <h1 className="ws-title">Workshop · Справочники</h1>
+          <div className="ws-sub">
+            Детали, дефекты и локации для выгрузки в Workshop
+            {hasChanges && <span className="dirty-pill">● несохранено: {changeCount}</span>}
+          </div>
+        </div>
+        <div className="ws-actions">
+          <button className="btn btn-ghost" onClick={syncIOT} disabled={!!busy}>
+            {busy === 'sync' ? <span className="spinner" style={{ borderTopColor: 'var(--ink)' }} /> : <Icon d={I.sync} />} Обновить из IOT
           </button>
-
+          <button className="btn btn-ghost" onClick={() => fileRef.current?.click()} disabled={!!busy}>
+            {busy === 'import' ? <span className="spinner" style={{ borderTopColor: 'var(--ink)' }} /> : <Icon d={I.upload} />} Импорт
+          </button>
+          <button className="btn btn-violet" onClick={exportZIP} disabled={!!busy}>
+            {busy === 'export' ? <span className="spinner" /> : <Icon d={I.download} />} Скачать ZIP
+          </button>
           {hasChanges && (
-            <button onClick={handleReset} style={filterButtonStyle(false, '#F59E0B')}>↩️ Отменить</button>
+            <button className="btn btn-warn" onClick={resetChanges}><Icon d={I.undo} /> Отменить все</button>
           )}
-          <button onClick={() => handleSave(false)} style={filterButtonStyle(hasChanges, '#2563EB')} disabled={loading || !hasChanges}>
-            💾 Применить изменения {hasChanges && <span style={badgeStyle('#EF4444')}>{changeCount}</span>}
+          <button className={`btn ${hasChanges ? 'btn-success' : 'btn-ghost'}`} onClick={() => saveChanges(false)} disabled={!!busy || !hasChanges}>
+            {busy === 'save' ? <span className="spinner" /> : <Icon d={I.save} />} Применить {hasChanges && <span className="badge" style={{ background: 'rgba(255,255,255,.3)' }}>{changeCount}</span>}
           </button>
         </div>
       </div>
 
-      {loading && <div style={{ textAlign: 'center', fontSize: '1.2rem', color: '#2563EB', margin: '20px 0' }}>⏳ Загрузка...</div>}
+      <input ref={fileRef} type="file" accept=".zip" hidden onChange={e => importFile(e.target.files[0])} />
 
-      <div style={{ ...reportBlockStyle, display: 'flex', flexDirection: 'column', gap: 10, background: '#F8FAFC', padding: 12 }}>
-        <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'center' }}>
-          <button onClick={() => openAddModal('part')} style={filterButtonStyle(false, '#475569')}>➕ Компонент</button>
-          <button onClick={() => openAddModal('incident')} style={filterButtonStyle(false, '#475569')}>➕ Дефект</button>
-          <div style={{ width: 1, height: 32, background: '#CBD5E1', margin: '0 4px' }} />
-
-          <button
-            onClick={() => {
-              if (!canClone) return showToast('Выберите один компонент', 'error');
-              const part = draftData.parts.find(p => p.code === Array.from(selectedParts)[0]);
-              if (part) openCloneModal(part);
-            }}
-            style={filterButtonStyle(false, canClone ? '#2563EB' : '#94A3B8')}
-            disabled={!canClone}
-            title={!canClone ? "Выберите один компонент для клонирования" : "Клонировать выбранный компонент"}
-          >
-            👯 Клонировать
-          </button>
-
-          <button
-            onClick={handleLinkDefects}
-            style={filterButtonStyle(false, '#7C3AED')}
-            title="Создать связи между выделенными компонентами и дефектами/локациями"
-          >
-            🔗 Привязать {potentialLinksCount > 0 && `(${potentialLinksCount})`}
-          </button>
-
-          <button
-            onClick={handleUnlinkDefects}
-            style={filterButtonStyle(false, existingLinksCount > 0 ? '#EF4444' : '#94A3B8')}
-            disabled={existingLinksCount === 0}
-            title={existingLinksCount === 0 ? "Нет выбранных связей для отвязки" : "Удалить связи"}
-          >
-            ✂️ Отвязать {existingLinksCount > 0 && `(${existingLinksCount})`}
-          </button>
-
-          <button
-            onClick={clearSelection}
-            style={filterButtonStyle(false, hasSelection ? '#64748B' : '#F1F5F9')}
-            disabled={!hasSelection}
-            title="Сбросить все галочки"
-          >
-            🧹 Сбросить выбор
-          </button>
-
-          <button
-            onClick={() => setShowHelp(!showHelp)}
-            style={{
-              ...filterButtonStyle(showHelp, '#1E293B'),
-              width: '42px', height: '42px', padding: 0, borderRadius: '50%',
-              fontWeight: 900, fontSize: '1.2rem', marginLeft: 'auto',
-              display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0
-            }}
-            title="Как работать со справочниками"
-          >
-            ?
-          </button>
-        </div>
-
-        {showHelp && (
-          <div style={{ background: '#FFF', border: '1px solid #E2E8F0', padding: 16, borderRadius: 8, marginTop: 4 }}>
-            <div style={{ fontSize: '0.85rem', color: '#475569', lineHeight: 1.7 }}>
-              <b>1. Просмотр связей:</b> Кликните по <b>строке</b> (не по галочке) — связанные элементы в других таблицах подсветятся желтым.<br />
-              <b>2. Массовый выбор:</b> Используйте галочку в заголовке таблицы, чтобы выделить <b>все видимые</b> элементы.<br />
-              <b>3. Быстрая привязка:</b> Нажмите на кнопку <b>🔗</b> в строке компонента. В открывшемся окне ищите и привязывайте всё разом.<br />
-              <b>4. Сохранение:</b> Кнопка <b>«Применить изменения»</b> сохраняет всё в базу.
-            </div>
+      {/* Баннер инструкции */}
+      {showOnboarding && (
+        <div className="onboarding">
+          <Icon d={I.info} size={20} />
+          <div>
+            <b>Подсказка по работе:</b><br/>
+            1. Кликните по любой <b>строке</b> в таблице — связанные с ней элементы в других таблицах подсветятся желтым.<br/>
+            2. Поставьте <b>галочки</b> на нужных Компонентах, Дефектах или Локациях. Внизу появится панель действий.
           </div>
-        )}
+          <button onClick={() => setShowOnboarding(false)}>×</button>
+        </div>
+      )}
+
+      {/* Dropzone */}
+      <div className={`dropzone${dragOver ? ' over' : ''}`}
+        onDragOver={e => { e.preventDefault(); setDragOver(true); }}
+        onDragLeave={() => setDragOver(false)}
+        onDrop={e => { e.preventDefault(); setDragOver(false); importFile(e.dataTransfer.files[0]); }}>
+        <Icon d={I.file} size={16} style={{ verticalAlign: '-3px', marginRight: 8 }} />
+        Перетащите ZIP сюда или нажмите «Импорт»
       </div>
 
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(380px, 1fr))', gap: 16, marginTop: 16 }}>
-        <Table
-          title="Как сейчас: Компоненты"
-          totalCount={draftData.parts.length}
-          data={filteredData.parts}
-          links={filteredData.links}
-          columns={[{ key: 'code', label: 'Код' }, { key: 'desc_text', label: 'Описание' }]}
-          selected={selectedParts}
-          onSelect={toggleSelectPart}
-          onSelectAll={(checked, rows) => handleSelectAll('part', checked, rows)}
-          onRowClick={(code) => handleRowClick('part', code)}
-          onEdit={(row) => openEditModal('part', row)}
-          onViewLinks={(row) => setViewLinksFor(row.code)}
-          showLinksButton
-          searchValue={partSearch}
-          onSearchChange={(e) => { setPartSearch(e.target.value); setGlobalSearch(''); }}
-          highlighted={highlightedParts}
-          focusedCode={focusedRow?.type === 'part' ? focusedRow.code : null}
-          showHideEmptyToggle={true}
+      {/* KPI */}
+      <div className="kpis">
+        <div className="kpi"><div className="n">{stats.parts}</div><div className="t">Компоненты</div></div>
+        <div className="kpi"><div className="n">{stats.incidents}</div><div className="t">Дефекты</div></div>
+        <div className="kpi"><div className="n">{stats.positions}</div><div className="t">Локации</div></div>
+        <div className="kpi"><div className="n">{stats.links}</div><div className="t">Связи позиц.</div></div>
+      </div>
+
+      {/* Toolbar */}
+      <div className="toolbar">
+        <div className="search">
+          <Icon d={I.search} />
+          <SearchInput placeholder="Глобальный поиск по связям…" value={globalSearch} onChange={setGlobalSearch} />
+        </div>
+
+        <button className="btn btn-ghost" onClick={() => openAdd('part')}>
+          <Icon d={I.plus} /> Компонент
+        </button>
+        <button className="btn btn-ghost" onClick={() => openAdd('incident')}>
+          <Icon d={I.plus} /> Дефект
+        </button>
+        <button className="btn btn-ghost" onClick={openClone} disabled={!canClone} title={!canClone ? 'Выберите один компонент' : 'Клонировать'}>
+          <Icon d={I.clone} /> Клонировать
+        </button>
+      </div>
+
+      {/* 3 таблицы рядом */}
+      <div className="grid-3">
+        <DataTable
+          type="part"
+          title="Компоненты"
+          rows={filtered.parts}
+          totalCount={draft.parts.length}
+          selection={selParts}
+          onToggleSel={toggleSel}
+          onSelectAll={selectAll}
+          focusedRow={focusedRow}
+          highlighted={hlParts}
+          onRowClick={onRowClick}
+          onEdit={openEdit}
+          onToggleDeleted={handleToggleDeleted}
+          onUpdateRow={handleUpdateRow}
+          links={draft.links}
+          showLinks
+          onViewLinks={setLinkFor}
+          search={partSearch}
+          onSearchChange={handlePartSearch}
+          hideEmptyToggle
           hideEmpty={hideEmptyParts}
-          onToggleHideEmpty={() => setHideEmptyParts(!hideEmptyParts)}
+          onToggleHideEmpty={() => setHideEmptyParts(v => !v)}
+          loading={loading}
         />
-        <Table
-          title="Как сейчас: Дефекты"
-          totalCount={draftData.incidents.length}
-          data={filteredData.incidents}
-          links={filteredData.links}
-          columns={[{ key: 'code', label: 'Код' }, { key: 'desc_text', label: 'Описание' }]}
-          selected={selectedIncidents}
-          onSelect={toggleSelectIncident}
-          onSelectAll={(checked, rows) => handleSelectAll('incident', checked, rows)}
-          onRowClick={(code) => handleRowClick('incident', code)}
-          onEdit={(row) => openEditModal('incident', row)}
-          searchValue={incidentSearch}
-          onSearchChange={(e) => { setIncidentSearch(e.target.value); setGlobalSearch(''); }}
-          highlighted={highlightedIncidents}
-          focusedCode={focusedRow?.type === 'incident' ? focusedRow.code : null}
+        <DataTable
+          type="incident"
+          title="Дефекты"
+          rows={filtered.incidents}
+          totalCount={draft.incidents.length}
+          selection={selIncidents}
+          onToggleSel={toggleSel}
+          onSelectAll={selectAll}
+          focusedRow={focusedRow}
+          highlighted={hlIncidents}
+          onRowClick={onRowClick}
+          onEdit={openEdit}
+          onToggleDeleted={handleToggleDeleted}
+          onUpdateRow={handleUpdateRow}
+          search={incSearch}
+          onSearchChange={handleIncSearch}
+          loading={loading}
         />
-        <Table
-          title="Как сейчас: Локации"
-          totalCount={draftData.positions.length}
-          data={filteredData.positions}
-          links={filteredData.links}
-          columns={[{ key: 'code', label: 'Код' }, { key: 'desc_text', label: 'Описание' }]}
-          selected={selectedPositions}
-          onSelect={toggleSelectPosition}
-          onSelectAll={(checked, rows) => handleSelectAll('position', checked, rows)}
-          onRowClick={(code) => handleRowClick('position', code)}
-          highlighted={highlightedPositions}
-          focusedCode={focusedRow?.type === 'position' ? focusedRow.code : null}
-          searchValue={positionSearch}
-          onSearchChange={(e) => { setPositionSearch(e.target.value); setGlobalSearch(''); }}
+        <DataTable
+          type="position"
+          title="Локации"
+          rows={filtered.positions}
+          totalCount={draft.positions.length}
+          selection={selPositions}
+          onToggleSel={toggleSel}
+          onSelectAll={selectAll}
+          focusedRow={focusedRow}
+          highlighted={hlPositions}
+          onRowClick={onRowClick}
+          onEdit={openEdit}
+          onToggleDeleted={handleToggleDeleted}
+          onUpdateRow={handleUpdateRow}
+          search={posSearch}
+          onSearchChange={handlePosSearch}
+          loading={loading}
         />
       </div>
 
-      <div style={{ marginTop: 24 }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 16, marginBottom: 12, flexWrap: 'wrap' }}>
-          <h2 style={{ fontSize: '1.5rem', fontWeight: 900, color: '#1E293B', margin: 0 }}>Как будет (Предпросмотр изменений)</h2>
-          {changeCount > 0 && <span style={{ background: '#F59E0B', color: '#FFF', padding: '4px 12px', borderRadius: 20, fontWeight: 700, fontSize: '0.85rem' }}>Всего изменений: {changeCount}</span>}
-        </div>
-
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(350px, 1fr))', gap: 16 }}>
-          <PreviewBlock title="Компоненты" items={draftData.parts} originalItems={originalData.parts} type="part" />
-          <PreviewBlock title="Дефекты" items={draftData.incidents} originalItems={originalData.incidents} type="incident" />
-          <PreviewBlock title="Позиции" items={draftData.positions} originalItems={originalData.positions} type="position" />
-        </div>
-
-        {JSON.stringify(draftData.links) !== JSON.stringify(originalData.links) && (
-          <div style={{ ...reportBlockStyle, marginTop: 16, background: '#F8FAFC' }}>
-            <h3 style={{ margin: '0 0 10px 0', fontSize: '1rem', color: '#475569' }}>Изменения в привязках</h3>
-            <div style={{ fontSize: '0.9rem', color: '#475569' }}>
-              Дефектов привязано: <b>{draftData.links.partIncidents.length}</b> <span style={{ color: '#94A3B8' }}>(было: {originalData.links.partIncidents.length})</span><br />
-              Локаций привязано: <b>{draftData.links.partPositions.length}</b> <span style={{ color: '#94A3B8' }}>(было: {originalData.links.partPositions.length})</span>
-            </div>
+      {/* Плавающая панель действий */}
+      {anySelected && (
+        <div className="floating-bar">
+          <div className="counts">
+            <span><b>{selParts.size}</b> Комп.</span>
+            <span><b>{selIncidents.size}</b> Деф.</span>
+            <span><b>{selPositions.size}</b> Лок.</span>
           </div>
-        )}
-      </div>
+          <div className="divider" />
+          <button className="btn btn-violet" onClick={bulkLink} title="Привязать выбранные дефекты/локации к выбранным компонентам">
+            <Icon d={I.link} /> Привязать {potentialLinks > 0 && `(${potentialLinks})`}
+          </button>
+          <button className="btn btn-danger" onClick={bulkUnlink} disabled={existingLinks === 0} title="Удалить связи между выбранными элементами">
+            <Icon d={I.cut} /> Отвязать {existingLinks > 0 && `(${existingLinks})`}
+          </button>
+          <div className="divider" />
+          <button className="btn btn-ghost" onClick={clearSelection} title="Сбросить все галочки">
+            <Icon d={I.broom} /> Сбросить
+          </button>
+        </div>
+      )}
 
-      {modal && (
-        <Modal title={modal.mode === 'add' ? (modal.type === 'part' ? 'Новый компонент' : 'Новый дефект') : modal.mode === 'edit' ? 'Редактировать' : 'Клонировать'} onClose={() => setModal(null)}>
-          {(modal.mode === 'add' || modal.mode === 'clone') && (
-            <div style={{ marginBottom: 12 }}>
-              <label style={{ display: 'block', fontSize: '0.85rem', color: '#475569', marginBottom: 4 }}>Код</label>
-              <input type="text" value={modalForm.code} onChange={e => setModalForm({ ...modalForm, code: e.target.value })} placeholder="Например, B3020" style={inputStyle} autoFocus />
+      {/* Предпросмотр (Diff) */}
+      {hasChanges && (
+        <>
+          <button className="preview-toggle" onClick={() => setShowPreview(v => !v)} style={{ background: 'none', border: 'none', cursor: 'pointer', fontSize: '.95rem', fontWeight: 900, color: 'var(--ink)', display: 'flex', alignItems: 'center', gap: 8, padding: 0, margin: '20px 0 12px' }}>
+            <Icon d={showPreview ? I.x : I.edit} size={18} />
+            {showPreview ? 'Скрыть предпросмотр изменений' : `🔍 Показать предпросмотр изменений (${changeCount})`}
+          </button>
+          {showPreview && (
+            <div className="diff-grid">
+              <DiffSection title="Компоненты" items={draft.parts} origItems={original.parts} type="part" onRevert={handleRevertEntity} />
+              <DiffSection title="Дефекты" items={draft.incidents} origItems={original.incidents} type="incident" onRevert={handleRevertEntity} />
+              <DiffSection title="Локации" items={draft.positions} origItems={original.positions} type="position" onRevert={handleRevertEntity} />
+              <LinkDiff draft={draft} original={original} onRevert={handleRevertLink} />
             </div>
           )}
-          <div style={{ marginBottom: 12 }}>
-            <label style={{ display: 'block', fontSize: '0.85rem', color: '#475569', marginBottom: 4 }}>Описание</label>
-            <input type="text" value={modalForm.desc} onChange={e => setModalForm({ ...modalForm, desc: e.target.value })} placeholder="Например, Стойка А" style={inputStyle} />
+        </>
+      )}
+
+      {/* Модалка add/edit/clone */}
+      {modal && (
+        <Modal
+          title={modal.mode === 'add' ? (modal.type === 'part' ? 'Новый компонент' : 'Новый дефект')
+            : modal.mode === 'edit' ? 'Редактировать'
+            : 'Клонировать компонент'}
+          onClose={() => setModal(null)}>
+          {(modal.mode === 'add' || modal.mode === 'clone') && (
+            <div className="field">
+              <label>Код</label>
+              <input 
+                type="text" 
+                className={modalErr ? 'error' : ''}
+                value={modalForm.code} 
+                onChange={e => { setModalForm({ ...modalForm, code: e.target.value }); setModalErr(''); }}
+                placeholder="Например, B3020" 
+                autoFocus 
+              />
+            </div>
+          )}
+          <div className="field">
+            <label>Описание</label>
+            <input 
+              type="text" 
+              className={modalErr && !modalForm.code.trim() ? 'error' : ''}
+              value={modalForm.desc} 
+              onChange={e => { setModalForm({ ...modalForm, desc: e.target.value }); setModalErr(''); }}
+              placeholder="Например, Стойка А" 
+            />
           </div>
           {modal.mode === 'clone' && (
-            <label style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 12, fontSize: '0.9rem' }}>
+            <label style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 12, fontSize: '.9rem', cursor: 'pointer' }}>
               <input type="checkbox" checked={modalForm.cloneWithLinks} onChange={e => setModalForm({ ...modalForm, cloneWithLinks: e.target.checked })} />
               Скопировать дефекты и локации
             </label>
           )}
-          {modalError && <div style={{ color: '#EF4444', fontSize: '0.85rem', marginBottom: 8 }}>{modalError}</div>}
-          <div style={{ display: 'flex', gap: 10, justifyContent: 'flex-end' }}>
-            <button onClick={() => setModal(null)} style={filterButtonStyle(false)}>Отмена</button>
-            <button onClick={handleModalSubmit} style={filterButtonStyle(true)}>Сохранить</button>
+          {modalErr && <div style={{ color: '#EF4444', fontSize: '.85rem', marginBottom: 8, fontWeight: 600 }}>{modalErr}</div>}
+          <div style={{ display: 'flex', gap: 10, justifyContent: 'flex-end', marginTop: 12 }}>
+            <button className="btn btn-ghost" onClick={() => setModal(null)}>Отмена</button>
+            <button className="btn btn-primary" onClick={submitModal}>Сохранить</button>
           </div>
         </Modal>
       )}
 
-      {viewLinksFor && (
-        <LinkManagerModal
-          partCode={viewLinksFor}
-          draftData={draftData}
-          onUpdateDraft={setDraftData}
-          onClose={() => setViewLinksFor(null)}
-        />
+      {/* Модалка связей */}
+      {linkFor && (
+        <LinkManagerModal partCode={linkFor} draftData={draft} onUpdateDraft={setDraft} onClose={() => setLinkFor(null)} />
       )}
 
-      {toast && <Toast key={toast.id} message={toast.message} type={toast.type} onClose={() => setToast(null)} />}
+      {/* Тосты */}
+      <div className="toast-wrap">
+        {toasts.map(t => (
+          <div key={t.id} className={`toast ${t.type}`}>
+            <Icon d={t.type === 'err' ? I.x : t.type === 'warn' ? I.alert : t.type === 'info' ? I.help : I.check} />
+            {t.msg}
+          </div>
+        ))}
+      </div>
     </div>
   );
 }

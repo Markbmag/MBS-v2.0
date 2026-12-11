@@ -22,8 +22,8 @@ export function summarize(rows, configs, model = 'JELAND J6') {
       ...(configs[part.model]?.[part.baseId] ?? configs[part.baseId]),
       shifts: shiftCounts(),
       count: 0,
-      mappedCount: 0,    // <-- ДОБАВЛЕНО: счетчик на карте
-      unmappedCount: 0,  // <-- ДОБАВЛЕНО: счетчик вне карты
+      mappedCount: 0,
+      unmappedCount: 0,
       zones: new Map()
     }));
 
@@ -55,8 +55,9 @@ export function summarize(rows, configs, model = 'JELAND J6') {
 
     const part = byName.get(normalize(row.MODEL) + '/' + normalize(row.PART_NAME));
 
+    // === ГЛАВНЫЙ ФИКС ===
+    // Если детали (Батарея, Сиденье) НЕТ на фото, полностью её игнорируем
     if (!part) {
-      unmapped.push(row);
       continue;
     }
 
@@ -67,12 +68,14 @@ export function summarize(rows, configs, model = 'JELAND J6') {
     const coord = normalizeZone(row.PROBLEM_COORDINATE);
     const match = /^([A-Z])([1-9]\d?)$/.exec(coord);
 
+    // Если деталь ЕСТЬ на фото, но координаты нет — это "Вне бабочки"
     if (!match || match[1].charCodeAt(0) - 64 > part.columns || Number(match[2]) > part.rows) {
-      part.unmappedCount++; // <-- ДОБАВЛЕНО
+      part.unmappedCount++;
       unmapped.push(row);
       continue;
     }
 
+    // Если всё ок — это "На бабочке"
     if (!part.zones.has(coord)) {
       part.zones.set(coord, { part, coord, count: 0, shifts: shiftCounts(), rows: [], types: new Map(), topType: null });
     }
@@ -88,7 +91,7 @@ export function summarize(rows, configs, model = 'JELAND J6') {
       zone.topType = type;
     }
 
-    part.mappedCount++; // <-- ДОБАВЛЕНО
+    part.mappedCount++;
     mapped++;
   }
 
