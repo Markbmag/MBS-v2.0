@@ -19,6 +19,7 @@ function run(command, args, cwd, env = process.env) {
 }
 
 fs.mkdirSync(frontend, {recursive:true});
+for (const dir of ['src', 'e2e', 'tests']) fs.rmSync(path.join(frontend, dir), {recursive:true, force:true});
 fs.cpSync(path.join(ncode, 'frontend'), frontend, {recursive:true, filter: source => !['dist', 'node_modules'].includes(path.basename(source))});
 run(process.execPath, [path.join(root, 'scripts', 'prepare-ncode.mjs')], root);
 

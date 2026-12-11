@@ -153,15 +153,13 @@ router.get(
   '/api/datasets/:id(\\d+)',
   route(async (req, res) => res.json(await dataset(Number(req.params.id)))),
 );
-router.post('/api/datasets', (req, res, next) => {
-  // Older installations can still read files with their existing BI runtime.
-  try {
-    require('@duckdb/node-api');
-  } catch {
-    return next('route');
-  }
-  return route(async (req, res) => res.json(await upload(req)))(req, res, next);
-});
+router.post('/api/datasets', route(async (req,res) => {
+  if (!uploadsAvailable()) throw new RequestError(503, 'File import is unavailable on this server');
+  res.json(await upload(req));
+}));
+function uploadsAvailable() {
+  try { require('@duckdb/node-api'); return true; } catch { return false; }
+}
 router.patch(
   '/api/datasets/:id(\\d+)',
   route(async (req, res) => {
@@ -221,7 +219,7 @@ router.get('/api/limits', (_req, res) =>
     query_max_rows: 10000,
     max_concurrent_queries: 3,
     federation_source_rows: 100000,
-    uploads_enabled: true,
+    uploads_enabled: uploadsAvailable(),
     dataset_max_mb: 100,
     dataset_max_rows: 1000000,
   }),

@@ -4,7 +4,6 @@
 const http = require('http');
 const { WebSocketServer } = require('ws');
 const { app } = require('./app');
-const ncodeBridge = require('./services/ncode-bridge');
 const { handleKanbanWebSocket } = require('./services/kanban-node-ws.cts');
 const { checkHunterwaDatabaseConnection, checkBmsDatabaseConnection, checkDatabaseConnection, checkLesDatabaseConnection, checkNotesDatabaseConnection } = require('./db');
 
@@ -49,13 +48,8 @@ async function startServer() {
     ncodeSockets.handleUpgrade(req, socket, head, (ws) => {
       if (/^\/ncode-api\/ws\/kanban\/\d+$/.test(pathname)) handleKanbanWebSocket(req, ws);
       else if (/^\/ncode-api\/ws\/[^/]+$/.test(pathname)) require('./routes/workspace-search.cts').searchSocket(pathname.split('/').pop(), ws);
-      else ncodeBridge.handleWebSocket(req, ws);
+      else ws.close(1008, 'Unknown endpoint');
     });
-  });
-  process.once('exit', ncodeBridge.stop);
-  for (const signal of ['SIGINT','SIGTERM']) process.once(signal, () => {
-    ncodeBridge.stop();
-    process.exit(0);
   });
   server.listen(PORT, '0.0.0.0', () => {
     console.log(`Server running on http://0.0.0.0:${PORT}`);

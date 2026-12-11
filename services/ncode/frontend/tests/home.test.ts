@@ -86,9 +86,9 @@ describe('menu', () => {
     const inMenu = new Set([...nav.matchAll(/\bto: '([^']+)'/g)].map((m) => m[1]));
     // top-level pages: no parameters, not the index or the catch-all (sub-pages are reached from their section)
     const pages = [...routes.matchAll(/<Route path="([a-z-]+)"/g)].map((m) => `/${m[1]}`).filter((p) => !['/xray'].includes(p));
-    assert.ok(pages.length >= 10, `only ${pages.length} pages found`);
-    for (const page of pages) assert.ok(inMenu.has(page), `${page} is not in the menu`);
-    assert.ok(inMenu.has('/'), 'Home');
+    assert.deepEqual(new Set(pages), new Set(['/search-engine', '/search', '/browse', '/questions', '/datasets', '/dashboards', '/glossary']));
+    assert.deepEqual(inMenu, new Set(pages));
+
   });
 
   test('menu entries are unique and grouped', () => {

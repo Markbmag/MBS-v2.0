@@ -18,7 +18,7 @@ const pool=mysql.createPool({
 });
 
 // Inject only the existing NOTES pool. This keeps the integration test independent
-// from server startup, Python, the Ncode bridge and all other MBS database pools.
+// from server startup and other MBS database pools.
 const dbPath=require.resolve('../src/db');
 require.cache[dbPath]={id:dbPath,filename:dbPath,loaded:true,exports:{notesPool:pool}};
 

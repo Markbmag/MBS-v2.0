@@ -1,5 +1,18 @@
 /** Russian texts: shell. Keys are the exact English texts used in t() / tn(). */
 export const SHELL: Record<string, string> = {
+  "MBS Search": "MBS Поиск",
+  "MBS Kanban": "MBS Канбан",
+  "CSV, Excel, Parquet": "CSV, Excel, Parquet",
+  "Version history": "История версий",
+  "Current version": "Текущая версия",
+  "Could not load": "Не удалось загрузить",
+  "No cards yet": "Карточек пока нет",
+  "Saved questions": "Сохранённые запросы",
+  "Upload CSV, Excel or Parquet files.": "Загрузка файлов CSV, Excel и Parquet.",
+  'The path is on the machine where the MBS backend runs. The file is opened read-only.': 'Укажите путь на сервере MBS. Файл откроется для чтения.',
+  'MBS will forget this connection and its saved password. Your database itself is not touched.': 'MBS удалит настройки подключения и сохранённый пароль. Данные в базе сохранятся.',
+  'Saved dashboards and their version history.': 'Сохранённые дашборды и история их версий.',
+  'No saved dashboards.': 'Сохранённых дашбордов пока нет.',
   'Home': 'Главная',
   'Search': 'Поиск',
   'Browse': 'Обзор',

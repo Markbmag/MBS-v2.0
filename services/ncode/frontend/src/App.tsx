@@ -1,6 +1,5 @@
-import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Button, Flex, Spinner, Text } from '@chakra-ui/react';
-import { Route, Routes, useLocation } from 'react-router-dom';
 import axios from 'axios';
 import { getToken, http, setToken, UNAUTHORIZED_EVENT } from './api';
 import type { User } from './api';
@@ -10,25 +9,7 @@ import { AppRoutes } from './routes';
 import { WorkspaceProvider } from './workspace/WorkspaceProvider';
 import { t, tn } from './i18n/index.ts';
 
-// Public links and embeds (M8) open without signing in.
-const PublicPage = lazy(() => import('./public/PublicPage'));
-const SHARED = /^\/(public|embed)\//;
-
-function SharedApp() {
-  return (
-    <Suspense fallback={<Flex minH="100vh" align="center" justify="center"><Spinner color="brand.300" size="xl" /></Flex>}>
-      <Routes>
-        <Route path="/public/:token" element={<PublicPage mode="public" />} />
-        <Route path="/embed/:token" element={<PublicPage mode="embed" />} />
-      </Routes>
-    </Suspense>
-  );
-}
-
-function App() {
-  const shared = SHARED.test(useLocation().pathname);
-  return shared ? <SharedApp /> : <SignedInApp />;
-}
+const App = SignedInApp;
 
 const EMBEDDED_MBS = import.meta.env.VITE_MBS_EMBEDDED === '1';
 

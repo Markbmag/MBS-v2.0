@@ -1,22 +1,21 @@
 import { useState } from 'react';
 import {
-  Badge, Box, Button, Flex, FormControl, FormHelperText, FormLabel, IconButton, Input, InputGroup, InputLeftElement, Link, Menu, MenuButton,
-  MenuDivider, MenuItem, MenuList, Skeleton, Text, Textarea, VStack, useDisclosure, useToast,
+  Badge, Box, Button, Flex, FormControl, FormHelperText, FormLabel, IconButton, Input, InputGroup, InputLeftElement, Link,
+  Skeleton, Text, Textarea, VStack, useDisclosure, useToast,
 } from '@chakra-ui/react';
 import { Link as RouterLink, useNavigate, useSearchParams } from 'react-router-dom';
 import { apiErrorMessage } from '../api';
 import { PageHeader } from '../components/PageHeader';
-import { ArchiveIcon, CopyIcon, FolderIcon, LayoutIcon, MoreIcon, PlusIcon, SearchIcon, StarIcon } from '../icons';
+import { LayoutIcon, PlusIcon, SearchIcon, StarIcon } from '../icons';
 import { useCollections } from '../library/api';
-import { CollectionPicker, DialogShell, MoveDialog } from '../library/dialogs';
-import { VerifiedBadge, VerifyMenuItem } from '../library/VerifiedBadge';
+import { CollectionPicker, DialogShell } from '../library/dialogs';
+import { VerifiedBadge } from '../library/VerifiedBadge';
 import { dashboards, useDashboards } from '../dashboards/api';
 import type { DashboardSummary } from '../dashboards/types';
 import { localDateText } from '../viz/format';
 import { t } from '../i18n/index.ts';
 import { LoadError } from '../components/LoadError';
 import { InlineHint } from '../components/InlineHint';
-import { TemplateDialog } from '../templates/TemplateDialog';
 
 function ago(ts: number): string {
   const s = Date.now() / 1000 - ts;
@@ -31,7 +30,6 @@ function ago(ts: number): string {
 export default function DashboardsPage() {
   const [text, setText] = useState('');
   const create = useDisclosure();
-  const fromTemplate = useDisclosure(); // M15: ready-made manufacturing dashboards
   const query = text.trim();
   const favorites = useDashboards({ favorites: true });
   const all = useDashboards({ q: query || undefined, limit: 200 });
@@ -39,12 +37,9 @@ export default function DashboardsPage() {
     <VStack align="stretch" spacing={5}>
       <PageHeader
         title={t('Dashboards')}
-        subtitle={t('Saved questions, text and headings on one page, with shared filters.')}
+        subtitle={t('Saved dashboards and their version history.')}
         actions={
           <Flex gap={2} wrap="wrap">
-            <Button size="sm" variant="outline" leftIcon={<LayoutIcon boxSize={4} />} onClick={fromTemplate.onOpen} data-testid="new-from-template">
-              {t('From a template')}
-            </Button>
             <Button size="sm" variant="brand" leftIcon={<PlusIcon boxSize={4} />} onClick={create.onOpen} data-testid="new-dashboard">
               {t('New dashboard')}
             </Button>
@@ -75,14 +70,13 @@ export default function DashboardsPage() {
         {all.data?.length === 0 && !query && (
           <InlineHint
             icon={<LayoutIcon boxSize={4} />}
-            example={t('“Line output this week”: three saved questions side by side, with one date filter on top.')}
             action={
               <Button size="sm" variant="brand" leftIcon={<PlusIcon boxSize={4} />} onClick={create.onOpen}>
                 {t('New dashboard')}
               </Button>
             }
           >
-            {t('No dashboards yet. A dashboard puts saved questions on one page that everyone reads the same way.')}
+            {t('No saved dashboards.')}
           </InlineHint>
         )}
         {all.data?.map((d) => (
@@ -90,7 +84,6 @@ export default function DashboardsPage() {
         ))}
       </Panel>
       <NewDashboardDialog isOpen={create.isOpen} onClose={create.onClose} />
-      <TemplateDialog isOpen={fromTemplate.isOpen} onClose={fromTemplate.onClose} />
     </VStack>
   );
 }
@@ -117,8 +110,7 @@ function Empty({ children }: { children: React.ReactNode }) {
 /** One dashboard in a list (also used by the Library). */
 export function DashboardRow({ d, showCollection = false }: { d: DashboardSummary; showCollection?: boolean }) {
   const toast = useToast();
-  const navigate = useNavigate();
-  const move = useDisclosure();
+
   const act = async (what: string, fn: () => Promise<unknown>) => {
     try {
       await fn();
@@ -150,27 +142,6 @@ export function DashboardRow({ d, showCollection = false }: { d: DashboardSummar
         icon={<StarIcon boxSize={4} fill={d.favorite ? 'currentColor' : 'none'} />}
         onClick={() => void act(t('Could not change favourites'), () => dashboards.favorite(d.id, !d.favorite))}
       />
-      <Menu isLazy placement="bottom-end">
-        <MenuButton as={IconButton} aria-label={t('Actions for {name}', { name: d.name })} size="xs" variant="ghost" icon={<MoreIcon boxSize={4} />} />
-        <MenuList fontSize="sm">
-          <MenuItem icon={<CopyIcon boxSize={4} />} onClick={() => void act(t('Could not duplicate'), async () => navigate(`/dashboards/${(await dashboards.duplicate(d.id)).id}`))}>
-            {t('Duplicate')}
-          </MenuItem>
-          <VerifyMenuItem kind="dashboard" id={d.id} verified={d.verified} />
-          {d.access === 'edit' && (
-            <>
-              <MenuItem icon={<FolderIcon boxSize={4} />} onClick={move.onOpen}>
-                {t('Move…')}
-              </MenuItem>
-              <MenuDivider />
-              <MenuItem icon={<ArchiveIcon boxSize={4} />} onClick={() => void act(t('Could not archive'), () => dashboards.update(d.id, { archived: true }))}>
-                {t('Archive')}
-              </MenuItem>
-            </>
-          )}
-        </MenuList>
-      </Menu>
-      <MoveDialog isOpen={move.isOpen} onClose={move.onClose} title={t('Move “{name}”', { name: d.name })} current={d.collection_id} onMove={(target) => dashboards.update(d.id, { collection_id: target as number })} />
     </Flex>
   );
 }
@@ -196,7 +167,7 @@ function NewDashboardForm({ onClose, collectionId }: { onClose: () => void; coll
       canSubmit={name.trim() !== '' && collection !== null}
       onSubmit={async () => {
         const d = await dashboards.create({ name: name.trim(), description: description.trim() || null, collection_id: collection });
-        navigate(`/dashboards/${d.id}?edit=1`);
+        navigate(`/dashboards/${d.id}`);
       }}
     >
       <FormControl isRequired>

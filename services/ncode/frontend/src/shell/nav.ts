@@ -1,7 +1,7 @@
 import type { ComponentType } from 'react';
 import type { IconProps } from '@chakra-ui/react';
 import {
-  BellIcon, BookIcon, ChartIcon, CodeIcon, FolderIcon, HomeIcon, LayoutIcon, MergeIcon, SearchIcon, ShieldIcon, TableIcon, UploadIcon,
+  BookIcon, HomeIcon, LayoutIcon, SearchIcon, TableIcon, UploadIcon,
 } from '../icons';
 import { t } from '../i18n/index.ts';
 
@@ -33,7 +33,7 @@ export const NAV_GROUPS: NavGroup[] = [
   {
     id: 'home',
     label: null,
-    items: [{ to: '/', label: t('Home'), icon: HomeIcon, end: true, hint: t('Where to start: your dashboards and what you opened last.') }],
+    items: [{ to: '/search-engine', label: t('Home'), icon: HomeIcon, end: true, hint: t('Where to start: your dashboards and what you opened last.') }],
   },
   {
     id: 'lookup',
@@ -48,26 +48,21 @@ export const NAV_GROUPS: NavGroup[] = [
     id: 'answer',
     label: t('Answer questions'),
     items: [
-      { to: '/questions', label: t('New question'), icon: ChartIcon, end: true, hint: t('Build questions without SQL: join, filter, group and chart.') },
-      { to: '/sql', label: t('SQL editor'), icon: CodeIcon, sub: true, hint: t('Write read-only SQL with autocomplete and safe limits.') },
-      { to: '/combine', label: t('Combine sources'), icon: MergeIcon, sub: true, hint: t('Join results from several databases and uploaded files.') },
-      { to: '/datasets', label: t('Uploads'), icon: UploadIcon, hint: t('Upload CSV, Excel or Parquet files and query them like tables.') },
+      { to: '/datasets', label: t('Uploads'), icon: UploadIcon, hint: t('Upload CSV, Excel or Parquet files.') },
     ],
   },
   {
     id: 'share',
     label: t('Saved and shared'),
     items: [
-      { to: '/dashboards', label: t('Dashboards'), icon: LayoutIcon, hint: t('Every dashboard you can open: questions on one page, with shared filters.') },
-      { to: '/library', label: t('Library'), icon: FolderIcon, hint: t('Everything saved, by collection: questions, dashboards and files, and who can see them.') },
-      { to: '/subscriptions', label: t('Subscriptions'), icon: BellIcon, hint: t('Reports and alerts sent by email, Slack, Teams or Telegram on a schedule.') },
+      { to: '/questions', label: t('Saved questions'), icon: BookIcon, hint: t('Version history') },
+      { to: '/dashboards', label: t('Dashboards'), icon: LayoutIcon, hint: t('Saved dashboards and their version history.') },
     ],
   },
   {
     id: 'admin',
     label: null,
     items: [
-      { to: '/admin', label: t('Admin'), icon: ShieldIcon, adminOnly: true, hint: t('Databases, the data model, people and groups, delivery, audit log and backups.') },
     ],
   },
 ];

@@ -42,13 +42,13 @@ test('a task made from a photo is named after the time', () => {
 test('Kanban and Search & BI are two home-screen apps', () => {
   const kanban = identityOf('kanban');
   const bi = identityOf('bi');
-  assert.equal(kanban.manifest, '/kanban.webmanifest');
-  assert.equal(bi.manifest, '/manifest.webmanifest');
+  assert.equal(kanban.manifest, '/ncode/kanban.webmanifest');
+  assert.equal(bi.manifest, '/ncode/manifest.webmanifest');
   for (const id of [kanban, bi]) {
-    const manifest = JSON.parse(readFileSync(`public${id.manifest}`, 'utf8')) as { start_url: string; display: string; icons: { src: string; sizes: string; purpose: string }[] };
+    const manifest = JSON.parse(readFileSync(`public${id.manifest.slice(6)}`, 'utf8')) as { start_url: string; display: string; icons: { src: string; sizes: string; purpose: string }[] };
     assert.equal(manifest.display, 'standalone');
-    assert.ok(existsSync(`public${id.icon}`), id.icon);
-    for (const icon of manifest.icons) assert.ok(existsSync(`public${icon.src}`), icon.src);
+    assert.ok(existsSync(`public${id.icon.slice(6)}`), id.icon);
+    for (const icon of manifest.icons) assert.ok(existsSync(`public${icon.src.slice(6)}`), icon.src);
     assert.deepEqual([...new Set(manifest.icons.map((i) => i.sizes))].sort(), ['192x192', '512x512']);
     assert.ok(manifest.icons.some((i) => i.purpose === 'maskable'));
   }
@@ -62,7 +62,7 @@ test('Kanban and Search & BI are two home-screen apps', () => {
 function loadWorker() {
   const handlers: Record<string, (event: unknown) => void> = {};
   const self = { location: { origin: 'https://ncode.example' }, addEventListener: (type: string, fn: (event: unknown) => void) => (handlers[type] = fn) };
-  const saved = new Map<string, unknown>([['/', 'the saved app page']]);
+  const saved = new Map<string, unknown>([['/ncode/', 'the saved app page']]);
   const cache = { match: async (key: unknown) => saved.get(typeof key === 'string' ? key : (key as { url: string }).url), put: async () => undefined, keys: async () => [], delete: async () => true };
   const caches = { open: async () => cache, keys: async () => [], delete: async () => true };
   runInNewContext(readFileSync('public/sw.js', 'utf8'), { self, caches, fetch: () => Promise.reject(new Error('offline')), URL, Response, setTimeout, Promise });
@@ -77,12 +77,12 @@ test('the service worker keeps the app, never the data', async () => {
   const fetchVia = loadWorker();
   // without a connection a page address still opens the app
   assert.equal(await fetchVia('https://ncode.example/kanban/b/3', { mode: 'navigate' }), 'the saved app page');
-  assert.notEqual(await fetchVia('https://ncode.example/assets/index-abc123.js'), null);
-  assert.notEqual(await fetchVia('https://ncode.example/icons/kanban-192.png'), null);
-  assert.notEqual(await fetchVia('https://ncode.example/kanban.webmanifest'), null);
+  assert.notEqual(await fetchVia('https://ncode.example/ncode/assets/index-abc123.js'), null);
+  assert.notEqual(await fetchVia('https://ncode.example/ncode/icons/kanban-192.png'), null);
+  assert.notEqual(await fetchVia('https://ncode.example/ncode/kanban.webmanifest'), null);
   // data and live updates always come from the server: the worker does not answer
-  for (const url of ['https://ncode.example/api/kanban/boards', 'https://ncode.example/api/kanban/attachments/4', 'https://ncode.example/ws/kanban/3', 'https://fonts.googleapis.com/css2?family=Inter']) {
+  for (const url of ['https://ncode.example/ncode-api/api/kanban/boards', 'https://ncode.example/ncode-api/api/kanban/attachments/4', 'https://ncode.example/ncode-api/ws/kanban/3', 'https://fonts.googleapis.com/css2?family=Inter']) {
     assert.equal(await fetchVia(url), null, url);
   }
-  assert.equal(await fetchVia('https://ncode.example/assets/x.js', { method: 'POST' }), null);
+  assert.equal(await fetchVia('https://ncode.example/ncode/assets/x.js', { method: 'POST' }), null);
 });

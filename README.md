@@ -22,10 +22,8 @@ server/
   src/app.js       Express app and middleware
   src/db.js        database pools and connection checks
   src/config/      page passwords
-  src/services/    OPC UA polling and the internal Ncode IPC runtime
+  src/services/    OPC UA polling, Kanban and search services
   src/routes/      API routes by page/topic (DRR checkpoints under routes/drr/)
-  workspace_app.py embedded Ncode ASGI app, using NOTES for Kanban and app data
-  ncode_bridge.py  internal stdin/stdout adapter; no separate HTTP listener
   src/lib/         helpers shared by several modules
   uploads/         stored photos (created at start)
 ```
@@ -60,9 +58,8 @@ Kanban (`/kanban`) и поиск по слову (`/search`, вход через
 
 Kanban хранит общие доски и карточки в таблицах `mbs_kanban_*` базы `NOTES`. Для новой установки структура рабочих сервисов находится в `server/sql/notes-workspaces.sql`. Поиск читает источники MySQL, настроенные в `server/.env`, и записывает историю в `NOTES.mbs_audit_log`.
 
-Через TypeScript также работают чтение сохранённых вопросов и макетов дашбордов, избранное, загрузка CSV, Excel и Parquet. Загрузка использует пакет `@duckdb/node-api` в отдельном рабочем потоке Node.js. Если системный модуль DuckDB недоступен, импорт обслуживает прежний BI-сервис.
+Через TypeScript также работают чтение сохранённых вопросов и макетов дашбордов, избранное, загрузка CSV, Excel и Parquet. Загрузка использует пакет `@duckdb/node-api` в отдельном рабочем потоке Node.js. Доступность импорта зависит от нативного модуля DuckDB для платформы сервера.
 
-Расширенные BI-модули, включая редактор SQL, конструктор запросов, объединение источников и вычисления на карточках дашбордов, пока используют Python 3.11+ через внутренний IPC. Сервер запускает этот процесс при первом обращении к соответствующему API.
 
 ## Monitoring and backup
 

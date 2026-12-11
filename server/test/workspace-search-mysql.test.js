@@ -28,12 +28,6 @@ test(
     process.env.MBS_WORKSPACE_PASSWORD = randomUUID();
     const dbPath = require.resolve('../src/db');
     require.cache[dbPath] = { id: dbPath, filename: dbPath, loaded: true, exports: { notesPool: local } };
-    const bridge = require('../src/services/ncode-bridge');
-    let fallback = 0;
-    bridge.httpMiddleware = (_req, res) => {
-      fallback++;
-      res.sendStatus(501);
-    };
     const { app } = require('../src/app');
     const { authorized } = require('../src/middleware/workspace-access');
     const { searchSocket } = require('../src/routes/workspace-search.cts');
@@ -283,6 +277,6 @@ test(
         }
       }
     });
-    assert.equal(fallback, 0, 'native routes must not load Python');
+    assert.equal((await api('/api/query/sql', {method:'POST', body:'{}'})).status,404);
   },
 );
