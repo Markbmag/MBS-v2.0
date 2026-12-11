@@ -1,5 +1,5 @@
 import type { RowDataPacket } from 'mysql2/promise';
-import { schema, pool, textColumn } from './workspace-search.cts';
+import { schema, pool, textColumn, RequestError } from './workspace-search.cts';
 import type { Key, Column } from './workspace-search.cts';
 const json = (v: unknown) => (typeof v === 'string' ? JSON.parse(v) : v);
 export async function tableNames(key: Key) {
@@ -137,4 +137,104 @@ export async function describe(key: Key) {
       }),
     })),
   };
+}
+
+type ValueColumn = {
+  name: string;
+  type: string;
+  db_type: string;
+  label_column?: string;
+  suggested_label?: string;
+};
+type ValueTable = { name: string; columns: ValueColumn[] };
+const cache = new Map<
+  string,
+  { time: number; data: { values: Record<string, unknown>[]; label: unknown; truncated: boolean } }
+>();
+export async function columnValues(
+  key: Key,
+  tableName: string,
+  columnName: string,
+  phrase: string,
+  limit: number,
+) {
+  if (!Number.isInteger(limit) || limit < 1 || limit > 1000 || phrase.length > 200)
+    throw new RequestError(422, 'Invalid value list request');
+  const graph = await describe(key);
+  const named = <T extends { name: string }>(items: T[], n: string) =>
+    items.find((i) => i.name === n) ?? items.find((i) => i.name.toLowerCase() === n.toLowerCase());
+  const table = named(graph.tables as ValueTable[], tableName),
+    col = table && named(table.columns, columnName);
+  if (!col) throw new RequestError(404, 'Unknown table or column');
+  if (!['number', 'string', 'boolean', 'unknown'].includes(col.type))
+    throw new RequestError(400, 'This column does not support a list of values');
+  const fk = graph.relationships.find(
+    (r) => r.from_table === table.name && r.from_columns.length === 1 && r.from_columns[0] === col.name,
+  );
+  const to = fk ? named(graph.tables as ValueTable[], fk.to_table) : undefined;
+  const target = to && fk && named(to.columns, fk.to_columns[0]);
+  const labelName = col.label_column || col.suggested_label;
+  const labelCol = labelName && to ? named(to.columns, labelName) : undefined;
+  const link =
+    target && labelCol && target.name !== labelCol.name
+      ? { table: to.name, key: target.name, label: labelCol.name }
+      : null;
+  const cacheKey = JSON.stringify([key, table.name, col.name, phrase, limit, link]);
+  const hit = cache.get(cacheKey);
+  if (hit && Date.now() - hit.time < 60000) return { ...hit.data, cached: true };
+  const ident = (s: string) => '`' + s.replaceAll('`', '``') + '`';
+  const expr = 'src.' + ident(col.name),
+    label = link ? 'ref.' + ident(link.label) : null;
+  const conditions: string[] = [],
+    params: string[] = [];
+  if (phrase) {
+    const pattern = '%' + phrase.replace(/[!%_]/g, '!$&') + '%';
+    if (['string', 'unknown'].includes(col.type)) {
+      conditions.push('LOWER(' + expr + ") LIKE LOWER(?) ESCAPE '!'");
+      params.push(pattern);
+    } else if (col.type === 'number' && /^[+-]?(?:\d+(?:[.,]\d*)?|[.,]\d+)(?:[eE][+-]?\d+)?$/.test(phrase)) {
+      conditions.push(expr + '=?');
+      params.push(phrase.replace(',', '.'));
+    }
+    if (label && ['string', 'unknown'].includes(labelCol.type)) {
+      conditions.push('LOWER(' + label + ") LIKE LOWER(?) ESCAPE '!'");
+      params.push(pattern);
+    }
+    if (!conditions.length) return { values: [], label: link, truncated: false, cached: false };
+  }
+  const valueExpr = col.db_type.toLowerCase().startsWith('bigint') ? 'CAST(' + expr + ' AS CHAR)' : expr;
+  const sql =
+    'SELECT /*+ MAX_EXECUTION_TIME(20000) */ ' +
+    valueExpr +
+    ' AS value,' +
+    (label ? label + ' AS label,' : '') +
+    'COUNT(*) AS count FROM ' +
+    ident(table.name) +
+    ' src ' +
+    (link ? 'LEFT JOIN ' + ident(link.table) + ' ref ON ' + expr + '=ref.' + ident(link.key) : '') +
+    ' WHERE ' +
+    expr +
+    ' IS NOT NULL' +
+    (conditions.length ? ' AND (' + conditions.join(' OR ') + ')' : '') +
+    ' GROUP BY ' +
+    expr +
+    (label ? ',' + label : '') +
+    ' ORDER BY count DESC,' +
+    expr +
+    ' ASC LIMIT ' +
+    (limit + 1);
+  const [values] = await pool(key).execute<RowDataPacket[]>(sql, params);
+  const data = {
+    values: values.slice(0, limit).map((r) => ({ ...r, count: Number(r.count) })),
+    label: link,
+    truncated: values.length > limit,
+  };
+  if (cache.size >= 256) cache.delete(cache.keys().next().value);
+  if (Buffer.byteLength(JSON.stringify(data)) <= 65536) cache.set(cacheKey, { time: Date.now(), data });
+  if (!phrase)
+    await pool('NOTES').execute(
+      "INSERT INTO mbs_audit_log(ts,username,action,connection,phrase,status) VALUES (?,'MBS','values',?,?,'ok')",
+      [Date.now() / 1000, key, (table.name + '.' + col.name).slice(0, 200)],
+    );
+  return { ...data, cached: false };
 }

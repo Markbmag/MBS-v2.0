@@ -87,6 +87,14 @@ test(
       (t) => t.name === table,
     ).columns;
     assert.ok(columns.some((c) => c.name === 'title' && c.type === 'string'));
+    const valueUrl =
+      '/api/connections/NOTES/values?table=' + table + '&column=title&q=' + encodeURIComponent('_10%');
+    const choices = await (await api(valueUrl)).json();
+    assert.equal(
+      choices.values.reduce((sum, r) => sum + r.count, 0),
+      2,
+    );
+    assert.equal((await (await api(valueUrl)).json()).cached, true);
     async function search(opts) {
       phrases.push(opts.phrase);
       const response = await api('/api/search', {

@@ -1,6 +1,6 @@
 import { collectionList, datasets, dataset, upload, changeDataset } from '../services/workspace-datasets.cts';
 import { glossary, metrics } from '../services/workspace-glossary.cts';
-import { describe, tableNames as names } from '../services/workspace-schema.cts';
+import { columnValues, describe, tableNames as names } from '../services/workspace-schema.cts';
 import { home, prefs, updatePrefs, listItems, openItem, favorite } from '../services/workspace-catalog.cts';
 import express = require('express');
 import type { Request, Response } from 'express';
@@ -142,6 +142,20 @@ router.patch(
 router.delete(
   '/api/datasets/:id(\\d+)',
   route(async (req, res) => res.json(await changeDataset(Number(req.params.id), null))),
+);
+router.get(
+  '/api/connections/:key/values',
+  route(async (req, res) =>
+    res.json(
+      await columnValues(
+        source(req.params.key),
+        String(req.query.table ?? ''),
+        String(req.query.column ?? ''),
+        String(req.query.q ?? '').trim(),
+        Number(req.query.limit ?? 200),
+      ),
+    ),
+  ),
 );
 router.get('/api/auth/me', (_req, res) => res.json({ username: 'MBS', role: 'user', email: null }));
 router.get('/api/engines', (_req, res) =>
