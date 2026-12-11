@@ -187,7 +187,7 @@ export async function upload(req: Request) {
     file = 'ds_' + uid + '.parquet',
     src = path.join(directory, 'upload_' + uid + ext),
     target = path.join(directory, file);
-  let committed = false;
+  let removeUnregisteredFile = true;
   try {
     await fs.mkdir(directory, { recursive: true });
     await fs.writeFile(src, req.body, { flag: 'wx' });
@@ -201,14 +201,14 @@ export async function upload(req: Request) {
       number_format,
       sheet: typeof q.sheet === 'string' ? q.sheet : undefined,
     });
-    need(await collections(), collectionId, true);
     const conn = await db().getConnection();
     let id: number;
     try {
       await conn.beginTransaction();
+      need(await collections(false, conn), collectionId, true);
       const now = Date.now() / 1000;
       const [r] = await conn.execute<ResultSetHeader>(
-        "INSERT INTO mbs_datasets(name,description,collection_id,owner_id,archived,file,\x60columns\x60,row_count,size_bytes,source_name,source_format,created_at,updated_at,updated_by) VALUES (?,?,?,1,0,?,?,?,?,?,?,?,?,'MBS')",
+        "INSERT INTO mbs_datasets(name,description,collection_id,owner_id,archived,file,`columns`,row_count,size_bytes,source_name,source_format,created_at,updated_at,updated_by) VALUES (?,?,?,1,0,?,?,?,?,?,?,?,?,'MBS')",
         [
           label,
           description,
@@ -229,8 +229,9 @@ export async function upload(req: Request) {
         'dataset_upload',
         filename + ' -> dataset ' + id + ' (' + result.row_count + ' rows)',
       );
+      // A lost connection can hide a successful COMMIT. Preserve its Parquet file.
+      removeUnregisteredFile = false;
       await conn.commit();
-      committed = true;
     } catch (e) {
       await conn.rollback();
       throw e;
@@ -242,7 +243,7 @@ export async function upload(req: Request) {
     jobs--;
     await fs.rm(src, { force: true });
     await fs.rm(src + '.utf8.csv', { force: true });
-    if (!committed) await fs.rm(target, { force: true });
+    if (removeUnregisteredFile) await fs.rm(target, { force: true });
   }
 }
 export async function changeDataset(id: number, changes: Record<string, unknown> | null) {
@@ -254,7 +255,7 @@ export async function changeDataset(id: number, changes: Record<string, unknown>
       id,
     ]);
     const r = rows[0],
-      ac = await collections(true);
+      ac = await collections(true, conn);
     if (!r || !ac.has(r.collection_id)) throw new RequestError(404, 'Dataset not found');
     need(ac, r.collection_id, true);
     if (changes === null) {

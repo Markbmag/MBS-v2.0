@@ -1,4 +1,4 @@
-import type { RowDataPacket } from 'mysql2/promise';
+import type { Pool, RowDataPacket } from 'mysql2/promise';
 import { RequestError, pool } from './workspace-search.cts';
 
 const steps = ['open_dashboard', 'change_filter', 'find_record', 'ask_question', 'save_question'];
@@ -56,10 +56,10 @@ export async function updatePrefs(change: (before: Record<string, unknown>) => R
     conn.release();
   }
 }
-export async function collections(includeArchived = false) {
-  const [all, grants] = await Promise.all([
-    rows('SELECT * FROM mbs_collections'),
-    rows('SELECT collection_id,user_id,role,level FROM mbs_permissions'),
+export async function collections(includeArchived = false, reader: Pick<Pool, 'query'> = pool('NOTES')) {
+  const [[all], [grants]] = await Promise.all([
+    reader.query<RowDataPacket[]>('SELECT * FROM mbs_collections'),
+    reader.query<RowDataPacket[]>('SELECT collection_id,user_id,role,level FROM mbs_permissions'),
   ]);
   const byId = new Map(all.map((c) => [c.id, c]));
   const visible = new Map<

@@ -306,6 +306,18 @@ router.get(
         s = "'" + s;
       return /["\r\n]/.test(s) || s.includes(delimiter) ? '"' + s.replaceAll('"', '""') + '"' : s;
     };
+    await selectRows(
+      key,
+      name,
+      columns,
+      filter,
+      1,
+      0,
+      String(req.query.sort ?? ''),
+      req.query.desc === 'true',
+      true,
+    );
+    await audit(key, 'export', name, filter.phrase);
     const conn = await pool(key).getConnection();
     try {
       await conn.query('START TRANSACTION WITH CONSISTENT SNAPSHOT, READ ONLY');
@@ -324,7 +336,6 @@ router.get(
           conn,
         );
         if (!offset) {
-          await audit(key, 'export', name, filter.phrase);
           res.type('text/csv').attachment(name.replace(/[^A-Za-z0-9._-]/g, '_') + '.csv');
           res.write('\ufeff' + page.columns.map(field).join(delimiter) + '\r\n');
         }
