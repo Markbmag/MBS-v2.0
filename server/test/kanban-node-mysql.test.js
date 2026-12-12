@@ -22,11 +22,11 @@ const pool=mysql.createPool({
 const dbPath=require.resolve('../src/db');
 require.cache[dbPath]={id:dbPath,filename:dbPath,loaded:true,exports:{notesPool:pool}};
 
-const kanban=require('../src/services/kanban-node.cts');
-const store=require('../src/services/kanban-node-store.cts');
-const cards=require('../src/services/kanban-node-cards.cts');
-const files=require('../src/services/kanban-node-attachments.cts');
-const extras=require('../src/services/kanban-node-extras.cts');
+const kanban=require('../src/services/kanban/kanban-node.cts');
+const store=require('../src/services/kanban/kanban-node-store.cts');
+const cards=require('../src/services/kanban/kanban-node-cards.cts');
+const files=require('../src/services/kanban/kanban-node-attachments.cts');
+const extras=require('../src/services/kanban/kanban-node-extras.cts');
 
 test('Node Kanban persists boards, cards, recurrence, checklist, comments and files in NOTES',async()=>{
   await kanban.assertSchema(true);

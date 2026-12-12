@@ -1,11 +1,11 @@
 'use strict';
 
 const express=require('express');
-const boards=require('../services/kanban-node-store.cts');
-const cards=require('../services/kanban-node-cards.cts');
-const extras=require('../services/kanban-node-extras.cts');
-const attachments=require('../services/kanban-node-attachments.cts');
-const {assertSchema,KanbanError}=require('../services/kanban-node.cts');
+const boards=require('../services/kanban/kanban-node-store.cts');
+const cards=require('../services/kanban/kanban-node-cards.cts');
+const extras=require('../services/kanban/kanban-node-extras.cts');
+const attachments=require('../services/kanban/kanban-node-attachments.cts');
+const {assertSchema,KanbanError}=require('../services/kanban/kanban-node.cts');
 
 const router=express.Router();
 const XLSX='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';

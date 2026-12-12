@@ -1,6 +1,6 @@
-import { collectionList, datasets, dataset, upload, changeDataset } from '../services/workspace-datasets.cts';
-import { glossary, metrics } from '../services/workspace-glossary.cts';
-import { columnValues, describe, tableNames as names } from '../services/workspace-schema.cts';
+import { collectionList, datasets, dataset, upload, changeDataset } from '../services/search/workspace-datasets.cts';
+import { glossary, metrics } from '../services/search/workspace-glossary.cts';
+import { columnValues, describe, tableNames as names } from '../services/search/workspace-schema.cts';
 import {
   home,
   prefs,
@@ -10,7 +10,7 @@ import {
   favorite,
   itemHistory,
   createDashboard,
-} from '../services/workspace-catalog.cts';
+} from '../services/search/workspace-catalog.cts';
 import express = require('express');
 import type { Request, Response } from 'express';
 import type { WebSocket } from 'ws';
@@ -26,8 +26,8 @@ import {
   createTask,
   getTask,
   selectRows,
-} from '../services/workspace-search.cts';
-import type { Key } from '../services/workspace-search.cts';
+} from '../services/search/workspace-search.cts';
+import type { Key } from '../services/search/workspace-search.cts';
 
 export const router = express.Router();
 type Handler = (req: Request, res: Response) => Promise<unknown>;
