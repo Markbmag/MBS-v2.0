@@ -182,6 +182,10 @@ export default function HoldsSgpPage() {
   const [summaryData, setSummaryData] = useState(null);
   const [summaryError, setSummaryError] = useState(null);
 
+  // Стейты для Аналитики СГП
+  const [warehouseStats, setWarehouseStats] = useState(null);
+  const [warehouseStatsLoading, setWarehouseStatsLoading] = useState(false);
+
   // Модалка VIN (Ретроспектива)
   const [showVinModal, setShowVinModal] = useState(false);
   const [vinModalTitle, setVinModalTitle] = useState('');
@@ -193,7 +197,7 @@ export default function HoldsSgpPage() {
   const [modelVinsTitle, setModelVinsTitle] = useState('');
   const [modelVinsList, setModelVinsList] = useState([]);
   const [modelVinsLoading, setModelVinsLoading] = useState(false);
-  const [modelVinsSort, setModelVinsSort] = useState({ field: null, direction: 'desc' }); // Стейт сортировки
+  const [modelVinsSort, setModelVinsSort] = useState({ field: null, direction: 'desc' }); 
 
   // Блокировка скролла при открытых модалках
   useEffect(() => {
@@ -239,6 +243,21 @@ export default function HoldsSgpPage() {
       setError('Нет данных');
     } finally {
       setLoading(false);
+    }
+  };
+
+  const fetchWarehouseStats = async () => {
+    setWarehouseStatsLoading(true);
+    try {
+      const res = await fetch(`${API_BASE}/api/holds-sgp-warehouse-analytics`);
+      if (res.ok) {
+        const json = await res.json();
+        setWarehouseStats(json);
+      }
+    } catch (err) {
+      console.error('Ошибка загрузки аналитики склада:', err);
+    } finally {
+      setWarehouseStatsLoading(false);
     }
   };
 
@@ -322,7 +341,12 @@ export default function HoldsSgpPage() {
   };
 
   useEffect(() => { fetchData(); }, []);
-  useEffect(() => { if (activeTab === 'analytics') { loadRetrospective(); } }, [activeTab]);
+  useEffect(() => { 
+    if (activeTab === 'analytics') { 
+      loadRetrospective(); 
+      fetchWarehouseStats();
+    } 
+  }, [activeTab]);
   useEffect(() => { if (activeTab === 'analytics') { loadTrends(); } }, [chartPeriod, chartCount, chartFromDate, chartToDate, chartModel, activeTab]);
 
   // Обработчик для ретроспективы (ячейки с цифрами)
@@ -370,7 +394,7 @@ export default function HoldsSgpPage() {
     setShowModelVinsModal(true);
     setModelVinsLoading(true);
     setModelVinsList([]);
-    setModelVinsSort({ field: null, direction: 'desc' }); // Сброс сортировки
+    setModelVinsSort({ field: null, direction: 'desc' });
 
     try {
       const params = new URLSearchParams({
@@ -946,6 +970,94 @@ export default function HoldsSgpPage() {
               })}
             </div>
           </div>
+
+                    {/* НОВЫЙ БЛОК: АНАЛИТИКА СГП */}
+          <div style={cardStyle}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 20 }}>
+              <h2 style={{ fontSize: 20, fontWeight: 700, color: '#1F2937', margin: 0 }}>📊 Аналитика СГП</h2>
+              <button style={refreshButtonStyle} onClick={fetchWarehouseStats} disabled={warehouseStatsLoading}>
+                {warehouseStatsLoading ? '⏳ Загрузка...' : '🔄 Обновить'}
+              </button>
+            </div>
+            
+            {warehouseStatsLoading ? (
+              <div style={{ textAlign: 'center', padding: 40, color: '#6B7280' }}>Загрузка данных...</div>
+            ) : warehouseStats ? (
+              <>
+                {/* Общие карточки */}
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(250px, 1fr))', gap: 20, marginBottom: 30 }}>
+                  
+                  {/* Всего на складе */}
+                  <div style={{ padding: 20, borderRadius: 12, backgroundColor: '#F3F4F6', border: '1px solid #E5E7EB' }}>
+                    <div style={{ fontSize: 14, color: '#6B7280', fontWeight: 600, marginBottom: 8 }}>Всего машин на складе</div>
+                    <div style={{ fontSize: 36, fontWeight: 800, color: '#1F2937' }}>{warehouseStats.overall.totalInStorage}</div>
+                    <div style={{ fontSize: 12, color: '#9CA3AF', marginTop: 8 }}>Не проданные, с указанными ячейками</div>
+                  </div>
+
+                  {/* Заблокировано */}
+                  <div style={{ padding: 20, borderRadius: 12, backgroundColor: '#FEF2F2', border: '1px solid #FECACA' }}>
+                    <div style={{ fontSize: 14, color: '#991B1B', fontWeight: 600, marginBottom: 8 }}>Заблокировано (на холде)</div>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end' }}>
+                      <div style={{ fontSize: 36, fontWeight: 800, color: '#DC2626' }}>{warehouseStats.overall.totalBlocked}</div>
+                      <div style={{ fontSize: 20, fontWeight: 800, color: '#DC2626' }}>{warehouseStats.overall.percentBlocked.toFixed(1)}%</div>
+                    </div>
+                    <div style={{ marginTop: 12, height: 8, backgroundColor: '#FCA5A5', borderRadius: 4, overflow: 'hidden' }}>
+                      <div style={{ height: '100%', width: `${warehouseStats.overall.percentBlocked}%`, backgroundColor: '#DC2626' }}></div>
+                    </div>
+                    <div style={{ fontSize: 12, color: '#9CA3AF', marginTop: 8 }}>
+                      Всего активных холдов (уник. VIN): {warehouseStats.overall.totalHoldsOverall}
+                    </div>
+                  </div>
+
+                  {/* Не заблокировано */}
+                  <div style={{ padding: 20, borderRadius: 12, backgroundColor: '#ECFDF5', border: '1px solid #A7F3D0' }}>
+                    <div style={{ fontSize: 14, color: '#065F46', fontWeight: 600, marginBottom: 8 }}>Не заблокировано</div>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end' }}>
+                      <div style={{ fontSize: 36, fontWeight: 800, color: '#059669' }}>{warehouseStats.overall.unblockedInStorage}</div>
+                      <div style={{ fontSize: 20, fontWeight: 800, color: '#059669' }}>{warehouseStats.overall.percentUnblocked.toFixed(1)}%</div>
+                    </div>
+                    <div style={{ marginTop: 12, height: 8, backgroundColor: '#6EE7B7', borderRadius: 4, overflow: 'hidden' }}>
+                      <div style={{ height: '100%', width: `${warehouseStats.overall.percentUnblocked}%`, backgroundColor: '#059669' }}></div>
+                    </div>
+                    <div style={{ fontSize: 12, color: '#9CA3AF', marginTop: 8 }}>Свободные машины на складе</div>
+                  </div>
+
+                </div>
+
+                {/* Таблица по моделям */}
+                <h3 style={{ fontSize: 16, fontWeight: 700, color: '#374151', marginBottom: 12 }}>Разбивка по моделям</h3>
+                <div style={{ overflowX: 'auto', border: '1px solid #E5E7EB', borderRadius: 8 }}>
+                  <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
+                    <thead>
+                      <tr style={{ backgroundColor: '#F9FAFB' }}>
+                        <th style={{ ...thStyle, textAlign: 'left' }}>Модель</th>
+                        <th style={{ ...thStyle, textAlign: 'center' }}>Всего на складе</th>
+                        <th style={{ ...thStyle, textAlign: 'center' }}>Заблокировано (шт)</th>
+                        <th style={{ ...thStyle, textAlign: 'center' }}>Заблокировано (%)</th>
+                        <th style={{ ...thStyle, textAlign: 'center' }}>Свободно (шт)</th>
+                        <th style={{ ...thStyle, textAlign: 'center' }}>Свободно (%)</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {warehouseStats.models.map((m, idx) => (
+                        <tr key={idx} style={{ backgroundColor: idx % 2 === 0 ? '#FFFFFF' : '#F9FAFB' }}>
+                          <td style={{ ...tdStyle, fontWeight: 600 }}>{m.model}</td>
+                          <td style={{ ...tdStyle, textAlign: 'center' }}>{m.totalInStorage}</td>
+                          <td style={{ ...tdStyle, textAlign: 'center', color: '#DC2626', fontWeight: 600 }}>{m.totalBlocked}</td>
+                          <td style={{ ...tdStyle, textAlign: 'center', color: '#DC2626' }}>{m.percentBlocked.toFixed(1)}%</td>
+                          <td style={{ ...tdStyle, textAlign: 'center', color: '#059669', fontWeight: 600 }}>{m.unblockedInStorage}</td>
+                          <td style={{ ...tdStyle, textAlign: 'center', color: '#059669' }}>{m.percentUnblocked.toFixed(1)}%</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </>
+            ) : (
+              <div style={{ textAlign: 'center', padding: 40, color: '#6B7280' }}>Нет данных</div>
+            )}
+          </div>
+
         </>
       )}
 
