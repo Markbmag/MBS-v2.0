@@ -13,7 +13,7 @@ test('workspace passwords protect direct API requests and each browser owns its 
     method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ password })
   });
   try {
-    for (const path of ['/api/kanban/boards', '/api/idms/status', '/api/search-engine/sources'])
+    for (const path of ['/ncode-api/api/kanban/boards', '/api/idms/status', '/ncode-api/api/connections'])
       assert.equal((await fetch(root + path)).status, 401);
     assert.equal((await login('incorrect')).status, 403);
     const cookies = [];

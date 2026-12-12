@@ -4,7 +4,7 @@
 const http = require('http');
 const { WebSocketServer } = require('ws');
 const { app } = require('./app');
-const { handleKanbanWebSocket } = require('./services/kanban-node-ws.cts');
+const { handleKanbanWebSocket } = require('./services/kanban/kanban-node-ws.cts');
 const { checkHunterwaDatabaseConnection, checkBmsDatabaseConnection, checkDatabaseConnection, checkLesDatabaseConnection, checkNotesDatabaseConnection } = require('./db');
 
 const PORT = 40000;

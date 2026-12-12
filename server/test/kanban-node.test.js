@@ -5,13 +5,13 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const path = require('node:path');
 
-const kanban = require('../src/services/kanban-node.cts');
-const boardStore = require('../src/services/kanban-node-store.cts');
-const cardStore = require('../src/services/kanban-node-cards.cts');
-const extras = require('../src/services/kanban-node-extras.cts');
-const attachments = require('../src/services/kanban-node-attachments.cts');
+const kanban = require('../src/services/kanban/kanban-node.cts');
+const boardStore = require('../src/services/kanban/kanban-node-store.cts');
+const cardStore = require('../src/services/kanban/kanban-node-cards.cts');
+const extras = require('../src/services/kanban/kanban-node-extras.cts');
+const attachments = require('../src/services/kanban/kanban-node-attachments.cts');
 const routes = require('../src/routes/ncode-kanban.cts');
-const websocket = require('../src/services/kanban-node-ws.cts');
+const websocket = require('../src/services/kanban/kanban-node-ws.cts');
 
 test('Kanban targets the existing NOTES schema only', () => {
   assert.equal(kanban.TABLES.length, 13);
