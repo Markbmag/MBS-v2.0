@@ -35,6 +35,11 @@ jobs:
           npm --prefix server run test:kanban
           node --check client/serve.js
           node --check client/build-ncode.js
+      - name: Check report logic and workspace access
+        run: |
+          npm --prefix client test -- --watchAll=false --runInBand
+          node server/test/balance.check.js
+          node --test server/test/workspace-access.test.js
       - name: Build embedded Ncode and MBS client
         run: npm --prefix client run prod:build
 
