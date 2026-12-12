@@ -40,7 +40,7 @@ import alignmentPreview from './assets/hunter.png';
 import repassPreview from './assets/closrate.png';
 import drrLogisticsPreview from './assets/drrlogist.png';
 import butterflyPreview from './assets/butterfly.png';
-
+import balanceWorkPlace from './assets/balanswk.png';
 
 const allReportCards = [
   { to: "/report", img: tablePreview, caption: "Top DRR Board", accent: "#3B82F6" },
@@ -87,6 +87,7 @@ const allServiceCards = [
   { to: "/vrt-report", img: vrtPreview, caption: "VRT Report Service", accent: "#7C3AED" },
   { to: "/defect-capture", favKey: "http://10.27.195.25:30000/defect-capture", img: defectCapturePreview, caption: "Defect Capture", accent: "#10B981" },
   { to: "/line-defects-archive", favKey: "http://10.27.195.25:30000/line-defects-archive", img: lineDefectsArchivePreview, caption: "Line Defects Archive", accent: "#10B981" },
+  { to: "/balance", img: balanceWorkPlace, caption: "Балансировка VA/NVA", accent: "#147D72" },
   { to: "/workshop-update", img: workshopPreview, caption: "Workshop (Справочники)", accent: "#10B981" },
 ];
 
@@ -115,6 +116,7 @@ const INFO = {
   '/alignment-report': ['Сход-развал Hunter', 'углы колёс геометрия'],
   '/repass-closure-rate': ['Закрытие повторных проходов', 'повторный проход'],
   '/drr-logistics-history': ['История DRR логистики', 'логистика'],
+  '/balance': ['Рабочие места', 'такт замеры загрузка модели T26 VA NVA'],
   '/workshop-update': ['Справочники цехов', 'детали дефекты позиции'],
   '/butterfly-report': ['Карта дефектов кузова', 'баттерфляй качество детали кузова повреждения зоны координаты VIN JELAND J6'],
   '/idms': ['Рекламации по заявителям', 'идмс заявления заявки согласовано возврат отклонено claims'],
@@ -178,3 +180,4 @@ const SECTIONS = [
 const favKeyOf = (c) => c.favKey || c.to;
 
 export { DRR_CARDS, REPORT_CARDS, SERVICE_CARDS, ALL_CARDS, SECTIONS, favKeyOf, searchScore };
+

@@ -69,6 +69,7 @@ require('./src/routes/ec-tool-report');
 require('./src/routes/alignment');
 require('./src/routes/drr/cpfinal-late-repair');
 require('./src/routes/workshop');
+require('./src/routes/balance');
 require('./src/routes/idms-analytics');
 require('./src/routes/idms-workspace');
 require('./src/routes/butterfly-report');
@@ -82,3 +83,4 @@ require('./src/routes/admin');
 require('./src/jobs/backup').start();
 require('./src/jobs/idms').start();
 require('./src/start');
+

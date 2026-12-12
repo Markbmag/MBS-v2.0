@@ -13,6 +13,7 @@ const AlignmentReport = lazy(() => import('./AlignmentReport'));
 const RepassClosureRate = lazy(() => import('./RepassClosureRate'));
 const DrrLogisticsHistoryPage = lazy(() => import('./DrrLogisticsHistoryPage'));
 const WorkshopUpdate = lazy(() => import('./WorkshopUpdate'));
+const BalancePage = lazy(() => import('./BalancePage'));
 const IdmsAnalyticsPage = lazy(() => import('./IdmsAnalyticsPage'));
 const AdminPage = lazy(() => import('./AdminPage')); // /admin — по специальному паролю
 const ReportPage = lazy(() => import('./ReportPage'));
@@ -86,6 +87,7 @@ export default function App() {
         <Route path="/repass-closure-rate" element={<RepassClosureRate />} />
         <Route path="/drr-logistics-history" element={<DrrLogisticsHistoryPage />} />
         <Route path="/workshop-update" element={<WorkshopUpdate />} />
+        <Route path="/balance" element={<WorkspaceGate title="Балансировка"><BalancePage /></WorkspaceGate>} />
         <Route path="/idms" element={
           <PageErrorBoundary fallback={<section role="alert"><h2>Аналитика IDMS временно недоступна</h2><Link to="/">На главную MBS</Link></section>}>
             <WorkspaceGate title="MBS IDMS"><IdmsAnalyticsPage /></WorkspaceGate>

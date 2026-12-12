@@ -707,3 +707,138 @@ app.get('/api/holds-sgp-current-vins', async (req, res) => {
     res.status(500).json({ error: err.message });
   }
 });
+
+app.get('/api/holds-sgp-warehouse-analytics', async (req, res) => {
+  try {
+    // 1. Получаем все VIN на складе (не проданные, с валидными ячейками)
+    const [storageRows] = await lesPool.query(`
+      SELECT DISTINCT vin
+      FROM tv_biz_storage_car
+      WHERE in_storage_status != 'Key_Car_In_Storage_Status_3'
+        AND ck_no IS NOT NULL AND ck_no != 'N/A'
+        AND kq_no IS NOT NULL AND kq_no != 'N/A'
+        AND kw_no IS NOT NULL AND kw_no != 'N/A'
+    `);
+    
+    // 2. Получаем VIN на складе, которые заблокированы (на холде)
+    const [blockedRows] = await lesPool.query(`
+      SELECT DISTINCT s.vin
+      FROM tv_biz_storage_car s
+      JOIN higoplat_fusion_les.tv_quality_issue_detail qid ON s.vin = qid.vin
+      WHERE s.in_storage_status != 'Key_Car_In_Storage_Status_3'
+        AND s.ck_no IS NOT NULL AND s.ck_no != 'N/A'
+        AND s.kq_no IS NOT NULL AND s.kq_no != 'N/A'
+        AND s.kw_no IS NOT NULL AND s.kw_no != 'N/A'
+        AND qid.is_deleted = 0 AND qid.status = 0 AND qid.clear_time IS NULL
+    `);
+
+    // 3. Получаем все VIN, которые сейчас на холде (в целом)
+    const [totalHoldsRows] = await lesPool.query(`
+      SELECT DISTINCT vin
+      FROM higoplat_fusion_les.tv_quality_issue_detail
+      WHERE is_deleted = 0 AND status = 0 AND clear_time IS NULL
+    `);
+
+    const storageVins = new Set(storageRows.map(r => r.vin));
+    const blockedVins = new Set(blockedRows.map(r => r.vin));
+    const totalHoldsVins = new Set(totalHoldsRows.map(r => r.vin));
+
+    // Собираем все уникальные VIN
+    const allVins = [...new Set([...storageVins, ...blockedVins, ...totalHoldsVins])];
+
+    if (allVins.length === 0) {
+      return res.json({ 
+        overall: { totalInStorage: 0, totalBlocked: 0, totalHoldsOverall: 0, unblockedInStorage: 0, percentBlocked: 0, percentUnblocked: 0 }, 
+        models: [] 
+      });
+    }
+
+    const placeholders = allVins.map(() => '?').join(',');
+    let modelMap = new Map();
+    
+    // 4. Тянем модели из work_order (база pool)
+    try {
+      const [woRows] = await pool.query(`
+        SELECT VIN, MAX(MODEL) AS MODEL 
+        FROM work_order 
+        WHERE VIN IN (${placeholders})
+        GROUP BY VIN
+      `, allVins);
+      woRows.forEach(r => modelMap.set(r.VIN, r.MODEL));
+    } catch (e) {
+      console.warn('Не удалось получить модели из work_order, пробуем из LES...');
+    }
+
+    // 5. Для VIN, которых нет в work_order, пробуем взять модель из tv_quality_issue_detail
+    const missingVins = allVins.filter(v => !modelMap.has(v));
+    if (missingVins.length > 0) {
+      const missPlaceholders = missingVins.map(() => '?').join(',');
+      const [qidModels] = await lesPool.query(`
+        SELECT vin, MAX(model) AS model 
+        FROM higoplat_fusion_les.tv_quality_issue_detail
+        WHERE vin IN (${missPlaceholders})
+        GROUP BY vin
+      `, missingVins);
+      qidModels.forEach(r => modelMap.set(r.vin, r.model));
+    }
+
+    // 6. Группируем данные по моделям
+    const modelsDataMap = new Map();
+    const ensureModel = (model) => {
+      if (!modelsDataMap.has(model)) {
+        modelsDataMap.set(model, {
+          model: model || 'Неизвестно',
+          totalInStorage: 0,
+          totalBlocked: 0,
+          totalHoldsOverall: 0,
+          unblockedInStorage: 0,
+          percentBlocked: 0,
+          percentUnblocked: 0,
+        });
+      }
+      return modelsDataMap.get(model);
+    };
+
+    storageVins.forEach(vin => {
+      const model = modelMap.get(vin) || 'Неизвестно';
+      ensureModel(model).totalInStorage += 1;
+    });
+
+    blockedVins.forEach(vin => {
+      const model = modelMap.get(vin) || 'Неизвестно';
+      ensureModel(model).totalBlocked += 1;
+    });
+
+    totalHoldsVins.forEach(vin => {
+      const model = modelMap.get(vin) || 'Неизвестно';
+      ensureModel(model).totalHoldsOverall += 1;
+    });
+
+    const modelsData = Array.from(modelsDataMap.values()).map(item => {
+      item.unblockedInStorage = Math.max(0, item.totalInStorage - item.totalBlocked);
+      item.percentBlocked = item.totalInStorage > 0 ? (item.totalBlocked / item.totalInStorage) * 100 : 0;
+      item.percentUnblocked = item.totalInStorage > 0 ? (item.unblockedInStorage / item.totalInStorage) * 100 : 0;
+      return item;
+    });
+
+    // Сортируем по общему количеству машин на складе
+    modelsData.sort((a, b) => b.totalInStorage - a.totalInStorage);
+
+    // 7. Считаем общие цифры
+    const overall = modelsData.reduce((acc, m) => {
+      acc.totalInStorage += m.totalInStorage;
+      acc.totalBlocked += m.totalBlocked;
+      acc.totalHoldsOverall += m.totalHoldsOverall;
+      acc.unblockedInStorage += m.unblockedInStorage;
+      return acc;
+    }, { totalInStorage: 0, totalBlocked: 0, totalHoldsOverall: 0, unblockedInStorage: 0 });
+
+    overall.percentBlocked = overall.totalInStorage > 0 ? (overall.totalBlocked / overall.totalInStorage) * 100 : 0;
+    overall.percentUnblocked = overall.totalInStorage > 0 ? (overall.unblockedInStorage / overall.totalInStorage) * 100 : 0;
+
+    res.json({ overall, models: modelsData });
+  } catch (err) {
+    console.error('Ошибка Holds SGP Warehouse Analytics:', err.message);
+    res.status(500).json({ error: err.message });
+  }
+});
