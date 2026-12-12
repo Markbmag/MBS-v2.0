@@ -4,7 +4,7 @@ import { loadJson, saveJson } from '../lib/storage.ts';
 export type Service = 'bi' | 'kanban';
 export const SERVICE_KEY = 'ncode_service';
 export const LAUNCHER_PATH = '/start';
-const EMBEDDED_MBS = import.meta.env.VITE_MBS_EMBEDDED === '1';
+const EMBEDDED_MBS = import.meta.env?.VITE_MBS_EMBEDDED === '1';
 
 export const SERVICE_HOME: Record<Service, string> = { bi: '/', kanban: '/kanban' };
 

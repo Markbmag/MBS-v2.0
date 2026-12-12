@@ -35,7 +35,7 @@ import voltageSpcPreview from './assets/volt.png';
 import repelecPreview from './assets/repelec.png';
 import drrElectronicsPreview from './assets/dshelec.png';
 import ecToolPreview from './assets/ectool.png';
-import workshopPreview from './assets/srchbd.png';
+import workshopPreview from './assets/iotworkshop.png';
 import alignmentPreview from './assets/hunter.png';
 import repassPreview from './assets/closrate.png';
 import drrLogisticsPreview from './assets/drrlogist.png';

@@ -1,2 +1,0 @@
-# Retired standalone MBS Workspace worker. Do not install as a separate service.
-# The embedded Ncode runtime is installed by MBS from server/workspace-requirements.txt.

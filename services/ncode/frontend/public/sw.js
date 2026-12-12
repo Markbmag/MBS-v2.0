@@ -8,7 +8,7 @@
  *
  * Bump VERSION to throw away everything saved by an older version.
  */
-const VERSION = 'mbs-ncode-2';
+const VERSION = 'mbs-ncode-3';
 const SHELL = `${VERSION}-shell`;
 const ASSETS = `${VERSION}-assets`;
 const MAX_ASSETS = 150;
@@ -34,7 +34,7 @@ self.addEventListener('activate', (event) => {
 });
 
 function untouched(url, request) {
-  return request.method !== 'GET' || url.origin !== self.location.origin || url.pathname.startsWith('/api/') || url.pathname.startsWith('/ws/');
+  return request.method !== 'GET' || url.origin !== self.location.origin || url.pathname.startsWith('/ncode-api/') || url.pathname.startsWith('/ncode-api/ws/');
 }
 
 async function page(request) {

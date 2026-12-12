@@ -1,4 +1,5 @@
 'use strict';
+require('tsx/cjs');
 
 const test=require('node:test');
 const assert=require('node:assert/strict');
@@ -17,15 +18,15 @@ const pool=mysql.createPool({
 });
 
 // Inject only the existing NOTES pool. This keeps the integration test independent
-// from server startup, Python, the Ncode bridge and all other MBS database pools.
+// from server startup and other MBS database pools.
 const dbPath=require.resolve('../src/db');
 require.cache[dbPath]={id:dbPath,filename:dbPath,loaded:true,exports:{notesPool:pool}};
 
-const kanban=require('../src/services/kanban-node');
-const store=require('../src/services/kanban-node-store');
-const cards=require('../src/services/kanban-node-cards');
-const files=require('../src/services/kanban-node-attachments');
-const extras=require('../src/services/kanban-node-extras');
+const kanban=require('../src/services/kanban-node.cts');
+const store=require('../src/services/kanban-node-store.cts');
+const cards=require('../src/services/kanban-node-cards.cts');
+const files=require('../src/services/kanban-node-attachments.cts');
+const extras=require('../src/services/kanban-node-extras.cts');
 
 test('Node Kanban persists boards, cards, recurrence, checklist, comments and files in NOTES',async()=>{
   await kanban.assertSchema(true);

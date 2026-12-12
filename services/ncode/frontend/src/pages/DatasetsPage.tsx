@@ -1,14 +1,13 @@
 import { useState } from 'react';
 import {
-  Alert, AlertIcon, Badge, Box, Button, CloseButton, Flex, FormControl, FormLabel, IconButton, Input, InputGroup, InputLeftElement, Link, Menu, MenuButton, MenuDivider, MenuItem, MenuList, Skeleton, Text, Textarea, VStack, useDisclosure, useToast,
+  Alert, AlertIcon, Badge, Box, Button, CloseButton, Flex, FormControl, FormLabel, IconButton, Input, InputGroup, InputLeftElement, Menu, MenuButton, MenuDivider, MenuItem, MenuList, Skeleton, Text, Textarea, VStack, useDisclosure, useToast,
 } from '@chakra-ui/react';
 import { Tooltip } from '../components/Tooltip';
-import { Link as RouterLink } from 'react-router-dom';
 import { apiErrorMessage } from '../api';
 import { PageHeader } from '../components/PageHeader';
 import { localDateText } from '../viz/format';
 import { t, tn } from '../i18n/index.ts';
-import { ArchiveIcon, FolderIcon, MergeIcon, MoreIcon, PencilIcon, SearchIcon, UploadIcon } from '../icons';
+import { ArchiveIcon, FolderIcon, MoreIcon, PencilIcon, SearchIcon, UploadIcon } from '../icons';
 import { DialogShell, MoveDialog } from '../library/dialogs';
 import { useWorkspace } from '../workspace/useWorkspace';
 import { datasets, formatBytes, useDatasets } from '../federation/api';
@@ -39,7 +38,7 @@ export default function DatasetsPage() {
     <VStack align="stretch" spacing={5}>
       <PageHeader
         title={t('Uploads')}
-        subtitle={t('Spreadsheets and files to combine with your databases. Stored by Ncode in a compact copy; the original file is not kept.')}
+        subtitle={t('CSV, Excel, Parquet')}
         actions={
           <Tooltip label={enabled ? '' : t('Uploads are turned off on this server')} isDisabled={enabled} hasArrow>
             <Button size="sm" variant="brand" leftIcon={<UploadIcon boxSize={4} />} onClick={upload.onOpen} isDisabled={!enabled} data-testid="upload-file">
@@ -70,7 +69,6 @@ export default function DatasetsPage() {
         {list.data?.length === 0 && text.trim() === '' && (
           <InlineHint
             icon={<UploadIcon boxSize={4} />}
-            example={t('a spreadsheet of planned quantities per part, compared with what the database says was built.')}
             action={
               enabled ? (
                 <Button size="sm" variant="brand" leftIcon={<UploadIcon boxSize={4} />} onClick={upload.onOpen}>
@@ -80,7 +78,7 @@ export default function DatasetsPage() {
             }
           >
             {enabled
-              ? t('No files yet. Upload a CSV or Excel file: it becomes a table you can ask questions about and combine with a database.')
+              ? t('Upload a file')
               : t('Uploads are turned off on this server')}
           </InlineHint>
         )}
@@ -109,9 +107,6 @@ function UploadedNotice({ d, onClose }: { d: UploadedDataset; onClose: () => voi
         })}
         {how.length > 0 && ` (${how.join(', ')})`}
       </Text>
-      <Button as={RouterLink} to={`/combine?dataset=${d.id}`} size="sm" variant="brand" leftIcon={<MergeIcon boxSize={4} />}>
-        {t('Use in Combine')}
-      </Button>
       <CloseButton size="sm" onClick={onClose} aria-label={t('Close')} />
     </Alert>
   );
@@ -134,9 +129,9 @@ export function DatasetRow({ d, showCollection = false }: { d: Dataset; showColl
     <Flex align="center" gap={3} px={3} py={2.5} borderBottom="1px solid" borderColor="lineColor" _last={{ borderBottom: 'none' }} _hover={{ bg: 'panelHover' }} data-testid="dataset-row">
       <UploadIcon boxSize={4} color="teal.300" flexShrink={0} />
       <Box flex={1} minW={0}>
-        <Link as={RouterLink} to={`/combine?dataset=${d.id}`} fontWeight={600} fontSize="sm" noOfLines={1}>
+        <Text fontWeight={600} fontSize="sm" noOfLines={1}>
           {d.name}
-        </Link>
+        </Text>
         <Tooltip label={columns} hasArrow openDelay={300}>
           <Text fontSize="xs" color="mutedText" noOfLines={1}>
             {showCollection && d.collection && `${d.collection.name} · `}
@@ -146,9 +141,6 @@ export function DatasetRow({ d, showCollection = false }: { d: Dataset; showColl
         </Tooltip>
       </Box>
       {d.access === 'view' && <Badge fontSize="2xs">{t('view only')}</Badge>}
-      <Button as={RouterLink} to={`/combine?dataset=${d.id}`} size="xs" variant="ghost" leftIcon={<MergeIcon boxSize={3} />}>
-        {t('Combine')}
-      </Button>
       {d.access === 'edit' && (
         <Menu isLazy placement="bottom-end">
           <MenuButton as={IconButton} aria-label={t('Actions for {name}', { name: d.name })} size="xs" variant="ghost" icon={<MoreIcon boxSize={4} />} />

@@ -22,10 +22,8 @@ server/
   src/app.js       Express app and middleware
   src/db.js        database pools and connection checks
   src/config/      page passwords
-  src/services/    OPC UA polling and the internal Ncode IPC runtime
+  src/services/    OPC UA polling, Kanban and search services
   src/routes/      API routes by page/topic (DRR checkpoints under routes/drr/)
-  workspace_app.py embedded Ncode ASGI app, using NOTES for Kanban and app data
-  ncode_bridge.py  internal stdin/stdout adapter; no separate HTTP listener
   src/lib/         helpers shared by several modules
   uploads/         stored photos (created at start)
 ```
@@ -56,19 +54,12 @@ npm run dev
 ```
 
 Используются только порты **30000** (клиент) и **40000** (API).
-Ncode запускается внутри процесса MBS как дочерний Python-процесс через
-stdin/stdout IPC; отдельного HTTP-сервера и дополнительных портов нет.
-Для Kanban нужен Python **3.11+** в PATH и заполненные параметры `NOTES_HOST`,
-`NOTES_NAME`, `NOTES_USER`, `NOTES_PASSWORD` в `server/.env`.
+Kanban (`/kanban`) и поиск по слову (`/search`, вход через `/search-engine`) работают в основном процессе Node.js. Для них достаточно установить зависимости в `server` и `client` и запустить MBS прежними командами. Пароль сервисов задаётся через `MBS_WORKSPACE_PASSWORD` или `IMPORT_PASSWORD`.
 
-Открывайте Kanban по `/kanban`, поиск — по `/search-engine`.
-Обе страницы используют общий пароль MBS (`MBS_WORKSPACE_PASSWORD` или
-существующий `IMPORT_PASSWORD`) и единую техническую запись `MBS`;
-отдельных аккаунтов Ncode нет.
+Kanban хранит общие доски и карточки в таблицах `mbs_kanban_*` базы `NOTES`. Для новой установки структура рабочих сервисов находится в `server/sql/notes-workspaces.sql`. Поиск читает источники MySQL, настроенные в `server/.env`, и записывает историю в `NOTES.mbs_audit_log`.
 
-В базе `NOTES` должны существовать 13 таблиц `mbs_kanban_*`, включая
-`mbs_kanban_cards.repeat_rule`. При старте MBS проверяет их наличие и структуру;
-остальные служебные таблицы Ncode создаются автоматически.
+Через TypeScript также работают чтение сохранённых вопросов и макетов дашбордов, избранное, загрузка CSV, Excel и Parquet. Загрузка использует пакет `@duckdb/node-api` в отдельном рабочем потоке Node.js. Доступность импорта зависит от нативного модуля DuckDB для платформы сервера.
+
 
 ## Monitoring and backup
 

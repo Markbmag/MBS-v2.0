@@ -386,7 +386,7 @@ function ConnectionBody({ onClose, engines, editKey, onSaved, onDeleted }: Conne
                 fontFamily="mono"
               />
               <FormHelperText fontSize="xs">
-                {t('The path is on the machine where the Ncode backend runs. The file is opened read-only.')}
+                {t('The path is on the machine where the MBS backend runs. The file is opened read-only.')}
               </FormHelperText>
             </FormControl>
           ) : (
@@ -511,7 +511,7 @@ function ConnectionBody({ onClose, engines, editKey, onSaved, onDeleted }: Conne
           <AlertDialogContent bg="panelBg" borderRadius="2xl">
             <AlertDialogHeader>{t('Remove “{name}”?', { name: form.label })}</AlertDialogHeader>
             <AlertDialogBody fontSize="sm" color="mutedText">
-              {t('Ncode will forget this connection and its saved password. Your database itself is not touched.')}
+              {t('MBS will forget this connection and its saved password. Your database itself is not touched.')}
             </AlertDialogBody>
             <AlertDialogFooter gap={3}>
               <Button ref={cancelRef} variant="subtle" onClick={confirm.onClose}>

@@ -335,15 +335,19 @@ function Report({ model, rows, configs, updateConfig, configWarning, carsCount }
     document.getElementById('bf-records')?.scrollIntoView({ block: 'start' });
   }
 
+  // === ДОПОЛНИТЕЛЬНАЯ ЗАЩИТА ОТ МУСОРА ===
+  const validPartNames = new Set(stats.parts.flatMap(p => [p.name, ...p.aliases].map(n => n.toLowerCase().trim())));
+  const strictUnmapped = stats.unmapped.filter(r => validPartNames.has(String(r.PART_NAME).toLowerCase().trim()));
+
   let records = stats.relevantRows || [], title = 'Журнал дефектов';
   if (zone) { records = zone.rows; title = part.name + ' · зона ' + zone.coord; }
-  if (selection?.kind === 'unmapped') { records = stats.unmapped; title = 'Дефекты вне бабочки'; }
+  if (selection?.kind === 'unmapped') { records = strictUnmapped; title = 'Дефекты вне бабочки'; }
 
   return <>
     <div className="bf-kpis">
       {[
         ['Дефекты на бабочке', stats.mapped, false],
-        ['Дефекты вне бабочки', stats.unmapped.length, true],
+        ['Дефекты вне бабочки', strictUnmapped.length, true],
         ['Авто с дефектами', stats.vins, false],
         ['Авто, прошедшие CP72', carsCount, false]
       ].map(([label, n, showBtn]) => (
@@ -415,7 +419,7 @@ function Report({ model, rows, configs, updateConfig, configWarning, carsCount }
           </div>
         </div>
       )}
-      {stats.unmapped.length > 0 && (
+      {strictUnmapped.length > 0 && (
         <p className="bf-note">
           Вне бабочки учтены записи, у которых не найдена деталь, либо отсутствует/некорректна координата (например, пустая строка).
         </p>

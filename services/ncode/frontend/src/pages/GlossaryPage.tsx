@@ -3,7 +3,7 @@ import {
   Badge, Box, Button, Flex, FormControl, FormHelperText, FormLabel, HStack, IconButton, Input, InputGroup, InputLeftElement, Link, Select, SimpleGrid, Skeleton, Switch, Text, Textarea, VStack, Wrap, WrapItem, useToast,
 } from '@chakra-ui/react';
 import { Tooltip } from '../components/Tooltip';
-import { Link as RouterLink, useNavigate, useSearchParams } from 'react-router-dom';
+import { Link as RouterLink, useSearchParams } from 'react-router-dom';
 import { apiErrorMessage } from '../api';
 import { LoadError } from '../components/LoadError';
 import { PageHeader } from '../components/PageHeader';
@@ -229,21 +229,8 @@ function LinkChip({ link }: { link: RelatedLink }) {
 const chip = { fontSize: 'sm', px: 2, py: 0.5, borderRadius: 'md', bg: 'chipBg', display: 'inline-flex', alignItems: 'center', gap: 1.5 } as const;
 
 function MetricChip({ link }: { link: MetricLink }) {
-  const ws = useWorkspace();
-  const navigate = useNavigate();
-  const name = link.name ? metricName({ name: link.name, translations: link.translations }) : `#${link.id}`;
-  const open = () => {
-    if (link.connection) ws.selectConnection(link.connection);
-    navigate('/questions');
-  };
-  return (
-    <Tooltip label={t('A metric: pick it when you build a question')} hasArrow>
-      <Link as="button" type="button" onClick={open} {...chip} data-testid="glossary-metric">
-        <ChartIcon boxSize={3.5} color="brand.400" />
-        {name}
-      </Link>
-    </Tooltip>
-  );
+  const name = link.name ? metricName({name:link.name, translations:link.translations}) : '#' + link.id;
+  return <Text {...chip}><ChartIcon boxSize={3.5}/>{name}</Text>;
 }
 
 function ColumnChip({ link }: { link: ColumnLink }) {
