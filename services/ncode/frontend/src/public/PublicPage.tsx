@@ -76,7 +76,7 @@ export default function PublicPage({ mode }: { mode: Mode }) {
   useEffect(() => {
     let alive = true;
     http
-      .get<View>(base, { headers: access ? { 'X-Ncode-Access': access } : {} })
+      .get<View>(base, { headers: access ? { 'X-MBS-Access': access } : {} })
       .then((res) => alive && setView(res.data))
       .catch((e: unknown) => {
         if (!alive) return;
@@ -89,10 +89,10 @@ export default function PublicPage({ mode }: { mode: Mode }) {
   }, [base, access]);
 
   useEffect(() => {
-    if (view && !view.password_required) document.title = `${view.name} · Ncode`;
+    if (view && !view.password_required) document.title = `${view.name} · MBS`;
   }, [view]);
 
-  const headers = access ? { 'X-Ncode-Access': access } : undefined;
+  const headers = access ? { 'X-MBS-Access': access } : undefined;
 
   let body: React.ReactNode;
   if (error)
@@ -121,7 +121,7 @@ export default function PublicPage({ mode }: { mode: Mode }) {
       {body}
       {mode === 'public' && (
         <Text fontSize="xs" color="faintText" textAlign="center" mt={8}>
-          {t('Shared with Ncode')}
+          {t('Shared with MBS')}
         </Text>
       )}
     </Box>

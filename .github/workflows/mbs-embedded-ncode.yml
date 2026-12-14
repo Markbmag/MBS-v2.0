@@ -41,7 +41,10 @@ jobs:
           node server/test/balance.check.js
           node --test server/test/workspace-access.test.js
       - name: Build embedded Ncode and MBS client
-        run: npm --prefix client run prod:build
+        run: |
+          npm --prefix client run prod:build
+          test -s services/ncode/frontend/dist/index.html
+          test ! -e .mbs-build
 
   notes-mysql-integration:
     runs-on: ubuntu-latest

@@ -31,8 +31,8 @@ export default function LauncherPage() {
     navigate(SERVICE_HOME[service]);
   };
   const tiles: Tile[] = [
-    { service: 'bi', name: EMBEDDED_MBS ? t('MBS Search') : t('Ncode Search & BI'), text: t('Find any value in your databases, ask questions and build dashboards.'), glow: 'rgba(99,102,241,0.55)' },
-    { service: 'kanban', name: EMBEDDED_MBS ? t('MBS Kanban') : t('Ncode - Kanban'), text: t('Boards, cards and action plans to give the team its work.'), glow: 'rgba(20,184,166,0.55)' },
+    { service: 'bi', name: EMBEDDED_MBS ? t('MBS Search') : t('MBS Search & BI'), text: t('Find any value in your databases, ask questions and build dashboards.'), glow: 'rgba(99,102,241,0.55)' },
+    { service: 'kanban', name: EMBEDDED_MBS ? t('MBS Kanban') : t('MBS - Kanban'), text: t('Boards, cards and action plans to give the team its work.'), glow: 'rgba(20,184,166,0.55)' },
   ];
   return (
     <Flex
@@ -47,7 +47,7 @@ export default function LauncherPage() {
             M
           </Flex>
           <Text fontWeight={700} fontSize="lg" letterSpacing="-0.02em">
-            {EMBEDDED_MBS ? 'MBS' : 'Ncode'}
+            {EMBEDDED_MBS ? 'MBS' : 'MBS'}
           </Text>
         </HStack>
         <HStack spacing={1}>

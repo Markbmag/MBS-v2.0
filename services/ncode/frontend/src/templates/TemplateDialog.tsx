@@ -43,7 +43,7 @@ function TemplateFlow({ onClose }: { onClose: () => void }) {
           <ModalBody pb={6}>
             <VStack align="stretch" spacing={4}>
               <Text fontSize="md" color="mutedText">
-                {t('Pick a ready-made dashboard. Ncode asks a few questions about your data, then makes ordinary questions and a dashboard you can change.')}
+                {t('Pick a ready-made dashboard. MBS asks a few questions about your data, then makes ordinary questions and a dashboard you can change.')}
               </Text>
               <FormControl>
                 <FormLabel fontSize="md" fontWeight={600}>{t('Which database holds the data?')}</FormLabel>
@@ -140,7 +140,7 @@ function MappingStep({ template, connection, onBack, onClose }: { template: Temp
         <Grid templateColumns={{ base: '1fr', lg: 'minmax(0, 1fr) minmax(0, 1fr)' }} gap={6}>
           <VStack align="stretch" spacing={5} data-testid="template-questions">
             <Text fontSize="md" color="mutedText">
-              {t('Answer in your own data’s words. Ncode has guessed where it could; check the guesses and change them if needed.')}
+              {t('Answer in your own data’s words. MBS has guessed where it could; check the guesses and change them if needed.')}
             </Text>
             {suggestError && <Alert status="error" borderRadius="lg"><AlertIcon />{suggestError}</Alert>}
             {!suggestion && !suggestError && <Skeleton h="200px" />}

@@ -99,7 +99,7 @@ export function SharingSettings() {
         </VStack>
       </Panel>
 
-      <Panel title={t('Shared outside Ncode')} subtitle={t('Every public link and embed. Stopping one takes effect at once.')}>
+      <Panel title={t('Shared outside MBS')} subtitle={t('Every public link and embed. Stopping one takes effect at once.')}>
         {links.isPending && <Skeleton h="60px" />}
         {links.isError && <LoadError compact error={links.error} title={t('Could not load what is shared')} onRetry={() => void links.refetch()} />}
         {links.data?.length === 0 && (

@@ -1,8 +1,8 @@
 /** Russian texts: Ncode - Kanban (K1) and the launcher. Keys are the exact English texts used in t() / tn(). */
 export const KANBAN: Record<string, string> = {
   // launcher and service switch
-  'Ncode Search & BI': 'Ncode Поиск и BI',
-  'Ncode - Kanban': 'Ncode - Kanban',
+  'MBS Search & BI': 'MBS Поиск и BI',
+  'MBS - Kanban': 'MBS - Kanban',
   'Find any value in your databases, ask questions and build dashboards.': 'Находите любые значения в базах данных, задавайте вопросы и стройте дашборды.',
   'Boards, cards and action plans to give the team its work.': 'Доски, карточки и планы действий, чтобы раздавать команде задачи.',
   'Welcome, {name}': 'Добро пожаловать, {name}',
@@ -379,10 +379,10 @@ export const KANBAN: Record<string, string> = {
   'More for the step “{text}”': 'Ещё для шага «{text}»',
   // people by name (not Ncode users)
   'Add “{name}”': 'Добавить «{name}»',
-  'Added by name: not an Ncode user': 'Добавлен(а) по имени: не пользователь Ncode',
-  'For someone without an Ncode account': 'Для того, у кого нет учётной записи Ncode',
-  'Ncode users': 'Пользователи Ncode',
-  'No Ncode user with this name.': 'Нет пользователя Ncode с таким именем.',
+  'Added by name: not an MBS user': 'Добавлен(а) по имени: не пользователь MBS',
+  'For someone without an MBS account': 'Для того, у кого нет учётной записи MBS',
+  'MBS users': 'Пользователи MBS',
+  'No MBS user with this name.': 'Нет пользователя MBS с таким именем.',
   'Type a name or pick someone': 'Введите имя или выберите человека',
   // K4: private boards, finished tasks leaving the board
   'Finished earlier: {n} task|Finished earlier: {n} tasks': 'Выполнено раньше: {n} задача|Выполнено раньше: {n} задачи|Выполнено раньше: {n} задач',

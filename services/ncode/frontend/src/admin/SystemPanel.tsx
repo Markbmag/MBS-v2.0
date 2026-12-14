@@ -30,7 +30,7 @@ export function SystemPanel() {
     <VStack align="stretch" spacing={6}>
       <Panel
         title={t('Backups')}
-        subtitle={t("A backup holds Ncode's own database (users, library, dashboards, settings) and the uploaded files - not the databases you connect to. One is made automatically every night (NCODE_BACKUP_HOUR) and the last NCODE_BACKUP_KEEP are kept.")}
+        subtitle={t("A backup holds MBS's own database (users, library, dashboards, settings) and the uploaded files - not the databases you connect to. One is made automatically every night (NCODE_BACKUP_HOUR) and the last NCODE_BACKUP_KEEP are kept.")}
         actions={
           <Button size="sm" leftIcon={<PlusIcon boxSize={4} />} onClick={() => void people.backupNow().then(() => toast({ status: 'success', title: t('Backup made'), duration: 1500 })).catch(fail(t('The backup failed')))} data-testid="backup-now">
             {t('Back up now')}

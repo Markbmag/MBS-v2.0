@@ -148,7 +148,7 @@ export const ANALYSIS: Record<string, string> = {
   '{n} h ago': '{n} ч назад',
   '{n} d ago': '{n} дн. назад',
   'Uploads': 'Загрузки',
-  'Spreadsheets and files to combine with your databases. Stored by Ncode in a compact copy; the original file is not kept.': 'Таблицы и файлы для объединения с вашими базами данных. Ncode хранит их компактную копию; исходный файл не сохраняется.',
+  'Spreadsheets and files to combine with your databases. Stored by MBS in a compact copy; the original file is not kept.': 'Таблицы и файлы для объединения с вашими базами данных. MBS хранит их компактную копию; исходный файл не сохраняется.',
   'Uploads are turned off on this server': 'Загрузки отключены на этом сервере',
   'Find a file…': 'Найти файл…',
   'Could not load the files': 'Не удалось загрузить файлы',

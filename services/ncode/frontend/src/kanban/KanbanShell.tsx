@@ -23,7 +23,7 @@ export function KanbanLogo() {
     <HStack as="a" href={EMBEDDED_MBS ? '/services' : '/kanban'} spacing={2.5} textDecoration="none" _hover={{ textDecoration: 'none' }} data-testid="kanban-logo" flexShrink={0}>
       <ServiceMark service="kanban" size={34} />
       <Text fontWeight={750} fontSize="md" letterSpacing="-0.02em" whiteSpace="nowrap" display={{ base: 'none', sm: 'block' }}>
-        {EMBEDDED_MBS ? 'MBS Kanban' : 'Ncode - Kanban'}
+        {EMBEDDED_MBS ? 'MBS Kanban' : 'MBS - Kanban'}
       </Text>
     </HStack>
   );

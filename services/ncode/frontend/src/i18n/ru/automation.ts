@@ -174,7 +174,7 @@ export const AUTOMATION: Record<string, string> = {
   '90 days': '90 дней',
   'Copied': 'Скопировано',
   'Copy it by hand': 'Скопируйте вручную',
-  'Share “{name}” outside Ncode': 'Поделиться «{name}» за пределами Ncode',
+  'Share “{name}” outside MBS': 'Поделиться «{name}» за пределами MBS',
   'Visitors see the results only: no SQL, no tables, no editing. It runs with your permissions.': 'Посетители видят только результаты: без SQL, без таблиц, без редактирования. Запросы выполняются с вашими правами.',
   'Could not load the sharing settings': 'Не удалось загрузить настройки доступа',
   'Public link': 'Публичная ссылка',
@@ -222,7 +222,7 @@ export const AUTOMATION: Record<string, string> = {
   // PublicPage.tsx
   'This link does not exist or no longer works.': 'Эта ссылка не существует или больше не работает.',
   'This could not be opened.': 'Не удалось открыть.',
-  'Shared with Ncode': 'Опубликовано с помощью Ncode',
+  'Shared with MBS': 'Опубликовано с помощью MBS',
   'That did not work': 'Не получилось',
   'This link is protected': 'Эта ссылка защищена паролем',
   'Password': 'Пароль',

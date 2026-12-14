@@ -88,7 +88,7 @@ export function absolute(path: string, siteUrl: string): string {
 /** The snippet a website uses to sign an embedding token (Python and Node). */
 export function embedSnippet(lang: 'python' | 'node', target: TargetType, id: number, locked: string[], siteUrl: string): string {
   const params = locked.length ? locked.map((p) => `"${p}": "…"`).join(', ') : '';
-  const site = siteUrl || '<your Ncode address>';
+  const site = siteUrl || '<your MBS address>';
   if (lang === 'python')
     return [
       '# pip install pyjwt',

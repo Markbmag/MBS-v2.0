@@ -403,11 +403,11 @@ export const LIBRARY: Record<string, string> = {
   // dashboard templates (M15, src/templates)
   'From a template': 'Из шаблона',
   'New dashboard from a template': 'Новый дашборд из шаблона',
-  'Pick a ready-made dashboard. Ncode asks a few questions about your data, then makes ordinary questions and a dashboard you can change.': 'Выберите готовый дашборд. Ncode задаст несколько вопросов о ваших данных, а затем создаст обычные вопросы и дашборд, которые можно менять.',
+  'Pick a ready-made dashboard. MBS asks a few questions about your data, then makes ordinary questions and a dashboard you can change.': 'Выберите готовый дашборд. MBS задаст несколько вопросов о ваших данных, а затем создаст обычные вопросы и дашборд, которые можно менять.',
   'Which database holds the data?': 'В какой базе данные?',
   'Could not load the templates': 'Не удалось загрузить шаблоны',
   'Could not read the database': 'Не удалось прочитать базу данных',
-  'Answer in your own data’s words. Ncode has guessed where it could; check the guesses and change them if needed.': 'Отвечайте по своим данным. Где смог, Ncode уже подобрал ответ: проверьте его и при необходимости измените.',
+  'Answer in your own data’s words. MBS has guessed where it could; check the guesses and change them if needed.': 'Отвечайте по своим данным. Где смог, MBS уже подобрал ответ: проверьте его и при необходимости измените.',
   'Name of the dashboard': 'Название дашборда',
   'People who can see the collection can see the dashboard and its questions.': 'Кто видит коллекцию, тот видит дашборд и его вопросы.',
   'Back': 'Назад',
