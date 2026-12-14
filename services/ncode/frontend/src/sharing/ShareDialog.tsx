@@ -43,7 +43,7 @@ export function ShareDialog({ isOpen, onClose, target }: Props) {
       <ModalOverlay />
       <ModalContent data-testid="share-dialog">
         <ModalHeader fontSize="md">
-          {t('Share “{name}” outside Ncode', { name: target.name })}
+          {t('Share “{name}” outside MBS', { name: target.name })}
           <Text fontSize="xs" color="mutedText" fontWeight={400}>
             {t('Visitors see the results only: no SQL, no tables, no editing. It runs with your permissions.')}
           </Text>

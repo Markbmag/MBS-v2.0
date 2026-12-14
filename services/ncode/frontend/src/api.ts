@@ -14,11 +14,7 @@ export const setToken = (token: string | null): void => {
 
 // Ncode is bundled into MBS. All API requests go through the existing MBS server.
 export const API_URL: string = import.meta.env.VITE_API_URL ?? '/ncode-api';
-export const WS_URL: string = API_URL
-  ? API_URL.replace(/^http/, 'ws')
-  : typeof window !== 'undefined'
-    ? `${window.location.protocol === 'https:' ? 'wss' : 'ws'}://${window.location.host}`
-    : '';
+export const WS_URL: string = window.location.origin.replace(/^http/, 'ws') + API_URL;
 
 export const http = axios.create({ baseURL: API_URL });
 

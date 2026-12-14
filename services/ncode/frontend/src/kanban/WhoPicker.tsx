@@ -49,7 +49,7 @@ export function WhoPicker({ assignees, names, people, allPeople, canEdit, onChan
         );
       })}
       {names.map((name) => (
-        <Tooltip key={`n${name}`} label={t('Added by name: not an Ncode user')} hasArrow>
+        <Tooltip key={`n${name}`} label={t('Added by name: not an MBS user')} hasArrow>
           <HStack spacing={1.5} pl={1} pr={canEdit ? 0.5 : 2.5} py={0.5} borderRadius="full" border="1px dashed" borderColor="lineColor" data-testid="assignee-name">
             <PersonAvatar name={name} size="xs" />
             <Text fontWeight={600}>{name}</Text>
@@ -91,13 +91,13 @@ export function WhoPicker({ assignees, names, people, allPeople, canEdit, onChan
                     <Box>
                       <Text fontWeight={700}>{t('Add “{name}”', { name: typed })}</Text>
                       <Text fontSize="sm" color="mutedText" fontWeight={400}>
-                        {t('For someone without an Ncode account')}
+                        {t('For someone without an MBS account')}
                       </Text>
                     </Box>
                   </Button>
                 )}
                 <Text fontSize="sm" color="mutedText" mt={3} mb={1}>
-                  {t('Ncode users')}
+                  {t('MBS users')}
                 </Text>
                 <VStack align="stretch" spacing={0} maxH="240px" overflowY="auto">
                   {matching.map((p) => (
@@ -108,7 +108,7 @@ export function WhoPicker({ assignees, names, people, allPeople, canEdit, onChan
                       </HStack>
                     </Checkbox>
                   ))}
-                  {!matching.length && <Text color="mutedText" px={1.5}>{t('No Ncode user with this name.')}</Text>}
+                  {!matching.length && <Text color="mutedText" px={1.5}>{t('No MBS user with this name.')}</Text>}
                 </VStack>
               </PopoverBody>
             </PopoverContent>

@@ -30,7 +30,7 @@ const KIND_HELP: Record<string, { label: string; secret: string; help: string }>
   webhook: {
     label: t('Webhook (JSON)'),
     secret: t('URL (https://…)'),
-    help: t('Ncode posts JSON: the title, a link and every card with its columns and first rows. Use it for n8n, Zapier, your own service…'),
+    help: t('MBS posts JSON: the title, a link and every card with its columns and first rows. Use it for n8n, Zapier, your own service…'),
   },
 };
 
@@ -60,7 +60,7 @@ function SiteAddress({ current }: { current: string }) {
     }
   };
   return (
-    <Panel title={t('Site address')} subtitle={t('How people reach Ncode, e.g. https://ncode.company.local. Links in emails and public links start with it.')}>
+    <Panel title={t('Site address')} subtitle={t('How people reach MBS, e.g. https://ncode.company.local. Links in emails and public links start with it.')}>
       <HStack maxW="640px">
         <Input size="sm" value={url} onChange={(e) => setUrl(e.target.value)} placeholder={window.location.origin} data-testid="site-url" />
         <Button size="sm" variant="brand" flexShrink={0} onClick={() => void save()} isDisabled={url.trim() === current}>
