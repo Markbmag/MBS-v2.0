@@ -1,5 +1,5 @@
 const {app} = require('../app');
-const {notesPool,pool} = require('../db');
+const {notesPool,pool,mesPool} = require('../db');
 const {getCache,setCache,clearCache} = require('../lib/report-cache');
 const {getISOWeek} = require('../lib/shared');
 const {getPostsForCheckpoints} = require('../lib/brigade-posts');
@@ -64,6 +64,20 @@ function weekRanges(count) {
     return {start:day(start),end:day(end),label:'CW'+getISOWeek(start)};
   });
 }
+// Compare the two databases' local DATETIME values without converting through Node's timezone.
+const micros = column => `TIMESTAMPDIFF(MICROSECOND,'2000-01-01',${column})`;
+async function cp72Deadlines(rows) {
+  const deadlines = new Map();
+  const vins = [...new Set(rows.map(r => r.VIN).filter(Boolean))];
+  for (let offset=0; offset<vins.length; offset+=1000) {
+    const [scans] = await mesPool.query(`SELECT UPPER(vin) AS vin,
+      ${micros('MIN(scan_time) + INTERVAL 15 MINUTE')} AS deadline
+      FROM ti_mes_movement WHERE uloc_no='CP72' AND is_deleted=0
+      AND scan_time IS NOT NULL AND vin IN (?) GROUP BY UPPER(vin)`, [vins.slice(offset,offset+1000)]);
+    for (const scan of scans) deadlines.set(scan.vin,Number(scan.deadline));
+  }
+  return deadlines;
+}
 async function report({weeks=10,model='ALL',defectType='all'}) {
   weeks=Number(weeks);
   check(Number.isInteger(weeks)&&weeks>=1&&weeks<=52,'Укажите от 1 до 52 недель.');
@@ -90,15 +104,19 @@ async function report({weeks=10,model='ALL',defectType='all'}) {
     const defects=tables.map(t=>`SELECT VIN,PART_NAME,PROBLEM_TYPE,POST_NAME,CREATION_TIME FROM ${t} WHERE CREATION_TIME>=? AND CREATION_TIME<?`).join(' UNION ALL ');
     const [rows]=await pool.query(`WITH defects AS (${defects}), vins AS (SELECT DISTINCT VIN FROM defects),
       models AS (SELECT w.VIN,MAX(w.MODEL) AS model FROM work_order w JOIN vins v ON v.VIN=w.VIN GROUP BY w.VIN)
-      ${defectType==='all'?'':", cp AS (SELECT t.VIN,MAX(t.CREATION_TIME) AS passed FROM at_om_wiptrackinghistory t JOIN vins v ON v.VIN=t.VIN WHERE t.WC_NAME='CP7' GROUP BY t.VIN)"}
-      SELECT d.VIN,m.model,d.PART_NAME,d.PROBLEM_TYPE,d.POST_NAME,COUNT(*) AS n FROM defects d
-      LEFT JOIN models m ON m.VIN=d.VIN ${defectType==='all'?'':'LEFT JOIN cp ON cp.VIN=d.VIN'}
+      SELECT d.VIN,m.model,d.PART_NAME,d.PROBLEM_TYPE,d.POST_NAME,COUNT(*) AS n
+      ${defectType==='all'?'':', '+micros('d.CREATION_TIME')+' AS created'} FROM defects d
+      LEFT JOIN models m ON m.VIN=d.VIN
       WHERE 1=1 ${modelParams.length?'AND m.model=?':''}
-      ${defectType==='online'?'AND d.CREATION_TIME<=cp.passed + INTERVAL 15 MINUTE':''}
-      ${defectType==='offline'?'AND (cp.passed IS NULL OR d.CREATION_TIME>cp.passed + INTERVAL 15 MINUTE)':''}
-      GROUP BY d.VIN,m.model,d.PART_NAME,d.PROBLEM_TYPE,d.POST_NAME`,[...tables.flatMap(()=>[start,end]),...modelParams]);
+      GROUP BY d.VIN,m.model,d.PART_NAME,d.PROBLEM_TYPE,d.POST_NAME${defectType==='all'?'':', d.CREATION_TIME'}`,[...tables.flatMap(()=>[start,end]),...modelParams]);
+    const deadlines = defectType==='all' ? null : await cp72Deadlines(rows);
     const vins=Object.fromEntries(shops.map(s=>[s,new Set()]));
     for(const r of rows){
+      if (deadlines) {
+        const deadline = deadlines.get(String(r.VIN).toUpperCase());
+        const online = deadline !== undefined && Number(r.created) <= deadline;
+        if (online !== (defectType==='online')) continue;
+      }
       const triple=key(r.model,r.PART_NAME,r.PROBLEM_TYPE);
       const brigade=byDefect.get(triple) ?? byDefect.get(key('__ALL_MODELS__',r.PART_NAME,r.PROBLEM_TYPE)) ?? null;
       const shop=pip.has(r.POST_NAME)&&norm(r.PROBLEM_TYPE).includes('отсутствие')?'LS':byBrigade.get(norm(brigade));
