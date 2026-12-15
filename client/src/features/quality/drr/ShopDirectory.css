@@ -82,3 +82,9 @@
   .drr-workshops .drr-assignment { width:106px; padding:0 3px; font-size:13px; }
   .drr-unlink { font-size:12px; padding:7px 5px; }
 }
+@media(max-width:480px) {
+  .drr-directory-filters { display:grid; grid-template-columns:minmax(0,1fr); box-sizing:border-box; }
+  .drr-directory-filters label:first-child { width:100%; }
+  .drr-directory-filters label { grid-template-columns:minmax(0,1fr); }
+  .drr-directory-table .drr-assignment { width:114px; }
+}
