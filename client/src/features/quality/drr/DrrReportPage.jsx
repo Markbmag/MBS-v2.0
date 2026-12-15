@@ -440,7 +440,7 @@ export default function DrrReportPage() {
     <div style={{ padding: '20px 30px 20px 16px', fontFamily: 'Inter, Segoe UI, Arial, sans-serif', maxWidth: 1300, margin: '0 auto' }}>
       <h1 style={{ color: '#111827', fontSize: 28, fontWeight: 800, marginBottom: 30 }}>DRR Report</h1>
 
-      <div style={{ display: 'flex', gap: 12, marginBottom: 30, flexWrap:'wrap' }}>
+      <div style={{ display: 'flex', gap: 12, marginBottom: 30 }}>
         <button onClick={() => setActiveTab('factory')} style={tabStyle(activeTab === 'factory')}>По заводу</button>
         <button onClick={() => setActiveTab('workshops')} style={tabStyle(activeTab === 'workshops')}>По цехам</button>
         <button onClick={() => setActiveTab('cp78')} style={tabStyle(activeTab === 'cp78')}>По CP7/СР8</button>
@@ -740,25 +740,38 @@ export default function DrrReportPage() {
       )}
 
       {activeTab === 'workshops' && (
-        <section className="drr-workshops">
-          <div className="drr-panel drr-controls">
-            <nav className="drr-nav" aria-label="Разделы цехового отчёта">
-              {Object.entries({graphs:'Графики',AS:'Цех сборки',BS:'Цех сварки',PS:'Цех окраски',LS:'Логистика',mapping:'Привязка бригад'}).map(([key,title])=>(
-                <button key={key} aria-pressed={shopTab===key} onClick={()=>setShopTab(key)}>
-                  {shopColors[key]&&<i aria-hidden="true" style={{background:shopColors[key]}}/>}{title}
-                </button>
-              ))}
-            </nav>
-            <div className="drr-toolbar">
-              {shopTab!=='mapping'&&<div className="drr-fields">
-                <label>Модель<select value={shopModel} onChange={e=>setShopModel(e.target.value)}>{availableModels.map(m=><option key={m} value={m}>{m==='ALL'?'Все модели':m}</option>)}</select></label>
-                <TypeSelect value={shopTab==='graphs'?graphType:topType} onChange={shopTab==='graphs'?setGraphType:setTopType}/>
-              </div>}
-              <UnlinkedExport models={availableModels}/>
-            </div>
-          <details className="drr-help"><summary>Как рассчитывается отчёт</summary><p>Дефект относится к цеху бригады, назначенной в бригадном отчёте. Одной бригаде можно назначить один цех. Отсутствие на посту PIP относится к LS в первую очередь.</p><p>Online — дефект создан до первого сканирования CP72 в MES или в течение 15 минут после него включительно. Остальные дефекты относятся к Offline. Знаменатель для всех цехов — число уникальных VIN в трекинге за неделю с учётом модели. Для AS график показывает 100 − DRR.</p><p>В выгрузке непривязанных указано, чего не хватает: назначения бригады для дефекта или цеха для бригады.</p></details>
+        <>
+          <div style={{ display: 'flex', gap: 8, marginBottom: 20, flexWrap: 'wrap', alignItems: 'center' }}>
+            <button onClick={() => setShopTab('graphs')} style={{
+              ...tabStyle(shopTab === 'graphs'),
+              background: shopTab === 'graphs' ? '#2563EB' : '#F3F4F6',
+            }}>📊 Графики</button>
+            <button onClick={() => setShopTab('AS')} style={{
+              ...tabStyle(shopTab === 'AS'),
+              background: shopTab === 'AS' ? '#F59E0B' : '#F3F4F6',
+            }}>🔧 Цех сборки</button>
+            <button onClick={() => setShopTab('BS')} style={{
+              ...tabStyle(shopTab === 'BS'),
+              background: shopTab === 'BS' ? '#3B82F6' : '#F3F4F6',
+            }}>🔩 Цех сварки</button>
+            <button onClick={() => setShopTab('PS')} style={{
+              ...tabStyle(shopTab === 'PS'),
+              background: shopTab === 'PS' ? '#10B981' : '#F3F4F6',
+            }}>🎨 Цех окраски</button>
+            <button onClick={() => setShopTab('LS')} style={{
+              ...tabStyle(shopTab === 'LS'),
+              background: shopTab === 'LS' ? '#8B5CF6' : '#F3F4F6',
+            }}>🚚 Логистика</button>
+
+            <button style={tabStyle(shopTab==='mapping')} onClick={()=>setShopTab('mapping')}>Привязка бригад</button>
+            <UnlinkedExport models={availableModels}/>
           </div>
+          <details className="drr-help"><summary>Как рассчитывается отчёт</summary><p>Дефект относится к цеху бригады, назначенной в бригадном отчёте. Одной бригаде можно назначить один цех. Отсутствие на посту PIP относится к LS в первую очередь.</p><p>Online — дефект создан до первого сканирования CP72 в MES или в течение 15 минут после него включительно. Остальные дефекты относятся к Offline. Знаменатель для всех цехов — число уникальных VIN в трекинге за неделю с учётом модели. Для AS график показывает 100 − DRR.</p><p>В выгрузке непривязанных указано, чего не хватает: назначения бригады для дефекта или цеха для бригады.</p></details>
           {shopTab==='mapping'&&<ShopDirectory/>}
+          {shopTab==='graphs'&&<div className="drr-fields drr-graph-filters">
+            <label>Модель <select value={shopModel} onChange={e=>setShopModel(e.target.value)} style={inputStyle}>{availableModels.map(m=><option key={m} value={m}>{m==='ALL'?'Все':m}</option>)}</select></label>
+            <TypeSelect value={graphType} onChange={setGraphType}/>
+          </div>}
           {reportError&&shopTab!=='mapping'&&<p role="alert">{reportError}</p>}
           {shopTab === 'graphs' && (
             <>
@@ -801,17 +814,24 @@ export default function DrrReportPage() {
                   {shopNames[shopTab]}
                 </h2>
                 <div style={{ display: 'flex', gap: 12, alignItems: 'center' }}>
+                  <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 14, color: '#4B5563', fontWeight: 500 }}>
+                    Модель:
+                    <select value={shopModel} onChange={e => setShopModel(e.target.value)} style={inputStyle}>
+                      {availableModels.map(m => <option key={m} value={m}>{m === 'ALL' ? 'Все' : m}</option>)}
+                    </select>
+                  </label>
                   <button onClick={exportShopTable} style={{ ...buttonStyle, background: '#059669' }}>
                     📊 Экспорт
                   </button>
                 </div>
               </div>
 
+              <div className="drr-fields drr-graph-filters"><TypeSelect value={topType} onChange={setTopType}/></div>
               {shopLoading ? (
                 <LoadingDots />
               ) : shopData && shopData.data.length > 0 ? (
-                <div className="drr-top-layout">
-                  <div>
+                <div style={{ display: 'flex', gap: 24, alignItems: 'flex-start' }}>
+                  <div style={{ flex: '0 0 40%', maxWidth: '40%' }}>
                     <h3 style={{ fontWeight: 600, color: '#1F2937', marginBottom: 16, fontSize: 18 }}>
                       Доля дефектов {shopTab}
                     </h3>
@@ -826,7 +846,7 @@ export default function DrrReportPage() {
                     </div>
                   </div>
 
-                  <div style={{ minWidth: 0, overflowX: 'auto' }}>
+                  <div style={{ flex: '0 0 60%', maxWidth: '60%', overflowX: 'auto' }}>
                     <h3 style={{ fontWeight: 600, color: '#1F2937', marginBottom: 16, fontSize: 18 }}>
                       Топы дефектов {shopTab}
                     </h3>
@@ -859,7 +879,7 @@ export default function DrrReportPage() {
               )}
             </div>
           )}
-        </section>
+        </>
       )}
 
       {activeTab === 'cp78' && (
